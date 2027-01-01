@@ -149,9 +149,10 @@ describe("New Jersey's 2026 NJ-1040", () => {
     const florida = withNumber("applying");
     florida.people[0]!.province = "FL";
     expect(notes(florida)).toEqual([]);
-    // Nor on a return that claims no dependants: the child would be on no line with a number either.
+    // Nor on a return that claims no dependants (someone who must file can claim the filer): the child would be on no
+    // line with a number either.
     const claimed = withNumber("applying");
-    claimed.answers.p1 = { ...claimed.answers.p1, canBeClaimed: true };
+    claimed.answers.p1 = { ...claimed.answers.p1, canBeClaimed: true, claimerRefundOnly: false };
     expect(line(claimed, "US.claimsDependants")).toBe("0");
     expect(notes(claimed)).toEqual([]);
   });

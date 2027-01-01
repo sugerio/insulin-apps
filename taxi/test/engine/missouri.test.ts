@@ -881,6 +881,71 @@ describe("Missouri's 2026 return (Form MO-1040)", () => {
     });
   });
 
+  describe("line 14: Form MO-A, Part 2 when the federal return had to itemize, else the larger (incident SUG-13587, reading B)", () => {
+    // What line 14 reads, in order: the federal status, the federal return itemizing, whether it had to (MO.mustItemize),
+    // Part 2, line 14 and whether it takes Part 2.
+    const line14 = (input: EngineInput, personId = "p1") =>
+      ["US.hoh", "US.separate", "US.itemizes", "MO.mustItemize", "MOA2.12", "MO1040.14", "MO.itemizedTaken"].map((id) => lineOf(input, id, personId));
+
+    /** A golden case with the spouse of mo-separate-pair-both-itemize added (Schedule A $1,700, Part 2 $3,825), their separate return prepared here. */
+    function withSpouse(name: string, answers: Record<string, Answers> = {}, spouse: Partial<EngineInput["people"][number]> = {}): EngineInput {
+      const input = golden(name, answers);
+      const pair = golden("mo-separate-pair-both-itemize", { p2: answers.p2 ?? {} });
+      return {
+        ...input,
+        people: [...input.people, { ...pair.people.find((person) => person.id === "p2")!, ...spouse }],
+        answers: { ...input.answers, p2: pair.answers.p2! },
+        slips: [...input.slips, ...pair.slips.filter((slip) => slip.person === "p2")],
+      };
+    }
+
+    it("takes the larger for a separate filer whose spouse doesn't itemize, and Part 2 when the spouse does (RSMo 143.131.1)", () => {
+      // mo-separate-itemizes-part2-under-standard: the federal return itemizes ($22,250 over $17,750), the spouse, not
+      // prepared here, doesn't. Not required to itemize, so line 14 is the larger, the $17,750 standard deduction
+      // ([I] p. 8, line 14; Form 4711, "whichever is to their advantage"; Chengjun Yuan's reading B on SUG-13587).
+      expect(line14(golden("mo-separate-itemizes-part2-under-standard"))).toEqual(["0", "1", "1", "0", "14435", "17750", "0"]);
+      // The spouse itemizes: no federal standard deduction (US.noStandard, IRC 63(c)(6)(A)), so the federal return had to
+      // itemize, and line 14 is Part 2, $14,435, though it is under $16,100. A spouse who elects Missouri's itemized
+      // deductions itemizes federally (RSMo 143.141), so the federal answer covers 143.131.1's election: no new question.
+      const spouseItemizes = golden("mo-separate-itemizes-part2-under-standard", { p1: { spouseItemizes: true } });
+      expect(["US.noStandard", "US.standard"].map((id) => lineOf(spouseItemizes, id))).toEqual(["1", "0"]);
+      expect(line14(spouseItemizes)).toEqual(["0", "1", "1", "1", "14435", "14435", "1"]);
+      expect(lineOf(spouseItemizes, "MO1040.36")).toBe("3307");
+    });
+
+    it("reads the spouse's own return when it is prepared here, for a married head of household through a nonresident-alien spouse too", () => {
+      // mo-married-hoh-nra-itemizes-spouse-standard's filer (route i), with $8,000 of cash gifts rather than $14,000, and
+      // the spouse's return added. With the spouse here, considered unmarried reads only living apart (US.considerUnmarried,
+      // foreign.yaml), so the filer files separately. Both itemizing (itemizeTogether), each had to (IRC 63(c)(6)(A)), so
+      // each line 14 is Part 2: the filer's $14,435, under both $16,100 and the filer's $17,750 standard deduction.
+      const both = withSpouse("mo-married-hoh-nra-itemizes-spouse-standard", { p1: { itemCashGifts: "8000", itemizeTogether: "itemize" }, p2: { itemizeTogether: "itemize" } });
+      expect(line14(both)).toEqual(["0", "1", "1", "1", "14435", "14435", "1"]);
+      expect(line14(both, "p2")).toEqual(["0", "1", "1", "1", "3825", "3825", "1"]);
+      // Neither itemizing: the federal standard deduction, with no Part 2.
+      const neither = withSpouse("mo-married-hoh-nra-itemizes-spouse-standard", { p1: { itemCashGifts: "8000", itemizeTogether: "standard" }, p2: { itemizeTogether: "standard" } });
+      expect(line14(neither)).toEqual(["0", "1", "0", "0", "0", "17750", "0"]);
+      // A spouse who wasn't a U.S. resident all year has their return refused (SCOPE.residency). The filer's is worked out
+      // all the same, line 14 reading the spouse's itemizing, and its printing waits with the spouse's refusal named.
+      const refused = withSpouse("mo-married-hoh-nra-itemizes-spouse-standard", { p1: { itemCashGifts: "8000", itemizeTogether: "itemize" }, p2: { itemizeTogether: "itemize" } }, { residentAllYear: false });
+      expect(unhandled(refused, "p2")).toContain("A nonresident or dual-status alien files Form 1040-NR or a dual-status return, which this app doesn't prepare");
+      expect(unhandled(refused)).toEqual([]);
+      expect(line14(refused)).toEqual(["0", "1", "1", "1", "14435", "14435", "1"]);
+      expect(blockers(refused).p1).toContain("Spouse's return: A nonresident or dual-status alien files Form 1040-NR or a dual-status return, which this app doesn't prepare");
+    });
+
+    it("takes the larger for a head of household unmarried under IRC 7703(b), and Part 2 for the spouse filing separately here", () => {
+      // mo-hoh-lived-apart-itemizes-standard-higher's head of household (lived apart, a child at home), who itemizes, with
+      // the spouse's separate return added. The spouse gets no standard deduction (US.noStandard: the head of household
+      // itemizes), so had to itemize: line 14 is Part 2, $3,825. The head of household "shall not be considered as
+      // married" (IRC 7703(b)), so isn't a spouse for RSMo 143.131.1, whose terms keep their federal meaning (143.091):
+      // line 14 is the larger, the $24,150 standard deduction.
+      const apart = withSpouse("mo-hoh-lived-apart-itemizes-standard-higher", { p2: { livedApartLastSixMonths: true } });
+      expect(line14(apart)).toEqual(["1", "0", "1", "0", "18435", "24150", "0"]);
+      expect(lineOf(apart, "US.noStandard", "p2")).toBe("1");
+      expect(line14(apart, "p2")).toEqual(["0", "1", "1", "1", "3825", "3825", "1"]);
+    });
+  });
+
   it("says on the worksheet what is left to do by hand, alone and combined, and where and when to mail it", () => {
     const toDo = (input: EngineInput) => {
       const evaluation = new Evaluation(rules, input);

@@ -3251,7 +3251,7 @@
 }
 },
 "ny-escc-claimable-mother":{
-"about":"New York, single, 19, her parents can claim her, $9,000 of wages, her daughter born in 2025 (a U.S. citizen): the Empire State child credit of $1,000 (nothing bars a filer who can be claimed, and the parent comes first; Tax Law 606(c-1)(1-a)(F)(i)), the $3,100 standard deduction, no household credit, refund 1,000 - 231 = 769 (audit SUG-8890, escc-eic-claimable-mother; Figures SUG-11288)",
+"about":"New York, single, 19, her parents can claim her, $9,000 of wages, her daughter born in 2025 (a U.S. citizen): the Empire State child credit of $1,000 (nothing bars a filer who can be claimed, and the parent comes first; Tax Law 606(c-1)(1-a)(F)(i)), the $3,100 standard deduction, no household credit, refund 1,000 - 231 = 769 (audit SUG-8890, escc-eic-claimable-mother; Figures SUG-11288). Her parents must file a 2026 return, so she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3283,7 +3283,8 @@
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -3329,7 +3330,7 @@
 }
 },
 "ny-escc-claimable-own-child-and-sibling":{
-"about":"New York, single, 20, her mother can claim her, $12,000 of wages, her son of 4 and her sister of 2, U.S. citizens with SSNs: the Empire State child credit of $500 for her son only (line 3), not $1,000 for her sister (line 1), who isn't asked the citizen-or-national question; IT-213 Part 2 lists her son only (Figures SUG-11288)",
+"about":"New York, single, 20, her mother can claim her, $12,000 of wages, her son of 4 and her sister of 2, U.S. citizens with SSNs: the Empire State child credit of $500 for her son only (line 3), not $1,000 for her sister (line 1), who isn't asked the citizen-or-national question; IT-213 Part 2 lists her son only (Figures SUG-11288). Her mother must file a 2026 return, so she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3377,7 +3378,8 @@
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },
@@ -3423,7 +3425,7 @@
 }
 },
 "ny-escc-claimable-sibling":{
-"about":"New York, single, 19, her parents can claim her, $9,000 of wages, her daughter born in 2025 and her brother of 8, U.S. citizens with SSNs: the Empire State child credit of $1,000 for her daughter only (a filer who can be claimed counts only her own or foster child: the brother's parents come first), and the citizen-or-national question isn't asked for the brother (Figures SUG-11288)",
+"about":"New York, single, 19, her parents can claim her, $9,000 of wages, her daughter born in 2025 and her brother of 8, U.S. citizens with SSNs: the Empire State child credit of $1,000 for her daughter only (a filer who can be claimed counts only her own or foster child: the brother's parents come first), and the citizen-or-national question isn't asked for the brother (Figures SUG-11288). Her parents must file a 2026 return, so she claims no dependent (Instructions for Form 1040, Dependents; incident SUG-9532)",
 "input":{
 "country":"us",
 "year":2026,
@@ -3469,7 +3471,8 @@
 "paidHalfOfHome":false,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"claimerRefundOnly":false
 }
 }
 },

@@ -16,6 +16,7 @@ import { HolderLink, SecurityLink, holderState } from "../components/Links.tsx";
 import { useWorkspace } from "../components/OrgWorkspace.tsx";
 import { Card, Page, PageHead, SectionTitle } from "../components/Page.tsx";
 import { usePii } from "../components/Pii.tsx";
+import { ScrollList } from "../components/ScrollList.tsx";
 import { Timeline } from "../components/Timeline.tsx";
 import { CancelSecurityDialog } from "../components/flows/CancelSecurityDialog.tsx";
 import { EsignPanel, SendForSignatureDialog, VoidEnvelopeDialog } from "../components/flows/EsignDialogs.tsx";
@@ -273,11 +274,11 @@ function RightColumn({ security, stakeholder, timeline, onChanged, esign }: { se
         ]}
       />
       <SectionTitle>Attachments</SectionTitle>
-      <Attachments documents={security.documents} link={securityLinkIntent(security)} onUploaded={onChanged} />
+      <Attachments scroll documents={security.documents} link={securityLinkIntent(security)} onUploaded={onChanged} />
       <Provenance provenance={security.provenance} />
       {esign ? <><SectionTitle>E-signature</SectionTitle>{esign}</> : null}
       <SectionTitle>Activity</SectionTitle>
-      <Pending resource={timeline} what="the activity">{(data) => <SecurityTimeline entries={data.items} />}</Pending>
+      <Pending resource={timeline} what="the activity">{(data) => <ScrollList label="All activity"><SecurityTimeline entries={data.items} /></ScrollList>}</Pending>
     </div>
   );
 }
@@ -319,7 +320,7 @@ export function SecurityTimeline({ entries }: { entries: readonly api.TimelineEn
   return (
     <Timeline
       label="Activity"
-      items={newestFirst.slice(0, 20).map((entry, index) => ({
+      items={newestFirst.map((entry, index) => ({
         key: `${entry.at}-${index}`,
         title: (
           <>
@@ -869,10 +870,10 @@ function ConvertibleBody({ security, onChanged }: { security: api.SecurityDetail
               ]}
             />
             <SectionTitle>Attachments</SectionTitle>
-            <Attachments documents={security.documents} link={securityLinkIntent(security)} onUploaded={onChanged} />
+            <Attachments scroll documents={security.documents} link={securityLinkIntent(security)} onUploaded={onChanged} />
             <Provenance provenance={security.provenance} />
             <SectionTitle>Activity</SectionTitle>
-            <Pending resource={timeline} what="the activity">{(data) => <SecurityTimeline entries={data.items} />}</Pending>
+            <Pending resource={timeline} what="the activity">{(data) => <ScrollList label="All activity"><SecurityTimeline entries={data.items} /></ScrollList>}</Pending>
           </div>
         </div>
       </Card>

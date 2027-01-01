@@ -255,11 +255,36 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
             expect(apart.row(form, dependant), province).not.toBeNull();
             expect(apart.row(form, dependant), province).not.toBe("0");
           }
-          // New Brunswick's lines 88 to 90 name what the final return may claim.
-          const nb = evaluate(withChanges(inputOf(CASES.NB, year), interestOnly("18000"), withChild));
-          expect(nb.row("NB428", "88")).toBe(nb.value("NB428.86"));
+        });
+
+        it("prints New Brunswick's lines 88 to 90 for a spouse on December 31 only: Finish names what the final return may claim", () => {
+          // NB428's part introduction and 5004-PC give lines 88 to 90 to a spouse or common-law partner on December 31;
+          // the final return's claim comes from NB ITA 49.1(4) (the tax check, SUG-14675 §4). Jo with $20,000 of interest
+          // and a late spouse's $5,000: line 86 $1,511.60, line 67 $620.78, line 90 $890.82 (the check's hand values).
+          const low = evaluate(withChanges(inputOf(CASES.NB, year), interestOnly("20000"), answering({ [INCOME]: "5000" })));
+          expect([low.value("NB428.86"), low.value("NB428.67"), low.value("NB428.90")]).toEqual(["1511.6", "620.78", "890.82"]);
+          for (const row of ["88", "89", "90"]) expect(low.row("NB428", row), row).toBeNull();
+          expect(low.notes()).toContain("their final return may claim the part this return doesn't use: $890.82");
+          // A spouse on December 31 still gets them: a couple whose reduction is more than the first one's tax.
+          const couple = evaluate(withChanges(inputOf("nb-senior-couple", year), (input) => void (input.slips = input.slips.filter((slip) => slip.person === "p1"))));
+          expect(Number(couple.value("NB428.90"))).toBeGreaterThan(0);
+          expect(["88", "89", "90"].map((row) => couple.row("NB428", row))).toEqual([couple.value("NB428.86"), couple.value("NB428.67"), couple.value("NB428.90")]);
         });
       }
+
+      it("asks for the late spouse's whole net income for the year, and gives separated its 90 days", () => {
+        // The tax check, SUG-14675 §2 and §3: ITA 122.6 and the CRA's "separated" need 90 days apart, days before the year
+        // included, so someone apart for less until the death answers Yes; the Acts take the late spouse's income for the
+        // year, including before a marriage that began in it (Folio S1-F4-C2 ¶2.17).
+        const rules = rulesFor("ca", year)!;
+        const text = (id: string, field: "ask" | "help") => rules.questions.get(id)![field]!.replace(/\s+/g, " ").replaceAll(String(year), "{year}");
+        expect(text(GATE, "help")).toContain("Separated means living apart because your relationship broke down for at least 90 days in a row, days before {year} included");
+        expect(text(GATE, "help")).toContain("Living apart for less than 90 days, until you got back together or until your spouse or partner died, doesn't make you separated here.");
+        expect(text(GATE, "help")).not.toContain("No if you were living apart because your relationship broke down all of {year}");
+        expect(text(INCOME, "ask")).toBe("Their net income for {year} (if you were living apart at the end of {year} because your relationship broke down, only for the time you were together)");
+        expect(text(INCOME, "help")).toContain("all their net income for {year}, line 23600 of their final return, including any from before your marriage or partnership began in {year}");
+        expect(text(INCOME, "help")).not.toContain("only before the separation");
+      });
 
       it("asks nothing outside Newfoundland and Labrador, Nova Scotia and New Brunswick, or of someone not widowed", () => {
         for (const province of ["PE", "ON", "QC", "MB", "YT"]) {

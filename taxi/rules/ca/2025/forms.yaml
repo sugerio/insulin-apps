@@ -1793,9 +1793,12 @@ forms:
       "85": { value: "line.NB428.85", when: "line.NB428.86 > 0" }
       "86": { value: "line.NB428.86", when: "line.NB.claimsReduction == 1" }
       "87": line.NB428.87
-      "88": { value: "line.NB428.86", when: "line.HH.partner == 1 or line.HH.lateSpouse == 1" }
-      "89": { value: "line.NB428.67", when: "(line.HH.partner == 1 or line.HH.lateSpouse == 1) and line.NB428.86 > 0" }
-      "90": line.NB428.90
+      # Lines 88 to 90 are for a spouse or common-law partner on December 31 (NB428's part introduction; 5004-PC, lines
+      # 88 to 90): not for one who died in the year, whose final return's claim comes from NB ITA 49.1(4), and which
+      # LATESPOUSENB names from line.NB428.90 (the tax check, SUG-14675 §4).
+      "88": { value: "line.NB428.86", when: "line.HH.partner == 1" }
+      "89": { value: "line.NB428.67", when: "line.HH.partner == 1 and line.NB428.86 > 0" }
+      "90": { value: "line.NB428.90", when: "line.HH.partner == 1" }
       "91": line.NB428.91
       "92": line.NB428.92
       "93": line.NB428.93

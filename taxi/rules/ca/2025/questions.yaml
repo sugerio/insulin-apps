@@ -933,23 +933,27 @@ questions:
   # SUG-11519, card ecb179c6: an amount, asked only where a line uses it). In these words it also serves the spouse
   # amount in the year of a separation, divorce or death (figures, SUG-11528 §5, Q4; SUG-11589). Asked here only after
   # lateSpouseCohabiting yes (and, in Nova Scotia, lateSpouseInNovaScotia yes), where it is all their net income for the
-  # year: Q4's "only before the separation" is for a breakdown of 90 days or more at the death, which lateSpouseCohabiting
-  # excludes (ITA 122.6); a shorter one before a death is SUG-11589's to settle for line 30300 (Folio S1-F4-C2 ¶2.33).
-  # Asked as a figure, never taken as 0 while blank (required). Stored with the year's answers, seen by whoever can open
-  # the profile, never in logs or usage counts.
+  # year, including any from before a marriage or partnership that began in the year (NL ITA 21.1(1)(a); NS ITA
+  # 35(1)(a); NB through ITA 122.5(1); Folio S1-F4-C2 ¶2.17). Only C.1's own exception, living apart at the end of the
+  # year because of a breakdown, narrows it; the income after a death that follows a separation of 90 days or more is
+  # SUG-11589's to settle for line 30300 (Folio S1-F4-C2 ¶2.33; the tax check, SUG-14675 §3). Asked as a figure, never
+  # taken as 0 while blank (required). Stored with the year's answers, seen by whoever can open the profile, never in
+  # logs or usage counts.
   formerSpouseIncome:
     type: money
     module: credits
     required: true
-    ask: Their net income for {year} while you were married or living common-law and not separated
+    ask: Their net income for {year} (if you were living apart at the end of {year} because your relationship broke down, only for the time you were together)
     help: >-
-      Their net income (line 23600 of their return, or what it would be) for the part of {year} you were married to or
-      living common-law with them and not separated because your relationship broke down: from the start of the marriage
-      or partnership if it began in {year}, and every period together if you separated more than once. If they died: all
-      their net income for {year}, line 23600 of their final return (only before the separation if you had been living
-      apart because your relationship broke down for 90 days or more when they died). 0 if none (Income Tax Act
-      118(1)(a), C.1; Schedule 5, note 1). Your province's low-income tax reduction adds it to your net income (Form
-      NL428, NS428 or NB428).
+      Their net income (line 23600 of their return, or what it would be). If they died in {year} while you were living
+      together: all their net income for {year}, line 23600 of their final return, including any from before your
+      marriage or partnership began in {year}. For the low-income tax reduction, living apart because your relationship
+      broke down for less than 90 days when they died counts as living together. If you were living apart at the end of
+      {year} because your relationship broke down: only their net income for the parts of {year} you were married to or
+      living common-law with them and not living apart because of the breakdown, from the start of the marriage or
+      partnership if it began in {year}. 0 if none (Income Tax Act 118(1)(a), C.1; Income Tax Folio S1-F4-C2, ¶2.17 and
+      ¶2.33; Schedule 5, note 1). Your province's low-income tax reduction adds it to your net income (Form NL428, NS428
+      or NB428).
   # Line 30500's gate (federal.yaml IC.asked): either spouse's yes asks about each dependant under 18 on Personal info
   # (childImpairment, childImpairmentClaim, childImpairmentSupport; figures, SUG-11564). A yes saved before keeps meaning
   # what it meant.
@@ -1735,18 +1739,23 @@ questions:
   # (SUG-11589). Asked here only of a resident of Newfoundland and Labrador, Nova Scotia or New Brunswick widowed on
   # December 31, where their low-income tax reduction could be more than $0. No default. A yes or a no only, on the
   # return of the person asked, kept with the year, never in logs or usage counts (Taxi Lead's approval on SUG-11567).
+  # Separated is the CRA's marital status (90 days, from the first day apart; ITA 122.6 for the reductions). A Yes isn't
+  # 118(1)(a)'s 'not living separate and apart' test for a married couple apart under 90 days until a death: SUG-11589
+  # asks that itself (the tax check, SUG-14675 §2).
   maritalStatusChangedFrom:
     type: boolean
     module: about
     ask: Did your marital status change in {year} from married or living common-law?
     help: >-
-      Yes if, at some time in {year}, you were married or living common-law and weren't living apart because your
-      relationship broke down, and later in {year} you separated (for 90 days or more), divorced, or your spouse or
-      partner died. No if you were living apart because your relationship broke down all of {year} until the change, for
-      example if you separated in an earlier year and divorced in {year} (but yes if you got back together for a time in
-      {year}). Schedule 5's box 55220 asks about a change to a status other than married or living common-law, but only
-      a change from married or living common-law counts here (Schedule 5, box 55220; Income Tax Act 118(1)(a)). The box isn't ticked from this answer: it is written in by hand,
-      with the date of the change.
+      Yes if, at some time in {year}, you were married or living common-law and weren't separated, and later in {year}
+      you separated, divorced, or your spouse or partner died. No if you were separated all of {year} until the change,
+      for example if you separated in an earlier year and divorced in {year} (but yes if you got back together for a
+      time in {year}). Separated means living apart because your relationship broke down for at least 90 days in a row,
+      days before {year} included; you are then separated from the first day apart. Living apart for less than 90 days,
+      until you got back together or until your spouse or partner died, doesn't make you separated here. Schedule 5's
+      box 55220 asks about a change to a status other than married or living common-law, but only a change from married
+      or living common-law counts here (Schedule 5, box 55220; the CRA's definitions of separated and widowed; Income Tax
+      Act 122.6). The box isn't ticked from this answer: it is written in by hand, with the date of the change.
 
   # The amount for an eligible dependant (Schedule 5, line 30400, and each province's and territory's line 58160) is
   # claimed if its conditions held together at any time in the year (ITA 118(1)(b)), not on December 31 (figures,

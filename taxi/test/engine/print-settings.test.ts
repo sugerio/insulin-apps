@@ -98,7 +98,7 @@ describe("a form's own print settings", () => {
 
   it("refuses print settings on a form copied by hand or with a French version, which are never drawn on as they are", () => {
     const french = { french: { title: "Formulaire 1", url: "https://example.com/f1-fr.pdf" } };
-    expect(() => compile({ ...PENNSYLVANIA, ...french, fields: {} })).toThrow("A form with a French version has no print settings (capitals, ticks, negative)");
+    expect(() => compile({ ...PENNSYLVANIA, ...french, fields: {} })).toThrow("A form with a French version has no print settings (capitals, ticks, negative, dates)");
   });
 });
 

@@ -103,13 +103,25 @@ code in lower case (`states/il/`), in any `.yaml` files there:
   `lastNameLetters` and `spouseLastNameLetters`, the first four letters of a last name in capitals, which Virginia's
   Form 760 asks for beside each Social Security number) is written one character per cell of a comb from its first
   cell; the compiler refuses it in a comb with fewer cells, and any other text in a comb that has a number of cells;
+- a text whose place is a comb for text, `letters: { firstName: [page, x, y, cell, cells] }` (Georgia's boxes drawn on
+  its booklet pages: names, dates and codes, SUG-12347 §2.2), is written one character per box from the first, and a
+  fact, a dependant's fact or the form's own words (`write`) longer than its boxes is left off the form, for the
+  worksheet to list under "Still to do by hand", as any text too long for its box; a fact never longer than a number
+  of characters (`FACT_LENGTHS`) or words longer than the boxes are refused by the compiler. A place is a text box or
+  a comb for text, never both;
+- `dates: MM-DD-YYYY`: a date in boxes is written month, day and year (Georgia's "Dates are entered as Month/Day/Taxable
+  Year"), one digit to a box, the third and sixth boxes of a comb of ten, where the form prints its dashes, left as
+  printed; a dependant's date of birth (`text: birthDate` in a table of dependants: IND-CR 215's) too. Without it a date
+  in boxes is year, month and day (the CRA's);
 - an amount whose place is a row of cells measured one by one (SUG-10763's NJ-1), `digitCells: { "15": [page, y,
   [dollar cells' centres], [the two cents cells' centres]] }`, is written one digit per cell, the dollars right-aligned
   to the last dollar cell and the cents in the cents cells, with nothing the form prints (no comma, no point), on a
   form that writes its amounts unsigned (`negative: marked`, with no box on a line where it can't take a negative,
-  as New Jersey's "Do not report a loss on Form NJ-1040"). A zero the form asks for (`zero: true`) is "0" in the last
-  dollar cell and "00" in the cents. Without cents cells, the form is in whole dollars and an amount with cents refuses
-  printing, as with a comb; so does an amount with more digits of dollars than cells;
+  as New Jersey's "Do not report a loss on Form NJ-1040") or with a minus sign (`sign: minus`: Georgia's "use the
+  minus sign (-). Example -3456"), which takes the cell before the first digit. A zero the form asks for (`zero: true`)
+  is "0" in the last dollar cell and "00" in the cents. Without cents cells, the form is in whole dollars and an amount
+  with cents refuses printing, as with a comb; so does an amount with more digits of dollars than cells, or, when
+  negative on a form with a minus sign, with no cell left for the sign;
 - `printPages` (SUG-10763's AZ-2): the pages of the form's PDF it never prints, `never: [7]`, and those it prints only
   when completed, `ifCompleted: [[3, 4], 5, 6]`, in groups that print together (Arizona's Form 140: "page 3 and 4 (if
   completed)" and "pages 5 and/or 6 (if completed)"). A page is completed when Taxi places anything on it, a zero the

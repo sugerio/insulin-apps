@@ -197,16 +197,27 @@ const sourceDependantField = z.union([
 ]);
 /**
  * A field of a form's table of slips (Form IT-2's W-2 records), by its place's name (each column's place is
- * `<name>@<column>`): one of the slip's boxes (`box`: its amount, or its code written as text) or its issuer's name
- * (`issuer`), written when the slip's box `if.box` holds one of `if.is` (with `not`, none of them); or the form's
+ * `<name>@<column>`, or `<place>@<column>` for a field that shares another's place): one of the slip's boxes (`box`:
+ * its amount, or its code written as text; with a list of boxes, the first that holds one) or its issuer's name
+ * (`issuer`), written when the slip's box `if.box` holds one of `if.is` (with `not`, none of them); the form's
  * own words (`write`, such as the code W beside a W-2's box 12 amount on Form IT-2), written when the slip's amount
- * box `with` holds an amount.
+ * box `with` holds an amount; or a tick in the column's box (`tick`: Georgia's WITHHOLDING TYPE). A field with
+ * `types` is written only for slips of those types, so a table of several types gives each its own boxes (Georgia's
+ * income statements: a W-2's Georgia wages are its box 16, a 1099-DIV's dividends its box 1a). A condition with
+ * `types` holds only for slips of those types.
  */
-const sourceSlipCondition = z.strictObject({ box: z.string().min(1), is: z.array(z.string().min(1)).min(1), not: z.literal(true).optional() });
+const sourceSlipCondition = z.strictObject({
+  box: z.string().min(1),
+  is: z.array(z.string().min(1)).min(1),
+  not: z.literal(true).optional(),
+  types: z.array(z.string().min(1)).min(1).optional(),
+});
+const slipFieldExtras = { types: z.array(z.string().min(1)).min(1).optional(), place: z.string().min(1).optional() };
 const sourceSlipField = z.union([
-  z.strictObject({ box: z.string().min(1), if: sourceSlipCondition.optional() }),
-  z.strictObject({ issuer: z.literal(true), if: sourceSlipCondition.optional() }),
-  z.strictObject({ write: z.string().min(1), with: z.string().min(1) }),
+  z.strictObject({ box: z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]), if: sourceSlipCondition.optional(), ...slipFieldExtras }),
+  z.strictObject({ issuer: z.literal(true), if: sourceSlipCondition.optional(), ...slipFieldExtras }),
+  z.strictObject({ write: z.string().min(1), with: z.string().min(1), ...slipFieldExtras }),
+  z.strictObject({ tick: z.literal(true), if: sourceSlipCondition.optional(), ...slipFieldExtras }),
 ]);
 /** A word of a listed form: a text on a form in English only, in English and in French on one with a French version. */
 const sourceByHandWords = z.union([z.string().min(1), z.strictObject({ en: z.string().min(1), fr: z.string().min(1) })]);
@@ -240,6 +251,12 @@ const sourceForm = z.strictObject({
    */
   sign: z.enum(["brackets", "minus"]).optional(),
   separators: z.boolean().optional(),
+  /**
+   * How a date in boxes is written: `MM-DD-YYYY`, month, day and year, one digit to a box, the two boxes of a comb of ten
+   * where the form prints its dashes left as printed (Georgia's Form 500: "Dates are entered as Month/Day/Taxable Year",
+   * in ten boxes with a dash printed in the third and the sixth). Without it, year, month and day (the CRA's).
+   */
+  dates: z.literal("MM-DD-YYYY").optional(),
   /**
    * The pages of the form's PDF Taxi prints, when not every one (Arizona's Form 140: "pages 1 and 2", then "page 3 and
    * 4 (if completed)" and "pages 5 and/or 6 (if completed)"), by the PDF's own page numbers: `never`, the pages it never
@@ -339,6 +356,12 @@ const sourceLayout = z.strictObject({
    * centre, left to right (no cents cells for a comb of whole dollars).
    */
   digitCells: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.array(z.number()).min(1), z.array(z.number()).min(1).optional()])).optional(),
+  /**
+   * A comb for text, one character to a box drawn on the page (Georgia's names, dates and codes): page, the first box's
+   * left edge, the baseline, the box width and the number of boxes. A text with more characters than boxes is left off,
+   * for the worksheet to list.
+   */
+  letters: z.record(z.string(), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number().positive(), z.number().int().min(1)])).optional(),
   /** A tick box's centre: page, x, y, and its width and height when measured (a fill-in form's checkbox). */
   ticks: z
     .record(z.string(), z.union([z.tuple([z.number().int().min(1), z.number(), z.number()]), z.tuple([z.number().int().min(1), z.number(), z.number(), z.number().positive(), z.number().positive()])]))
@@ -991,9 +1014,9 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
   // Revenu Québec's forms and their French versions are listed for the person to copy by hand onto its blank form, which
   // asks for nothing of the kind: how a form is written in is for a form Taxi draws on, and for a listed US form, whose
   // entries are listed as its fill-in form takes them (by-hand.ts).
-  if (form.capitals || form.ticks || form.negative) {
-    if (form.french) fail("A form with a French version has no print settings (capitals, ticks, negative)");
-    if (form.byHand && isRevenuQuebec(form)) fail("A form copied by hand has no print settings (capitals, ticks, negative)");
+  if (form.capitals || form.ticks || form.negative || form.dates) {
+    if (form.french) fail("A form with a French version has no print settings (capitals, ticks, negative, dates)");
+    if (form.byHand && isRevenuQuebec(form)) fail("A form copied by hand has no print settings (capitals, ticks, negative, dates)");
   }
   if (form.sign !== undefined || form.separators !== undefined) {
     if (form.french) fail("A form with a French version has no amount style of its own (sign, separators)");
@@ -1020,6 +1043,7 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
     ...(form.negative ? { negative: form.negative } : {}),
     ...(form.sign ? { sign: form.sign } : {}),
     ...(form.separators === undefined ? {} : { separators: form.separators }),
+    ...(form.dates ? { dates: form.dates } : {}),
     ...(form.byHand === undefined
       ? {}
       : {
@@ -1031,6 +1055,18 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
         }),
     fields: Object.entries(form.fields).map(([key, field]): CompiledRules["forms"][string]["fields"][number] => {
       const spec = typeof field === "string" ? { value: field } : field;
+      if (("text" in spec || "write" in spec) && layout!.letters?.[key] && (layout!.text?.[key] || layout!.combs?.[key])) fail(`${key} is a text box and a comb for text too (form-layout.yaml)`);
+      // In a comb for text, one character to a box, as many as it has: a fact never longer than them (FACT_LENGTHS) is
+      // checked here, and any other text longer than them is left off when printed, for the worksheet to list.
+      const letters = layout!.letters?.[key];
+      if (letters && ("text" in spec || "write" in spec)) {
+        const [page, x, y, cell, cells] = letters;
+        const most = "text" in spec ? FACT_LENGTHS[spec.text] : spec.write.length;
+        const what = "text" in spec ? spec.text : `"${spec.write}"`;
+        if (most !== undefined && most > cells) fail(`${key} is a comb of ${cells} cells, and ${what} has up to ${most} characters: it needs a comb of ${most} cells or more`);
+        const when = spec.when === undefined ? {} : { when: spec.when };
+        return "text" in spec ? { key, kind: "text", page, x, y, value: spec.text, cell, cells, ...when } : { key, kind: "write", page, x, y, value: spec.write, cell, cells, ...when };
+      }
       if ("text" in spec) {
         const place = layout!.text?.[key] ?? layout!.combs?.[key] ?? fail(`The form has no text box or date boxes ${key} (form-layout.yaml)`);
         const [page, x, y, size, cells] = place;
@@ -1100,7 +1136,11 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
         if (cents && cents.length !== 2) fail(`Row ${key} has ${cents.length} cells for cents: a row of cells has two, or none for whole dollars`);
         if (!cents && !form.wholeDollars) fail(`Row ${key}'s cells have none for cents: the form must be in whole dollars (wholeDollars)`);
         if (cents && form.wholeDollars) fail(`Row ${key} has cells for cents, but the form is in whole dollars (wholeDollars), its cents printed on it`);
-        if (form.negative !== "marked") fail(`Row ${key}'s cells hold digits only, so its amount is written unsigned: give the form negative: marked`);
+        // A negative amount is unsigned, marked in its line's box, or has its minus sign in the box before its first digit
+        // (Georgia's "use the minus sign (-). Example -3456").
+        if (form.negative !== "marked" && form.sign !== "minus") {
+          fail(`Row ${key}'s cells hold digits only, so its amount is written unsigned or with a minus sign in the box before it: give the form negative: marked, or sign: minus`);
+        }
         if (decimals !== undefined) fail(`Row ${key}'s cells hold dollars and cents: a ratio with ${decimals} decimals goes in a plain box`);
         const centres = [...digitCells.dollars, ...(cents ?? [])];
         if (centres.some((centre, index) => index > 0 && centre <= centres[index - 1]!)) fail(`Row ${key}'s cells aren't listed from left to right (form-layout.yaml)`);
@@ -1126,7 +1166,7 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       };
     }),
     ...(form.dependants === undefined ? {} : { dependants: placeDependants(form.dependants, layout!, ticks, fail) }),
-    ...(form.slips === undefined ? {} : { slips: placeSlips(form.slips, layout!, fail) }),
+    ...(form.slips === undefined ? {} : { slips: placeSlips(form.slips, layout!, ticks, form.wholeDollars === true, fail) }),
     tables: (form.tables ?? []).map((table) => ({
       brackets: table.brackets,
       amount: table.amount,
@@ -1223,6 +1263,14 @@ function placeDependants(
       const spec = typeof field === "string" ? { value: field } : field;
       const key = `${"place" in spec && spec.place ? spec.place : name}@${column}`;
       if ("text" in spec || "choice" in spec) {
+        const letters = layout.letters?.[key];
+        if ((layout.text?.[key] || layout.combs?.[key]) && letters) fail(`${key} is a text box and a comb for text too (form-layout.yaml)`);
+        if (letters) {
+          const [page, x, y, cell, cells] = letters;
+          if ("text" in spec) fields.push({ key, column, kind: "text", page, x, y, value: spec.text, cell, cells });
+          else fields.push({ key, column, kind: "choice", page, x, y, value: spec.choice, labels: spec.labels, cell, cells });
+          continue;
+        }
         const text = layout.text?.[key];
         const comb = layout.combs?.[key];
         const [page, x, y, size] = text ?? comb ?? fail(`The form has no text box or boxes ${key} (form-layout.yaml)`);
@@ -1273,23 +1321,39 @@ function placeDependants(
 function placeSlips(
   table: NonNullable<z.infer<typeof sourceForm>["slips"]>,
   layout: z.infer<typeof sourceLayout>,
+  ticks: ReturnType<typeof placeTicks>,
+  wholeDollars: boolean,
   fail: (message: string) => never,
 ): NonNullable<CompiledRules["forms"][string]["slips"]> {
   const fields: NonNullable<CompiledRules["forms"][string]["slips"]>["fields"] = [];
   for (let column = 1; column <= table.columns; column += 1) {
     for (const [name, spec] of Object.entries(table.fields)) {
-      const key = `${name}@${column}`;
-      const source = "box" in spec ? { box: spec.box } : "issuer" in spec ? { issuer: true as const } : { write: spec.write, with: spec.with };
+      const key = `${spec.place ?? name}@${column}`;
+      const [box, ...orElse] = "box" in spec ? [spec.box].flat() : [];
+      const source =
+        box !== undefined ? { box, ...(orElse.length > 0 ? { orElse } : {}) } : "issuer" in spec ? { issuer: true as const } : "write" in spec ? { write: spec.write, with: spec.with } : {};
       const condition = !("if" in spec) || spec.if === undefined ? {} : { if: slipCondition(spec.if) };
+      const types = spec.types === undefined ? {} : { types: spec.types };
+      if ("tick" in spec) {
+        fields.push({ key, column, kind: "tick", ...ticks.tick(key), ...condition, ...types });
+        continue;
+      }
       const text = layout.text?.[key];
       if (text) {
         const [page, x, y, width] = text;
-        fields.push({ key, column, kind: "text", page, x, y, width, ...source, ...condition });
+        fields.push({ key, column, kind: "text", page, x, y, width, ...source, ...condition, ...types });
+        continue;
+      }
+      // An amount in boxes measured one by one (Georgia's), its dollars' digits one to a box.
+      const cellsAt = layout.digitCells?.[key];
+      if (cellsAt) {
+        if (cellsAt[3] || !wholeDollars) fail(`${key} has boxes measured one by one: a slip's amount goes in them in whole dollars, on a form in whole dollars (wholeDollars) with no boxes for cents`);
+        fields.push({ key, column, kind: "amount", page: cellsAt[0], x: cellsAt[2][0]!, y: cellsAt[1], ...source, ...condition, ...types, digitCells: { dollars: cellsAt[2] } });
         continue;
       }
       const [page, x, y] = layout.rows[key] ?? fail(`The form has no row or text box ${key} (form-layout.yaml)`);
       const plain = (layout.plain ?? []).includes(key);
-      fields.push({ key, column, kind: "amount", page, x, y, ...source, ...condition, ...(plain ? { plain } : {}) });
+      fields.push({ key, column, kind: "amount", page, x, y, ...source, ...condition, ...types, ...(plain ? { plain } : {}) });
     }
   }
   return {
@@ -1301,8 +1365,13 @@ function placeSlips(
   };
 }
 
-/** A slip table's condition as compiled: its box and codes, and `not` only when it says so. */
-const slipCondition = (condition: z.infer<typeof sourceSlipCondition>) => ({ box: condition.box, is: condition.is, ...(condition.not ? { not: true as const } : {}) });
+/** A slip table's condition as compiled: its box and codes, and `not` and its types only when it says so. */
+const slipCondition = (condition: z.infer<typeof sourceSlipCondition>) => ({
+  box: condition.box,
+  is: condition.is,
+  ...(condition.not ? { not: true as const } : {}),
+  ...(condition.types ? { types: condition.types } : {}),
+});
 
 function parse<T>(schema: z.ZodType<T>, file: SourceFile): T {
   const parsed = schema.safeParse(file.data ?? {});

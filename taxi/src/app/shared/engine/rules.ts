@@ -403,10 +403,11 @@ export type PersonalFact = (typeof PERSONAL_FACTS)[number];
  */
 export const FACT_LENGTHS: Partial<Record<PersonalFact, number>> = { lastNameLetters: 4, spouseLastNameLetters: 4 };
 /**
- * What a dependant's text box can hold: their name split at its last space, their whole name, and their year of birth.
- * A field can also write a dependant's answer to a choice question in the form's own words (`labels`).
+ * What a dependant's text box can hold: their name split at its last space, their whole name, and their year of birth,
+ * or their date of birth, written as a person's is (Georgia's IND-CR 215 asks each child's, MM-DD-YYYY). A field can
+ * also write a dependant's answer to a choice question in the form's own words (`labels`).
  */
-export const DEPENDANT_FACTS = ["firstName", "lastName", "name", "birthYear"] as const;
+export const DEPENDANT_FACTS = ["firstName", "lastName", "name", "birthYear", "birthDate"] as const;
 export type DependantFact = (typeof DEPENDANT_FACTS)[number];
 export const FIELD_KINDS = ["amount", "count", "tick", "text", "write", "names"] as const;
 
@@ -427,7 +428,8 @@ interface FieldPlace {
  * where its box ends; with `digits`, written with that many digits, zeros included, even when it is zero; in a row of
  * one-character boxes of `cell` width, x is where they start, and a comb's `cells` are the most digits it holds), a tick
  * (x and y are the box's centre, and its `width` and `height` the oval filled on a form whose ticks are ovals) and a
- * personal fact as text (x is where it starts; a date's boxes have a cell width). An amount in a comb of `cells` of
+ * personal fact as text (x is where it starts; a date's boxes have a cell width; in a comb for text, its `cells` are the
+ * most characters it holds, and a longer text is left off, for the worksheet). An amount in a comb of `cells` of
  * `cell` width from x is written one digit per cell, the last digit in the last cell, and one in `digitCells` measured one
  * by one has its dollars' digits right-aligned to the last dollar cell and its cents in the cents cells; on a form that
  * writes its amounts unsigned, `negative` is the box or oval that marks it when it is negative.
@@ -450,8 +452,8 @@ export type FormField =
     })
   | (FieldPlace & { kind: "count"; formula: Formula; text: string; digits?: number; cell?: number; cells?: number })
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string; width?: number; height?: number })
-  | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
-  | (FieldPlace & { kind: "write"; text: string; width?: number })
+  | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number; cells?: number })
+  | (FieldPlace & { kind: "write"; text: string; width?: number; cell?: number; cells?: number })
   | (FieldPlace & { kind: "names"; formula: Formula; text: string; width?: number });
 
 /**
@@ -485,8 +487,8 @@ export type DependantField =
   | (FieldPlace & { column: number; kind: "amount"; formula: Formula; text: string; zero: boolean; plain: boolean })
   | (FieldPlace & { column: number; kind: "count"; formula: Formula; text: string })
   | (FieldPlace & { column: number; kind: "tick"; formula: Formula; text: string; width?: number; height?: number })
-  | (FieldPlace & { column: number; kind: "text"; fact: DependantFact; width?: number; cell?: number })
-  | (FieldPlace & { column: number; kind: "choice"; question: string; labels: Record<string, string>; width?: number });
+  | (FieldPlace & { column: number; kind: "text"; fact: DependantFact; width?: number; cell?: number; cells?: number })
+  | (FieldPlace & { column: number; kind: "choice"; question: string; labels: Record<string, string>; width?: number; cell?: number; cells?: number });
 
 /**
  * A form's table of dependants (Form 1040's, Schedule EIC's): when `when` is yes for the return, the dependants of the
@@ -521,21 +523,35 @@ export interface DependantStatement {
   note: string;
   columns: { heading: string; field?: string }[];
 }
+/** A condition on a slip: its box `box` holds one of `is` (with `not`, none of them); with `types`, a slip of another type never meets it. */
+export interface SlipCondition {
+  box: string;
+  is: string[];
+  not: boolean;
+  types?: string[];
+}
+
 /**
  * A field of a form's table of slips, in the column of the table it is in: a box of the slip written there (its amount,
- * or its code as text) or the slip's issuer, when the slip's box `if.box` holds one of `if.is` (with `not`, none).
+ * or its code as text; `orElse`, the boxes after it taken in turn when it holds nothing), the slip's issuer, or a tick in
+ * the column's box, when the slip's box `if.box` holds one of `if.is` (with `not`, none). With `types`, only for
+ * slips of those types. An amount in boxes measured one by one (`digitCells`) has its dollars' digits one to a box.
  */
 export interface SlipTableField extends FieldPlace {
   column: number;
-  kind: "amount" | "text";
+  kind: "amount" | "text" | "tick";
   box?: string;
+  orElse?: string[];
+  types?: string[];
+  digitCells?: DigitCells;
+  height?: number;
   issuer?: true;
   /** The form's own words, written when the slip's amount box `with` holds an amount (compile.ts sourceSlipField). */
   write?: string;
   with?: string;
   width?: number;
   plain: boolean;
-  if?: { box: string; is: string[]; not: boolean };
+  if?: SlipCondition;
 }
 
 /**
@@ -546,7 +562,7 @@ export interface SlipTableField extends FieldPlace {
  */
 export interface SlipTable {
   types: string[];
-  which?: { box: string; is: string[]; not: boolean }[];
+  which?: SlipCondition[];
   spouse?: Formula;
   spouseText?: string;
   columns: number;
@@ -610,6 +626,12 @@ export interface FormSpec extends FormVersion {
    */
   sign?: "brackets" | "minus";
   separators?: boolean;
+  /**
+   * How a date in boxes is written (compile.ts sourceForm): month, day and year, one digit to a box, the two boxes of a
+   * comb of ten where the form prints its dashes left as printed (Georgia's "MM-DD-YYYY"); without it, year, month and
+   * day (the CRA's).
+   */
+  dates?: "MM-DD-YYYY";
   /**
    * The pages of its PDF that don't always print, by the PDF's own numbers (compile.ts sourceForm): those it never
    * prints, and those it prints only when Taxi places something on one of a group's pages (forms.ts printedPages).
@@ -1132,7 +1154,10 @@ const compiledFieldSchema = z.strictObject({
   cell: z.number().optional(),
   /** A count written with this many digits, zeros included. */
   digits: z.number().int().min(1).optional(),
-  /** A count or an amount in a comb: its number of cells (MaxLen). A value with more digits isn't written. */
+  /**
+   * A count or an amount in a comb: its number of cells (MaxLen). A value with more digits isn't written. A text in a
+   * comb for text: the most characters it holds.
+   */
   cells: z.number().int().min(1).optional(),
   /** An amount on a form that writes its amounts unsigned: the box or oval that marks it when it is negative. */
   negative: z
@@ -1158,17 +1183,21 @@ const compiledFieldSchema = z.strictObject({
   labels: z.record(z.string(), z.string()).optional(),
 });
 
-const compiledSlipConditionSchema = z.strictObject({ box: z.string(), is: z.array(z.string()).min(1), not: z.literal(true).optional() });
+const compiledSlipConditionSchema = z.strictObject({ box: z.string(), is: z.array(z.string()).min(1), not: z.literal(true).optional(), types: z.array(z.string()).min(1).optional() });
 const compiledSlipFieldSchema = z.strictObject({
   key: z.string(),
   column: z.number().int().min(1),
-  kind: z.enum(["amount", "text"]),
+  kind: z.enum(["amount", "text", "tick"]),
   page: z.number().int().min(1),
   x: z.number(),
   y: z.number(),
   width: z.number().optional(),
+  height: z.number().optional(),
   plain: z.boolean().optional(),
   box: z.string().optional(),
+  orElse: z.array(z.string()).min(1).optional(),
+  types: z.array(z.string()).min(1).optional(),
+  digitCells: z.strictObject({ dollars: z.array(z.number()).min(1) }).optional(),
   issuer: z.literal(true).optional(),
   write: z.string().optional(),
   with: z.string().optional(),
@@ -1293,6 +1322,7 @@ export const compiledRulesSchema = z.strictObject({
       negative: z.literal("marked").optional(),
       sign: z.enum(["brackets", "minus"]).optional(),
       separators: z.boolean().optional(),
+      dates: z.literal("MM-DD-YYYY").optional(),
       /** The pages it never prints, and those it prints only when completed, in groups that print together. */
       printPages: z.strictObject({ never: z.array(z.number().int().min(1)), ifCompleted: z.array(z.array(z.number().int().min(1)).min(1)) }).optional(),
       byHand: z
@@ -1481,7 +1511,17 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
     y: field.y,
     ...(field.when === undefined ? {} : { when: { formula: parse(where, field.when), text: field.when } }),
   });
-  const sizeOf = (field: z.infer<typeof compiledFieldSchema>) => ({ ...(field.width === undefined ? {} : { width: field.width }), ...(field.cell === undefined ? {} : { cell: field.cell }) });
+  const slipConditionOf = (condition: z.infer<typeof compiledSlipConditionSchema>): SlipCondition => ({
+    box: condition.box,
+    is: condition.is,
+    not: condition.not ?? false,
+    ...(condition.types === undefined ? {} : { types: condition.types }),
+  });
+  const sizeOf = (field: z.infer<typeof compiledFieldSchema>) => ({
+    ...(field.width === undefined ? {} : { width: field.width }),
+    ...(field.cell === undefined ? {} : { cell: field.cell }),
+    ...(field.cells === undefined ? {} : { cells: field.cells }),
+  });
   /** A tick box's size, on a form whose ticks are filled ovals. */
   const tickSize = (field: z.infer<typeof compiledFieldSchema>) => (field.width === undefined || field.height === undefined ? {} : { width: field.width, height: field.height });
   const negativeMark = (where: string, mark: NonNullable<z.infer<typeof compiledFieldSchema>["negative"]>): NegativeMark => {
@@ -1724,6 +1764,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
           ...(form.negative ? { negative: form.negative } : {}),
           ...(form.sign ? { sign: form.sign } : {}),
           ...(form.separators === undefined ? {} : { separators: form.separators }),
+          ...(form.dates ? { dates: form.dates } : {}),
           ...(form.printPages ? { printPages: form.printPages } : {}),
           ...(form.byHand === undefined
             ? {}
@@ -1742,7 +1783,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
               const fact = PERSONAL_FACTS.find((each) => each === field.value) ?? fail(where, `No personal fact ${field.value}`);
               return { ...place, kind: "text", fact, ...sizeOf(field) };
             }
-            if (field.kind === "write") return { ...place, kind: "write", text: text(where, field.value), ...(field.width === undefined ? {} : { width: field.width }) };
+            if (field.kind === "write") return { ...place, kind: "write", text: text(where, field.value), ...sizeOf(field) };
             const formula = { formula: parse(where, field.value), text: field.value };
             if (field.kind === "names") return { ...place, kind: "names", ...formula, ...(field.width === undefined ? {} : { width: field.width }) };
             if (field.kind === "amount") {
@@ -1817,7 +1858,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                       return { ...place, kind: "text", fact, ...sizeOf(field) };
                     }
                     if (field.kind === "choice") {
-                      return { ...place, kind: "choice", question: field.value, labels: texts(where, field.labels ?? {}), ...(field.width === undefined ? {} : { width: field.width }) };
+                      return { ...place, kind: "choice", question: field.value, labels: texts(where, field.labels ?? {}), ...sizeOf(field) };
                     }
                     if (field.kind === "write") return fail(where, "A table of dependants writes their facts, not the form's words");
                     if (field.kind === "names") return fail(where, "A table of dependants writes each one's name in their column");
@@ -1834,7 +1875,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                   types: form.slips.types,
                   ...(form.slips.which === undefined
                     ? {}
-                    : { which: [form.slips.which].flat().map((condition) => ({ box: condition.box, is: condition.is, not: condition.not ?? false })) }),
+                    : { which: [form.slips.which].flat().map((condition) => slipConditionOf(condition)) }),
                   ...(form.slips.spouse === undefined ? {} : { spouse: parse(`${entry}.slips`, form.slips.spouse), spouseText: form.slips.spouse }),
                   columns: form.slips.columns,
                   fields: form.slips.fields.map(
@@ -1847,10 +1888,14 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                       kind: field.kind,
                       plain: field.plain ?? false,
                       ...(field.width === undefined ? {} : { width: field.width }),
+                      ...(field.height === undefined ? {} : { height: field.height }),
                       ...(field.box === undefined ? {} : { box: field.box }),
+                      ...(field.orElse === undefined ? {} : { orElse: field.orElse }),
+                      ...(field.types === undefined ? {} : { types: field.types }),
+                      ...(field.digitCells === undefined ? {} : { digitCells: field.digitCells }),
                       ...(field.issuer ? { issuer: true as const } : {}),
                       ...(field.write === undefined ? {} : { write: field.write, with: field.with! }),
-                      ...(field.if === undefined ? {} : { if: { box: field.if.box, is: field.if.is, not: field.if.not ?? false } }),
+                      ...(field.if === undefined ? {} : { if: slipConditionOf(field.if) }),
                     }),
                   ),
                 },
@@ -2406,8 +2451,11 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       if (form.french) fail(entry, "A form with a table of slips has no French version");
       const types = table.types.map((type) => ruleSet.slips.get(type) ?? fail(where, `No slip type ${type}`));
       if (table.spouse && formulaType(ruleSet, table.spouse, (message, column) => fail(where, message, column), new Set()) !== "boolean") fail(where, "spouse must be a yes/no value");
-      const checkCondition = (at: string, condition: { box: string; is: string[] }) => {
-        for (const slip of types) {
+      // The slip types a field or a condition is for: those it names, each one the table takes, or every one.
+      const typesOf = (at: string, named: string[] | undefined) =>
+        named === undefined ? types : named.map((type) => types.find((slip) => slip.id === type) ?? fail(at, `The table takes no slips of type ${type}`));
+      const checkCondition = (at: string, condition: SlipCondition) => {
+        for (const slip of typesOf(at, condition.types)) {
           const codes = slip.codes[condition.box] ?? fail(at, `Box ${condition.box} of ${slip.id} doesn't hold a code`);
           for (const each of condition.is) if (!codes.includes(each)) fail(at, `Box ${condition.box} of ${slip.id} has no code ${each}`);
         }
@@ -2417,12 +2465,16 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         const at3 = `${where}.${field.key}`;
         if (field.page > form.pages) fail(at3, `The form has ${form.pages} pages`);
         if (field.column > table.columns) fail(at3, `The table has ${table.columns} columns`);
-        for (const slip of types) {
-          if (field.box !== undefined) {
-            if (!(field.box in slip.boxes)) fail(at3, `${slip.id} has no box ${field.box}`);
-            const code = field.box in slip.codes;
-            if (field.kind === "text" && !code) fail(at3, `Box ${field.box} holds an amount: write it in an amount row`);
-            if (field.kind === "amount" && code) fail(at3, `Box ${field.box} holds a code: write it in a text box`);
+        for (const slip of typesOf(at3, field.types)) {
+          if (field.kind === "tick") {
+            if (field.box !== undefined || field.write !== undefined || field.issuer) fail(at3, "A tick is the column's box, ticked for the slip");
+          } else if (field.box !== undefined) {
+            for (const box of [field.box, ...(field.orElse ?? [])]) {
+              if (!(box in slip.boxes)) fail(at3, `${slip.id} has no box ${box}`);
+              const code = box in slip.codes;
+              if (field.kind === "text" && !code) fail(at3, `Box ${box} holds an amount: write it in an amount row`);
+              if (field.kind === "amount" && code) fail(at3, `Box ${box} holds a code: write it in a text box`);
+            }
           } else if (field.write !== undefined) {
             if (field.kind !== "text") fail(at3, `The words ${field.write} go in a text box`);
             if (!(field.with! in slip.boxes) || field.with! in slip.codes) fail(at3, `${slip.id} has no amount box ${field.with}`);

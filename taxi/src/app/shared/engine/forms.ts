@@ -2,7 +2,21 @@ import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { EngineInput, Evaluation } from "./evaluate.ts";
 import type { Formula } from "./formula.ts";
-import { FACT_LENGTHS, formIn, type DependantFact, type DependantField, type DependantTable, type DigitCells, type FormLanguage, type FormSpec, type NegativeMark, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
+import {
+  FACT_LENGTHS,
+  formIn,
+  type DependantFact,
+  type DependantField,
+  type DependantTable,
+  type DigitCells,
+  type FormLanguage,
+  type FormSpec,
+  type NegativeMark,
+  type PersonalFact,
+  type RuleSet,
+  type SlipCondition,
+  type SlipTable,
+} from "./rules.ts";
 
 // What a return puts on each official form (forms.yaml), and where: the amounts and counts worked out by the same engine
 // as the return's lines, ticks from yes/no formulas, the name, birth date and province from the person's facts, and a
@@ -43,11 +57,12 @@ export interface PlacedAmount {
 
 /**
  * Something else written on a form: text starting at x (in a box `width` wide, or one character per date cell of
- * `cell` points), a whole number ending at x (or one digit per cell of `cell` points from x), or a tick centred at x
- * and y: an X, or an oval filled to its size on a form whose ticks are ovals.
+ * `cell` points, and in a comb for text no more than its `cells`: a longer text is left off), a whole number ending at
+ * x (or one digit per cell of `cell` points from x), or a tick centred at x and y: an X, or an oval filled to its size
+ * on a form whose ticks are ovals.
  */
 export type PlacedMark =
-  | { kind: "text"; key: string; page: number; x: number; y: number; text: string; width?: number; cell?: number }
+  | { kind: "text"; key: string; page: number; x: number; y: number; text: string; width?: number; cell?: number; cells?: number }
   | { kind: "count"; key: string; page: number; x: number; y: number; text: string; cell?: number }
   | { kind: "tick"; key: string; page: number; x: number; y: number; oval?: { width: number; height: number } };
 
@@ -86,6 +101,16 @@ export function splitName(name: string): { first: string; last: string } {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length <= 1) return { first: words[0] ?? "", last: "" };
   return { first: words.slice(0, -1).join(" "), last: words.at(-1)! };
+}
+
+/**
+ * A date written one digit to a box: year, month and day (the CRA's), or on a form whose dates are MM-DD-YYYY (Georgia's)
+ * month, day and year, with a space for each of the two boxes of a comb of ten where the form prints its dashes.
+ */
+export function dateInBoxes(date: string, form: Pick<FormSpec, "dates">, cells?: number): string {
+  const [year, month, day] = date.split("-") as [string, string, string];
+  if (form.dates !== "MM-DD-YYYY") return `${year}${month}${day}`;
+  return cells === 10 ? `${month} ${day} ${year}` : `${month}${day}${year}`;
 }
 
 /** A generational suffix written after a last name ("Jr.", "III"): not part of it. */
@@ -184,8 +209,17 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       if (digitCells) {
         const dollars = rounded.abs().toFixed(0, "DOWN");
         if (!digitCells.cents && !rounded.isInteger()) refuse(key, `is ${rounded.toFixed(2)}, and the form has boxes for whole dollars only`);
-        if (dollars.length > digitCells.dollars.length) {
-          refuse(key, `is ${rounded.abs().toFixed(digitCells.cents ? 2 : 0)}, with ${dollars.length} digits of dollars, and the form has ${digitCells.dollars.length} boxes for them`);
+        // On a form that writes a negative amount with a minus sign (the compiler checks its sign), the sign takes the
+        // box before the first digit.
+        const signed = rounded.isNegative() && form.negative !== "marked";
+        if (dollars.length + (signed ? 1 : 0) > digitCells.dollars.length) {
+          const places = digitCells.cents ? 2 : 0;
+          refuse(
+            key,
+            signed
+              ? `is ${rounded.toFixed(places)}, with ${dollars.length} digits of dollars and a minus sign, and the form has ${digitCells.dollars.length} boxes for them`
+              : `is ${rounded.abs().toFixed(places)}, with ${dollars.length} digits of dollars, and the form has ${digitCells.dollars.length} boxes for them`,
+          );
         }
       }
       amounts.push({
@@ -212,7 +246,7 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       if (field.when && evaluation.evaluate(side, field.when.formula).value !== true) continue;
       const { key, page, x, y } = field;
       if (field.kind === "write") {
-        marks.push({ kind: "text", key, page, x, y, text: letters(field.text), ...(field.width === undefined ? {} : { width: field.width }) });
+        marks.push({ kind: "text", key, page, x, y, text: letters(field.text), ...sizeOf(field) });
         continue;
       }
       if (field.kind === "names") {
@@ -228,9 +262,9 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
       if (field.kind === "text") {
         const fact = factOf(field.fact);
         if (!fact) continue;
-        // A date in boxes is its digits, one per cell (year, month, day); elsewhere it is written as stored.
-        const text = field.cell !== undefined && (field.fact === "birthDate" || field.fact === "spouseBirthDate") ? fact.replaceAll("-", "") : fact;
-        marks.push({ kind: "text", key, page, x, y, text: letters(text), ...(field.width === undefined ? {} : { width: field.width }), ...(field.cell === undefined ? {} : { cell: field.cell }) });
+        // A date in boxes is its digits, one per cell (dateInBoxes); elsewhere it is written as stored.
+        const text = field.cell !== undefined && (field.fact === "birthDate" || field.fact === "spouseBirthDate") ? dateInBoxes(fact, form, field.cells) : fact;
+        marks.push({ kind: "text", key, page, x, y, text: letters(text), ...sizeOf(field) });
         continue;
       }
       const { value, status } = evaluation.evaluate(side, field.formula);
@@ -279,8 +313,8 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
         first += part.columns.length;
       }
     }
-    const left = form.dependants ? fillDependants(form.dependants, evaluation, personId, amounts, marks, { letters, tick }) : [];
-    const slipsLeft = form.slips ? fillSlips(rules, form.slips, form.wholeDollars === true, evaluation, personId, amounts, marks, letters) : [];
+    const left = form.dependants ? fillDependants(form.dependants, evaluation, personId, amounts, marks, { letters, tick, dates: form.dates }) : [];
+    const slipsLeft = form.slips ? fillSlips(rules, form.slips, form.wholeDollars === true, evaluation, personId, amounts, marks, { letters, tick, refuse }) : [];
     // A form that writes its amounts unsigned marks a negative one beside its line: on a line with no box or oval for
     // it, the return isn't printed, rather than its loss written as a gain.
     if (form.negative === "marked") {
@@ -310,6 +344,12 @@ export function printedPages(filled: FilledForm, count: number): number[] {
   return all.filter((page) => !left.has(page));
 }
 
+/** Where a text field writes: in a box of a width, or one character to a cell (no more than `cells` of them). */
+function sizeOf(field: { width?: number; cell?: number; cells?: number }): { width?: number; cell?: number; cells?: number } {
+  if (field.cell !== undefined) return { cell: field.cell, ...(field.cells === undefined ? {} : { cells: field.cells }) };
+  return field.width === undefined ? {} : { width: field.width };
+}
+
 /** On the spouse's copy of a form, the spouse's fact where the form asks for the person's. */
 const SPOUSE_FACT: Partial<Record<PersonalFact, PersonalFact>> = {
   name: "spouseName",
@@ -334,7 +374,11 @@ function fillDependants(
   personId: string,
   amounts: PlacedAmount[],
   marks: PlacedMark[],
-  write: { letters: (text: string) => string; tick: (key: string, at: { page: number; x: number; y: number; width?: number; height?: number }) => PlacedMark },
+  write: {
+    letters: (text: string) => string;
+    tick: (key: string, at: { page: number; x: number; y: number; width?: number; height?: number }) => PlacedMark;
+    dates: FormSpec["dates"];
+  },
 ): LeftOut[] {
   if (table.when && evaluation.evaluate(personId, table.when).value !== true) return [];
   const taken = evaluation.dependantsOf(personId).filter((dependant) => evaluation.evaluate(dependant.id, table.which).value === true);
@@ -359,12 +403,20 @@ function fillDependants(
             .sort((one, two) => two.amount.cmp(one.amount))
             .map(({ dependant }) => dependant)
         : taken;
-  const writtenBy = (field: DependantField, dependant: Taken): Written => {
+  const writtenBy = (field: DependantField, dependant: Taken, statement = false): Written => {
     // A field's condition is about the return, not the dependant.
     if (field.when && evaluation.evaluate(personId, field.when.formula).value !== true) return null;
     if (field.kind === "text" || field.kind === "choice") {
       const { first, last } = splitName(dependant.name);
-      const facts: Record<DependantFact, string> = { firstName: first, lastName: last, name: dependant.name.trim(), birthYear: dependant.birthDate.slice(0, 4) };
+      // A date of birth in boxes as a person's (dateInBoxes); on a statement, with the form's dashes, or as stored.
+      const [year, month, day] = dependant.birthDate.split("-");
+      const birthDate =
+        field.kind === "text" && field.cell !== undefined && !statement
+          ? dateInBoxes(dependant.birthDate, { dates: write.dates }, field.cells)
+          : write.dates === "MM-DD-YYYY"
+            ? `${month}-${day}-${year}`
+            : dependant.birthDate;
+      const facts: Record<DependantFact, string> = { firstName: first, lastName: last, name: dependant.name.trim(), birthYear: dependant.birthDate.slice(0, 4), birthDate };
       const answer = field.kind === "choice" ? dependant.answers?.[field.question] : undefined;
       const text = field.kind === "text" ? facts[field.fact] : typeof answer === "string" ? field.labels[answer] : undefined;
       return text ? { kind: "text", text } : null;
@@ -384,7 +436,7 @@ function fillDependants(
       if (written === null) continue;
       const { key, page, x, y } = field;
       if (written.kind === "text") {
-        const size = field.kind === "text" && field.cell !== undefined ? { cell: field.cell } : "width" in field && field.width !== undefined ? { width: field.width } : {};
+        const size = field.kind === "text" || field.kind === "choice" ? sizeOf(field) : {};
         marks.push({ kind: "text", key, page, x, y, text: write.letters(written.text), ...size });
       } else if (written.kind === "tick") {
         marks.push(write.tick(key, field));
@@ -403,7 +455,7 @@ function fillDependants(
     details: (table.statement?.columns ?? []).map(({ heading, field: key }) => {
       const field = key === undefined ? undefined : table.fields.find((each) => each.column === 1 && each.key === key);
       if (!field) return { heading };
-      const written = writtenBy(field, dependant);
+      const written = writtenBy(field, dependant, true);
       if (field.kind === "tick") return { heading, tick: written !== null };
       if (field.kind === "amount") return { heading, amount: written?.kind === "amount" ? written.value : null };
       return { heading, text: written?.kind === "text" || written?.kind === "count" ? written.text : "" };
@@ -413,9 +465,11 @@ function fillDependants(
 
 /**
  * A form's table of slips: the return's slips of the table's type (the spouse's after the person's when `spouse` is yes),
- * one per column, each field a box of the slip or its issuer. On a whole-dollar form (New York's), a box's amount is
+ * one per column, each field a box of the slip (the first of its boxes that holds something), its issuer, or a tick,
+ * and a field for some types only for slips of those. On a whole-dollar form (New York's, Georgia's), a box's amount is
  * written in whole dollars, as the form asks: under 50 cents dropped, 50 to 99 cents up to the next dollar (a slip's
- * amounts are never negative). Returns the slips left out, as "<slip> from <issuer>".
+ * amounts are never negative); in boxes measured one by one, one with more digits than its boxes is refused. Returns
+ * the slips left out, as "<slip> from <issuer>".
  */
 function fillSlips(
   rules: RuleSet,
@@ -425,22 +479,36 @@ function fillSlips(
   personId: string,
   amounts: PlacedAmount[],
   marks: PlacedMark[],
-  letters: (text: string) => string,
+  write: {
+    letters: (text: string) => string;
+    tick: (key: string, at: { page: number; x: number; y: number; width?: number; height?: number }) => PlacedMark;
+    refuse: (key: string, why: string) => never;
+  },
 ): string[] {
+  const { letters } = write;
   const spouse = table.spouse && evaluation.evaluate(personId, table.spouse).value === true ? evaluation.spouse(personId) : undefined;
   const people = [personId, ...(spouse ? [spouse] : [])];
-  const held = (slip: { boxes: Record<string, string> }, condition: { box: string; is: string[]; not: boolean }) =>
-    condition.is.includes(slip.boxes[condition.box] ?? "") !== condition.not;
+  const held = (slip: { type: string; boxes: Record<string, string> }, condition: SlipCondition) =>
+    (!condition.types || condition.types.includes(slip.type)) && condition.is.includes(slip.boxes[condition.box] ?? "") !== condition.not;
   const listed = people.flatMap((person) =>
     evaluation.input.slips.filter((slip) => slip.person === person && table.types.includes(slip.type) && (!table.which || table.which.some((condition) => held(slip, condition)))),
   );
   listed.slice(0, table.columns).forEach((slip, index) => {
     for (const field of table.fields) {
       if (field.column !== index + 1) continue;
+      if (field.types && !field.types.includes(slip.type)) continue;
       if (field.if && !held(slip, field.if)) continue;
       const { key, page, x, y } = field;
+      if (field.kind === "tick") {
+        marks.push(write.tick(key, field));
+        continue;
+      }
       const words = field.write !== undefined && Dec.from(slip.boxes[field.with!] || "0").isZero() ? undefined : field.write;
-      const written = field.issuer ? slip.issuer : field.write !== undefined ? words : slip.boxes[field.box!];
+      // The first of the field's boxes that holds something: a code, or an amount that isn't zero.
+      const boxed = [field.box!, ...(field.orElse ?? [])]
+        .map((box) => slip.boxes[box])
+        .find((value) => value !== undefined && value !== "" && (field.kind === "text" || !Dec.from(value).isZero()));
+      const written = field.issuer ? slip.issuer : field.write !== undefined ? words : boxed;
       if (written === undefined || written === "") continue;
       if (field.kind === "text") {
         marks.push({ kind: "text", key, page, x, y, text: letters(written), ...(field.width === undefined ? {} : { width: field.width }) });
@@ -448,7 +516,12 @@ function fillSlips(
       }
       // Rounded first: one that rounds to nothing is left blank, like a zero.
       const amount = Dec.from(written).roundTo(wholeDollars ? 0 : 2, "HALF_UP");
-      if (!amount.isZero()) amounts.push({ key, page, x, y, value: amount, ...(field.plain ? { plain: true as const } : {}) });
+      if (amount.isZero()) continue;
+      const { digitCells } = field;
+      if (digitCells && amount.abs().toString().length > digitCells.dollars.length) {
+        write.refuse(key, `is ${amount.toString()}, with ${amount.abs().toString().length} digits of dollars, and the form has ${digitCells.dollars.length} boxes for them`);
+      }
+      amounts.push({ key, page, x, y, value: amount, ...(field.plain ? { plain: true as const } : {}), ...(digitCells ? { digitCells } : {}) });
     }
   });
   return listed.slice(table.columns).map((slip) => `${rules.slips.get(slip.type)?.name ?? slip.type} from ${slip.issuer}`);

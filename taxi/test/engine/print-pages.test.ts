@@ -117,7 +117,9 @@ describe("an amount one digit per box measured one by one", () => {
     expect(() => compile({ ...VIRGINIA, fields: { "15": "answer.amount" } }, CELLS)).toThrow(
       "Row 15 has cells for cents, but the form is in whole dollars (wholeDollars), its cents printed on it",
     );
-    expect(() => compile({ fields: { "15": "answer.amount" } }, CELLS)).toThrow("Row 15's cells hold digits only, so its amount is written unsigned: give the form negative: marked");
+    expect(() => compile({ fields: { "15": "answer.amount" } }, CELLS)).toThrow(
+      "Row 15's cells hold digits only, so its amount is written unsigned or with a minus sign in the box before it: give the form negative: marked, or sign: minus",
+    );
     expect(() => newJersey({ "15": { value: "answer.amount", decimals: 3 } })).toThrow("Row 15's cells hold dollars and cents: a ratio with 3 decimals goes in a plain box");
     expect(() => newJersey({ "15": { count: "answer.amount" } })).toThrow("Row 15's cells measured one by one are for an amount's dollars and cents: a count goes in a row or a comb");
   });

@@ -17,8 +17,10 @@ import { decryptPdf } from "./pdf-decrypt.ts";
 // digits after FTB 3506's printed decimal point have one digit per cell, and a tick is an X. A form's own settings
 // (forms.yaml) change that for the forms that ask: a tick is an oval filled to its box, an amount in a comb has one
 // digit per cell, the last in the last cell (right-aligned to Virginia's printed ".00"), and in cells measured one by
-// one (New Jersey's) its cents in the cents cells, and an amount written unsigned has its line's LOSS box or oval
-// filled, or a "-" in its sign box (Ohio's), when it is negative. A form may leave out pages of its PDF (printPages:
+// one (New Jersey's) its cents in the cents cells, and a negative one its minus sign in the cell before its first digit
+// (Georgia's); an amount written unsigned has its line's LOSS box or oval filled, or a "-" in its sign box (Ohio's),
+// when it is negative; and a text in a comb for text (Georgia's names and dates) has a character to a box, or is left
+// for the worksheet when it has more characters than boxes. A form may leave out pages of its PDF (printPages:
 // Arizona's pages 3 to 6 when not completed), and the others keep their numbers. Everything is in black ink: New York
 // asks for black only (IT-201-I, "How to fill in the forms") and the IRS for black on a substitute form (Pub 1167
 // §3.2.3); the CRA, Revenu Québec and California take it. The PDF asks to be printed at actual size (PrintScaling None),
@@ -180,12 +182,14 @@ function drawComb(page: PDFPage, font: PDFFont, amount: PlacedAmount, cell: numb
 }
 
 /**
- * An amount in cells measured one by one: its digits, unsigned, each centred in its cell; the dollars' last digit in the
- * last dollar cell and the cents in the cents cells (a zero asked for is "0" and "00"), with nothing between them: the
- * form prints its commas and decimal point.
+ * An amount in cells measured one by one: its digits, each centred in its cell; the dollars' last digit in the last
+ * dollar cell and the cents in the cents cells (a zero asked for is "0" and "00"), with nothing between them: the form
+ * prints its commas and decimal point. A negative one is unsigned, its line's box marked, or on a form that writes a
+ * minus sign (Georgia's), has it in the cell before its first digit.
  */
 function drawDigitCells(page: PDFPage, font: PDFFont, amount: PlacedAmount, cells: DigitCells): void {
-  const [dollars, cents] = amount.value.abs().toFixed(2).split(".") as [string, string];
+  const [digits, cents] = amount.value.abs().toFixed(2).split(".") as [string, string];
+  const dollars = amount.value.isNegative() && !amount.negative ? `-${digits}` : digits;
   const write = (digits: string, centres: number[]) =>
     [...digits].forEach((digit, index) => {
       const centre = centres[centres.length - digits.length + index]!;
@@ -232,6 +236,8 @@ function drawMark(page: PDFPage, fonts: Fonts, mark: PlacedMark): TooLong["why"]
   }
   const text = printable(mark.text);
   if (graphemes(text).some((grapheme) => kindOf(fonts, grapheme) === "none")) return "characters";
+  // A comb for text holds a character to a box: a longer text isn't written at all, rather than cut or past its boxes.
+  if (mark.kind === "text" && mark.cells !== undefined && graphemes(text).length > mark.cells) return "long";
   if (mark.cell !== undefined) {
     graphemes(text).forEach((grapheme, index) => {
       const x = mark.x + mark.cell! * (index + 0.5) - widthOf(fonts, grapheme, font, SIZE) / 2;

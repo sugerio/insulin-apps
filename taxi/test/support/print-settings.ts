@@ -57,6 +57,19 @@ export const CELLS = {
   },
 };
 
+// Georgia's Form 500 (SUG-12347 §2.2 and §3): whole dollars before the printed ".00", a minus sign for a negative
+// amount and no commas, capitals, and dates month, day and year in ten boxes whose third and sixth hold printed dashes.
+export const GEORGIA = { wholeDollars: true, sign: "minus", separators: false, capitals: true, dates: "MM-DD-YYYY" } as const;
+/**
+ * Its boxes, drawn on the page: line 8's eight (two, three and three, around the printed commas, from x 420.5 to 553.5)
+ * by their centres, and combs for text by their first box's left edge, the box width and their number: a first name of
+ * 15, a last name of 20, a date of birth of 10 and the residency code's one box.
+ */
+export const LETTERS = {
+  digitCells: { "8": [1, 450, [427.75, 442.25, 465.25, 479.75, 494.25, 517.25, 531.75, 546.25]] },
+  letters: { firstName: [1, 60, 700, 14.5, 15], lastName: [1, 300, 700, 14.5, 20], dob: [1, 60, 670, 14.5, 10], residency: [1, 250, 640, 14.6, 1] },
+} as const;
+
 /** The fictional year's rules with Form 1, its entry the settings and fields given, placed by LAYOUT and the layout given. */
 export const compileForm = (form: Record<string, unknown>, layout: Record<string, unknown> = {}) =>
   compileRules(

@@ -7,7 +7,8 @@
 # - medical expenses (Schedule B, Part C): the spouse with the higher work income, who can also get the refundable
 #   medical credit (Part D);
 # - child care (Schedule C, line 96): the spouse who paid more of it;
-# - the work premium (Schedule P, line 86): the spouse with the higher work income;
+# - the work premium (Schedule P, line 86): the eligible spouse, or, both eligible, the one with the higher work income
+#   (QCP.first), who is asked its status condition first (QCP.status);
 # - home-support services for seniors (Schedule J): the spouse who enters them (only one may).
 
 params:
@@ -582,7 +583,7 @@ lines:
     formula: "max(0, min(line.QCK.86, line.QCK.89))"
     source: "Schedule K, line 90: line 86 or line 89, whichever is less"
 
-  # Schedule P – work premium (column 1; the adapted work premium and Part D aren't handled)
+  # Schedule P – work premium (column 1, and column 2, the adapted work premium; the supplement, Part D, isn't handled)
   QCP.49:
     label: Your spouse's work income
     formula: >-
@@ -600,12 +601,25 @@ lines:
       max(0, min(line.QCP.64, if(line.HH.partner == 1, param.workPremiumCapCouple, param.workPremiumCapSingle))
       - if(line.HH.partner == 1, param.workPremiumExclusionCouple, param.workPremiumExclusionSingle))
     source: "Schedule P, Part E, lines 66 to 72"
+  # A designated dependent child (Schedule P, line 50): asked only where a child's rate, in column 1 or in column 2 when it
+  # applies, would give a premium, before any of the eligible-individual tests below, so a filer whose premium is 0 even
+  # at a child's rate is asked nothing. A couple whose returns are both prepared here answers once, on the return of the
+  # person preparing (spouse.line.QCP.child would be a cycle). The person writes the child's name on line 50 and their
+  # SIN on line 51 themselves.
+  QCP.child:
+    label: A designated dependent child (1 for yes)
+    formula: >-
+      if(round(line.QCP.72 * if(line.HH.partner == 1, param.workPremiumRateChildCouple, param.workPremiumRateChildSingle), 2) > line.QCP.83
+      or (line.QCP.adapted == 1 and round(line.QCP.72_2 * if(line.HH.partner == 1, param.adaptedWorkPremiumRateChildCouple,
+      param.adaptedWorkPremiumRateChildSingle), 2) > line.QCP.83_2),
+      if(if(line.QC.couple == 1 and person.role == "spouse", spouse.answer.qcWorkPremiumChild, answer.qcWorkPremiumChild), 1, 0), 0)
+    source: "Schedule P, line 50 and lines 74 and 75: a designated dependent child (TP-1 guide, line 456; Taxation Act 1029.8.116.8 and 1029.8.116.8.1). Asked only where a child's rate would give a premium; a couple whose returns are both prepared here answers once, on the return of the person preparing"
   QCP.76:
     label: Work premium before reduction
     formula: >-
-      round(line.QCP.72 * if(family.childrenUnder18 > 0, if(line.HH.partner == 1, param.workPremiumRateChildCouple,
+      round(line.QCP.72 * if(line.QCP.child == 1, if(line.HH.partner == 1, param.workPremiumRateChildCouple,
       param.workPremiumRateChildSingle), param.workPremiumRate), 2)
-    source: "Schedule P, lines 74 and 76: 25% (couple) or 30% (single parent) with a designated dependent child (a child under 18 who lived with you), else 11.6%"
+    source: "Schedule P, lines 74 and 76: 25% (couple) or 30% (no spouse) with a designated dependent child (line 50), else 11.6%"
   QCP.83:
     label: Reduction based on family income
     formula: "round(max(0, line.QC.family - if(line.HH.partner == 1, param.workPremiumCapCouple, param.workPremiumCapSingle)) * param.workPremiumReductionRate, 2)"
@@ -615,14 +629,13 @@ lines:
     formula: "max(0, line.QCP.76 - line.QCP.83)"
     source: "Schedule P, line 84"
   # Column 2, the adapted work premium: for someone (or their spouse) with the certified severe and prolonged impairment
-  # of line 376, even when line 376's amount is prorated to nil in the year of the 18th birthday. The age test stands in
-  # for the work premium's eligible-individual tests, which aren't asked yet (SUG-11606). An allowance under the Social
-  # Solidarity or Basic Income Program isn't asked.
+  # of line 376, at any age, even when line 376's amount is nil (under 18) or prorated to nil in the year of the 18th
+  # birthday. Only an eligible individual claims it, as the work premium (QCP.eligible and QCP.status, read by QCP.90).
+  # An allowance under the Social Solidarity or Basic Income Program isn't asked.
   QCP.adapted:
     label: Column 2 (adapted work premium) applies (1 for yes)
     formula: >-
-      if((answer.hasDisability and person.age >= 18)
-      or (line.QC.couple == 1 and spouse.answer.hasDisability and spouse.person.age >= 18), 1, 0)
+      if(answer.hasDisability or (line.QC.couple == 1 and spouse.answer.hasDisability), 1, 0)
     source: >-
       Taxation Act s. 1029.8.116.5.0.1, second paragraph, c: column 2 when you or your eligible spouse are a person to
       whom subparagraphs a to d of the first paragraph of s. 752.0.14 apply (a certified severe and prolonged
@@ -637,9 +650,9 @@ lines:
   QCP.76_2:
     label: Adapted work premium before reduction
     formula: >-
-      round(line.QCP.72_2 * if(family.childrenUnder18 > 0, if(line.HH.partner == 1, param.adaptedWorkPremiumRateChildCouple,
+      round(line.QCP.72_2 * if(line.QCP.child == 1, if(line.HH.partner == 1, param.adaptedWorkPremiumRateChildCouple,
       param.adaptedWorkPremiumRateChildSingle), param.adaptedWorkPremiumRate), 2)
-    source: "Schedule P, Part E, column 2, lines 75 and 76"
+    source: "Schedule P, Part E, column 2, lines 75 and 76: 20% (couple) or 25% (no spouse) with a designated dependent child (line 50), else 13.6%"
   QCP.83_2:
     label: Reduction based on family income, adapted work premium
     formula: >-
@@ -654,12 +667,44 @@ lines:
     label: Work premium or adapted work premium, whichever is greater
     formula: "max(line.QCP.84, line.QCP.84_2)"
     source: "Schedule P, lines 85 and 87"
+  # Who may claim the premium (Taxation Act 1029.8.116.1, eligible individual), read only by QCP.90 and only when the
+  # premium is above 0, each question on its own branch: a full-time student (an RL-8 with an amount in box A is one,
+  # whatever the answer), someone under 18 without a spouse, and someone another person may count as their child.
+  QCP.student:
+    label: A full-time student in the year (1 for yes)
+    formula: 'if(sum(RL8.boxA) > 0 or answer.qcWorkPremiumStudent != "no", 1, 0)'
+    source: "Taxation Act 1029.8.116.1, full-time student: a term begun in the year and completed, in full-time attendance, in a recognized program (TP-1 guide, line 456). An RL-8 with an amount in box A shows it (RL-8.G-V, 3.4)"
+  QCP.eligible:
+    label: An eligible individual for the work premium (1 for yes)
+    formula: >-
+      if(person.age < 18 and line.HH.partner == 0 and not answer.qcMinorParentOrEmancipated, 0,
+      if(line.QCP.student == 1 and answer.qcWorkPremiumStudent != "parent", 0,
+      if(person.age < 18 or (person.age == 18 and person.birthMonth == 12) or line.QCP.student == 1,
+      if(answer.qcCountedAsChild, 0, 1), 1)))
+    source: "Taxation Act 1029.8.116.1, eligible individual, at the end of December 31: 18 or over, a spouse, the mother or father of a child who lives with them, or an emancipated minor; not someone another person counts as their child (paragraphs a, b and d), nor a full-time student who isn't a parent living with a child (paragraph e). TP-1 guide, line 456, Basic requirements"
+  # The status condition is read last, and only of the spouse who claims first: QCP.first chooses that spouse without
+  # reading status, so asking it never depends on the other spouse's answer.
+  QCP.first:
+    label: The return that claims the work premium first (1 for yes)
+    formula: >-
+      if(line.QC.couple == 0, 1, if(spouse.line.QCP.eligible == 0, 1,
+      if(line.QC.work > spouse.line.QC.work or (line.QC.work == spouse.line.QC.work and person.role == "self"), 1, 0)))
+    source: "Schedule P, lines 85 to 90: a couple's premium goes to an eligible spouse; when both are, this app gives it first to the one with the higher work income, or with equal work income to the person preparing (line 86 is the other's line 89; Schedule P lets a couple split it, which this app doesn't). Read only for an eligible individual whose premium is above 0"
+  QCP.status:
+    label: The work premium's status condition is met (1 for yes)
+    formula: >-
+      if(answer.qcWorkPremiumStatus == "yes", 1, if(answer.qcWorkPremiumStatus == "no", 0,
+      unsupported("Quebec's work premium (line 456) is only for someone who, on December 31, {year}, was a Canadian citizen, an Indian registered under the Indian Act, a permanent resident, or a person on whom Canada conferred refugee protection (TP-1 guide, line 456). This line can't be worked out until you answer Yes or No: Yes if you were one of these, No to prepare your return without the work premium")))
+    source: "Taxation Act 1029.8.116.2, for an eligible individual (1029.8.116.1, at the end of December 31): a Canadian citizen, an Indian registered under the Indian Act, a permanent resident, or a person to whom asylum has been granted in Canada. TP-1 guide, line 456, Basic requirements"
   QCP.90:
     label: Tax credits respecting the work premium
     formula: >-
-      if(line.QC.couple == 1, if(line.QC.work > spouse.line.QC.work or (line.QC.work == spouse.line.QC.work and person.role == "self"),
-      line.QCP.87, 0), line.QCP.87)
-    source: "Schedule P, lines 85 to 90: a couple's premium, claimed by the spouse with the higher work income (line 86 is the other's line 89)"
+      if(line.QCP.87 == 0, 0, if(line.QCP.eligible == 0, 0,
+      if(line.QCP.first == 1, if(line.QCP.status == 1, line.QCP.87, 0),
+      if(spouse.answer.qcWorkPremiumStatus == "unsure",
+      unsupported("Quebec's work premium (line 456) is only for someone who, on December 31, {year}, was a Canadian citizen, an Indian registered under the Indian Act, a permanent resident, or a person on whom Canada conferred refugee protection (TP-1 guide, line 456). For a couple, it is worked out on your spouse's return first: this line can't be worked out until the question there is answered Yes or No"),
+      if(spouse.line.QCP.status == 0, if(line.QCP.status == 1, line.QCP.87, 0), 0)))))
+    source: "Schedule P, lines 85 to 90: only an eligible individual claims (Taxation Act 1029.8.116.1, 1029.8.116.2, 1029.8.116.5 and 1029.8.116.5.0.1). A couple's premium, on both spouses' work income, goes to the spouse who claims it first (QCP.first) if they meet the status condition, else to the other spouse if they are an eligible individual and meet it (1029.8.116.11: one premium for a couple)"
 
   # Schedule Q – retirement income transferred to your spouse
   QCQ.20:
@@ -808,8 +853,8 @@ lines:
       round(min(answer.childActivityFees, param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6))
       * param.childActivitiesRate, 2), 0)
     source: "Guide, line 462, point 25: 20% of fees up to $500 for each child born from 2009 to 2019, with family income of $168,470 or less (the extra for a child with an impairment isn't handled)"
-  QC.seniorAssistance:
-    label: Senior assistance tax credit
+  QC.seniorAmount:
+    label: Senior assistance tax credit, before its status condition
     formula: >-
       if(line.QC.couple == 1 and person.role == "spouse", 0,
       max(0, param.seniorAssistanceMax * (if(person.age >= param.seniorCreditAge, 1, 0) + if(line.QC.couple == 1,
@@ -818,3 +863,15 @@ lines:
       round(max(0, line.QC.family - if(line.HH.partner == 1, param.seniorAssistanceThresholdCouple, param.seniorAssistanceThresholdSingle))
       * param.seniorAssistanceRate, 2), 0)))
     source: "Guide, line 463: $2,000 for each eligible person 70 or older, less 5.40% of family income over $45,270 (with a spouse) or $27,835. A couple's credit is claimed on the return of the person preparing"
+  # The status condition of line 463 is the household's ("you or your eligible spouse"): asked once, on the return that
+  # claims the credit, only where the credit before it is above 0.
+  QC.seniorStatus:
+    label: The senior assistance credit's status condition is met, by you or your spouse (1 for yes)
+    formula: >-
+      if(answer.qcSeniorAssistanceStatus == "yes", 1, if(answer.qcSeniorAssistanceStatus == "no", 0,
+      unsupported("Quebec's senior assistance tax credit (line 463) needs you or your spouse to have been, on December 31, {year} (for a spouse who died in {year}, on the date of their death), a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary resident permit who had been living in Canada for the last 18 months (TP-1 guide, line 463). This line can't be worked out until you answer Yes or No: Yes if one of you was, No to prepare your return without this credit")))
+    source: "Taxation Act 1029.8.61.103, eligible individual, paragraph b: the individual, or their eligible spouse (776.41.1 to 776.41.4), is at the end of December 31 a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary resident permit resident in Canada throughout the 18 months before then. One condition for a couple. TP-1 guide, line 463"
+  QC.seniorAssistance:
+    label: Senior assistance tax credit
+    formula: "if(line.QC.seniorAmount == 0, 0, if(line.QC.seniorStatus == 1, line.QC.seniorAmount, 0))"
+    source: "Guide, line 463: only for an eligible individual, whose status condition (QC.seniorStatus) is asked only where the credit is above 0, once for a couple, on the return that claims it"

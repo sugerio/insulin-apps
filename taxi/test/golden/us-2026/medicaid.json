@@ -50,7 +50,7 @@
 {"id":"p1","name":"Desmond Achterberg","role":"self","birthDate":"1986-12-01","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"medicaidWaiverPayments":false}}},
+"answers":{"p1":{"differ":{"medicaidWaiverPayments":false,"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -86,7 +86,12 @@
 {"id":"p1","name":"Ingrid Okafor","role":"self","birthDate":"1975-08-19","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasWages":false,"hasInterest":true,"nomineeAmounts":false},"absent":["inmateWages"]}},
+"answers":{
+"p1":{
+"differ":{"hasWages":false,"hasInterest":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false},
+"absent":["inmateWages"]
+}
+},
 "slips":[{"id":"p1-int-0","person":"p1","type":"INT","issuer":"Lakeside Credit Union","boxes":{"1":"32000"}}]
 },
 "expected":{
@@ -113,7 +118,7 @@
 {"id":"p1","name":"Marisol Quintero","role":"self","birthDate":"1979-02-11","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2-0",

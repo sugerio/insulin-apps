@@ -143,7 +143,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // joint-spouse-roth-conversion.json.
     // The 1099-B sales of someone living outside the United States (the audit's foreign-G6, SUG-9846): non-zero in
     // us-2026's abroad-1099b-gain-refused.json. Someone in a state on December 31 who lived abroad for part of the year
-    // (SUG-11452): non-zero in us-2026's moved-to-us-*.json.
+    // (SUG-11452): non-zero in us-2026's moved-to-us-*.json. Form 8938's presence-abroad test met (SUG-11456, tax check
+    // SUG-13755 M1): non-zero in us-2026's form-8938-abroad-all-year-test-met.json.
     // A net loss from U.S. sources on Form 1116 (the audit's foreign-G7, item 3, SUG-8971): non-zero in us-2026's
     // abroad-ftc-us-loss-refused.json.
     // The amount paid with an extension request, Schedule 3 line 10 (SUG-8973): non-zero in us-2026's
@@ -203,6 +204,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.ownAbroadSales",
       "US.ownRothConversion",
       "US.partYearAbroad",
+      "US.ownLivesAbroad8938",
+      "US.livesAbroad8938",
       "F1116.usLoss",
       "S3.10",
       "US.ownInheritedTaxable",

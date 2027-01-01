@@ -532,7 +532,15 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   someone else, and only the part legally owed and not refundable or reduced under a tax treaty. Everyone
   is asked about financial accounts in another country (Schedule B and the FBAR) and about a foreign trust (Form 3520,
   which Taxi doesn't take; a Canadian RRSP, RRIF or other Canadian retirement plan isn't counted, as it needs no Form
-  3520). A Form 1099-B from a broker for what you sold. A Form 1099-R for
+  3520). Everyone is also asked, with or without an account abroad, whether their foreign accounts and assets (an RRSP,
+  RRIF or TFSA included, and foreign shares, securities or an interest in a foreign entity held for investment outside an
+  account) were over Form 8938's threshold: living in the United States, more than $50,000 at the end of the year or $75,000 at any
+  time ($100,000 or $150,000 for a couple filing jointly, asked once about their total); living abroad with a tax home
+  there and its presence-abroad test met, $200,000 or $300,000 ($400,000 or $600,000 jointly, when either spouse meets
+  it). The lowest threshold is asked first, and a No needs nothing more; someone abroad on December 31 is then asked
+  the threshold for living abroad and, only between the two, on Personal info, whether they met the test: living abroad
+  all year isn't enough, as the tax home is the main place of work, so a job in the United States you commute to from
+  Canada puts it there. Over the threshold that applies, Form 8938 is named, to attach to the return. A Form 1099-B from a broker for what you sold. A Form 1099-R for
   money from an IRA or pension, and a Form SSA-1099 for social security benefits. A plan's disability pension (code 3
   on a Form 1099-R) received before the minimum retirement age your employer's plan sets is earned income on line 1h,
   not a pension on lines 5a and 5b: Taxi asks, and a Yes isn't worked out yet. Taxi doesn't take a Form RRB-1099 or
@@ -2231,7 +2239,9 @@ needs its approval.
 A full-year Kansas resident files Form K-40 with the Kansas Department of Revenue, by the same April 15 deadline, when
 they must file a federal return or their gross income is more than their Kansas standard deduction and exemption
 allowance ($12,765 single, $26,560 filing jointly, $17,660 as head of household, $13,280 filing separately, more at 65 or
-blind), or to get back Kansas tax withheld. Kansas starts from the federal AGI. Its Schedule S adds interest on other
+blind), or to get back Kansas tax withheld. Those figures count head of household's $2,320 and no dependant's, as
+the Kansas booklet's table does (read by its own words, the law would count each dependant's $2,320 instead).
+Someone Kansas doesn't require to file owes no Kansas tax (K.S.A. 79-3220(a)(1)). Kansas starts from the federal AGI. Its Schedule S adds interest on other
 states' bonds and contributions to KPERS and the other Kansas public retirement systems, and subtracts social security,
 interest on U.S. obligations, the retirement pay Kansas exempts (federal civil service and military retirement, the
 Thrift Savings Plan, Railroad Retirement, KPERS and the other Kansas public pensions) and up to $3,000 of 529
@@ -2248,12 +2258,18 @@ beyond the tax; both need a social security number for you, your spouse and each
 jointly, one of you having had theirs all year is enough).
 
 In Taxi, for 2026, a full-year Kansas resident gets Form K-40, with Schedule S and Kansas Schedule A when they apply, from
-their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and
-Credits, what your Kansas return needs. It files Kansas as your federal return is filed: married filing separately, when
+their federal return, printed on the Kansas Department of Revenue's own forms. Taxi asks, on Personal info, Income, Deductions and Credits, what your Kansas return needs. Where Kansas doesn't
+require your return, Taxi prints line 8 as $0, refunds what was withheld or paid and the earned income tax credit, and
+says so on the worksheet. To tell, it works out the federal filing requirement from your return, and where that leaves
+it open and Kansas tax could be due, it asks whether you and your spouse lived apart at the end of the year (filing
+jointly), whether you had one of the federal requirement's other tests (church employee income, an amount under section
+965, a clean vehicle credit transferred to a dealer, an Archer or Medicare Advantage MSA distribution), and whether you
+sold your main home at a gain you exclude. It files Kansas as your federal return is filed: married filing separately, when
 both of you are required to file Kansas returns, both of you itemize or both take the standard deduction, and with both
 returns in Taxi it takes the way that leaves less Kansas tax on the two together (the standard deduction on a tie); with
 your spouse's Kansas return not prepared in Taxi, it asks whether your spouse is required to file one and, if so, whether
-they itemize on it; if they aren't required, yours takes whichever deducts more. It asks the same of a head of household
+they itemize on it; if they aren't required, or file as head of household considered unmarried under IRC 7703(b), yours takes whichever
+deducts more. It asks the same of a head of household
 only through a nonresident-alien spouse, and a return Kansas doesn't require isn't bound. With both returns in Taxi, a
 spouse who files as head of household, considered unmarried, takes whichever deducts more, and so does the other. It asks
 each of you whether you are a disabled veteran, and, once for the return, how many certificates of stillbirth were issued
@@ -2261,10 +2277,11 @@ in the year for a child of yours, for page 1's exemptions. Where a credit would 
 (filing jointly, your spouse's only if yours was); without the social security numbers Kansas asks for, or with none had
 all year, the return claims neither credit, and the worksheet says why. It doesn't prepare a part-year or nonresident return
 (Schedule S, Part B), the credit for taxes paid to other states, Kansas's other credits and its other Schedule S additions
-and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a
-Form K-40 that Kansas doesn't require but whose own arithmetic shows tax (Kansas's law says someone it doesn't require to
-file owes none), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated
-tax (Schedule K-210), the credit forward and the contributions of lines 34 to 42. The Kansas Department of Revenue hasn't
+and subtractions, a federal return that gives back refundable credits on Schedule 3-A with an earned income tax credit, a return where Taxi can't tell whether Kansas requires it and Kansas tax could be due (filing jointly with someone who
+can be claimed as a dependent, sales on Forms 1099-B whose gains could decide it, or a main home sold at a gain you
+exclude), or the Homestead and property tax refunds, and says so. It leaves out the penalty for underpaid estimated tax (Schedule K-210), the credit forward and the contributions of
+lines 34 to 42, and the credit for foreign tax on your Forms 1099 that the federal credit doesn't use: where there is
+some and Kansas has tax it could lower, the worksheet says Kansas may credit it. The Kansas Department of Revenue hasn't
 confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 
 ## Iowa's Form IA 1040 (2026)
@@ -2337,7 +2354,9 @@ the US tax on them.
 
 Amounts go in US dollars on the US return: the IRS's yearly average for 2025 is 1.398 Canadian dollars to the US dollar.
 Accounts outside the United States are reported on Schedule B, and when their total was over $10,000 at any time of the
-year, on FinCEN Form 114 (the FBAR), filed online apart from the return; larger foreign assets also need Form 8938.
+year, on FinCEN Form 114 (the FBAR), filed online apart from the return; foreign accounts and assets over Form 8938's
+threshold also need Form 8938: more than $50,000 living in the United States, and more than $200,000 living abroad with
+a tax home there and its presence-abroad test met.
 Canadian mutual funds and ETFs are passive foreign investment companies for the United States (Form 8621 for each).
 
 In Taxi, start the year for both countries on Returns. On the US return, choose Outside the United States for the state:
@@ -2444,6 +2463,16 @@ Taxi used to ask someone in a state all year nothing about income from outside t
 from Canada off the return, with no refusal. If you printed such a US return before this changed, answer the new
 question on Income and print it again: the income, the foreign tax credit and the refund or amount owed can change. A
 return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.
+
+Taxi used to ask about Form 8938 only of someone living outside the United States on December 31, and only whether
+their foreign accounts and assets were over its threshold for living abroad ($200,000 at the end of the year or $300,000
+at any time; $400,000 or $600,000 jointly). If you printed a US return before this changed, and lived in the United
+States, or abroad without meeting its presence-abroad test (with a job in the United States you commute to, or after a
+move abroad during the year, for example), with foreign accounts and assets over $50,000 at the end of the year or
+$75,000 at any time ($100,000 or $150,000 for a couple filing jointly), answer the new questions on Income (and, living
+abroad, on Personal info) and print it again: Finish names Form
+8938, to attach to the return, and no amount changes. A return already filed is corrected with
+Form 1040-X, with Form 8938 attached, which Taxi doesn't prepare.
 
 ### U.S. Government pay, and tips or overtime, with the exclusion
 

@@ -56,6 +56,7 @@ const NO = {
   hasCanadianPension: false,
   hasForeignAccounts: false,
   hasForeignAssets8938: false,
+  hasForeignAssets8938Us: false,
   claimForeignExclusion: false,
 };
 
@@ -119,7 +120,7 @@ describe("a U.S. citizen living in Canada", () => {
     expect(inFlorida.questions).not.toContain("hasCanadianIncome");
     expect(new Evaluation(rules, abroad({ state: "FL" })).line("p1", "F1040.1a").value?.toString()).toBe("0");
     const living = new Evaluation(rules, abroad({})).result().people[0]!;
-    expect(living.questions).toEqual(expect.arrayContaining(["hasCanadianIncome", "canadianWages", "hasCanadianFunds", "hasForeignAccounts", "hasForeignAssets8938"]));
+    expect(living.questions).toEqual(expect.arrayContaining(["hasCanadianIncome", "canadianWages", "hasCanadianFunds", "hasForeignAccounts", "hasForeignAssets8938Us"]));
   });
 
   it("gives the earned income credit only with a main home in the United States for more than half of 2025", () => {
@@ -227,7 +228,7 @@ describe("a U.S. citizen living in Canada", () => {
   it("lists the FBAR, Schedule B, Form 8938 and a state's nonresident return as forms to file, without blocking the return", () => {
     const toAdd = (input: EngineInput) => formsToAdd(rules, new Evaluation(rules, input), "p1").map((each) => each.form.split(",")[0]);
     expect(toAdd(abroad({}))).toEqual([]);
-    expect(toAdd(abroad({ answers: { hasForeignAccounts: true, hasForeignAssets8938: true } }))).toEqual([
+    expect(toAdd(abroad({ answers: { hasForeignAccounts: true, hasForeignAssets8938Us: true, hasForeignAssets8938: true } }))).toEqual([
       "Schedule B (Form 1040)",
       "FinCEN Form 114",
       "Form 8938",

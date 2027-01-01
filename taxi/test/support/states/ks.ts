@@ -30,9 +30,10 @@ export default {
     "KSSCOPE.credits": "another Kansas credit (Form K-40, lines 15 and 23): zero, or says so (ks-other-credits-refused.json)",
     "KSSCOPE.publicBenefit": "a Kansas earned income tax credit with Schedule 3-A's benefit taken back (R-KS4): zero, or says so (ks-public-benefit-refused.json)",
     "KSSCOPE.canadaTax": "Canada's tax on income from Canada the federal foreign tax credit leaves unused (Form K-40, line 13): zero, or says so (test/engine/kansas.test.ts)",
-    "KSSCOPE.notRequired": "Kansas tax on a Form K-40 Kansas doesn't require (interim R-KS6, SUG-12482): zero, or says so (ks-not-required-tax-refused.json)",
+    "KSSCOPE.requirement": "whether Kansas requires the return can't be told (R-KS7, SUG-12743): zero, or says so (ks-joint-claimable-refused.json, ks-broker-sales-cant-tell-refused.json, ks-home-sale-refused.json)",
     "KSA.8b": "home mortgage interest not on a Form 1098: the federal return refuses it (SA.8b)",
     "KSR.ownUsDividends": "a fund's dividends from U.S. government obligations (Schedule S, line A12): no golden case has one (test/engine/kansas.test.ts)",
     "KSR.small": "a Kansas balance due or refund under $5: no golden case has one (test/engine/kansas.test.ts)",
+    "KSR.foreignTaxLeft": "foreign tax on Forms 1099 the federal credit leaves unused, where Kansas has tax: no golden case has one (test/engine/kansas.test.ts)",
   },
 } satisfies StateFixture;

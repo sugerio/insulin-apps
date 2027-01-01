@@ -64,7 +64,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Nia Ford","role":"self","birthDate":"1990-02-02","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{}},
+"answers":{"p1":{"differ":{"hasForeignAssets8938Us":false}}},
 "slips":[
 {
 "id":"p1-w2",
@@ -91,7 +91,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Nia Ford","role":"self","birthDate":"1990-02-02","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"businessIncome":"30000","notaryFees":false,"qbiLossCarryforward":true}}},
+"answers":{
+"p1":{"differ":{"businessIncome":"30000","notaryFees":false,"qbiLossCarryforward":true,"hasForeignAssets8938Us":false}}
+},
 "slips":[
 {"id":"p1-w2","person":"p1","type":"W2","issuer":"Delta Supply","boxes":{"1":"60000","3":"60000","5":"60000","15":"FL"}}
 ]

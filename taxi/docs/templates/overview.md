@@ -250,7 +250,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
 
 - Income: wages on Form W-2, and interest on Form 1099-INT (with savings bond and Treasury interest, and tax-exempt
   interest). Everyone is asked about financial accounts outside the United States, wherever they live: a Yes names
-  Schedule B (Part III) and FinCEN Form 114 (the FBAR) as forms to file.
+  Schedule B (Part III) and FinCEN Form 114 (the FBAR) as forms to file. Everyone is also asked whether their foreign
+  accounts and assets were over Form 8938's threshold (more than $50,000 living in the United States, $100,000 for a couple
+  filing jointly, asked once; more than $200,000 living abroad with a tax home there and its presence-abroad test met): a
+  Yes names Form 8938.
 - Investments: dividends on Form 1099-DIV, and sales of stocks, bonds and funds on Form 1099-B. A broker's 1099-B is
   entered as one summary for each part of Form 8949 (box A, B, D or E). Sales whose basis was reported to the IRS (box A
   or D) and that need no adjustment go on Schedule D, lines 1a and 8a. A capital loss is deducted up to $3,000 ($1,500
@@ -270,7 +273,7 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   Income Tax Worksheet), with hints when the other way would cost less this
   year (whoever claims the exclusion is asked whether any of the wages are pay as an employee of the U.S. Government,
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
-  citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 as forms to file, and
+  citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 (at the abroad thresholds only with a tax home abroad and Form 8938's presence-abroad test met, which is asked between the two thresholds) as forms to file, and
   state tax withheld a state's nonresident return. With Form 1116, Finish names its statements to attach: the deductions
   on lines 3a and 3b, and how the Canadian amounts were converted into US dollars. Someone with wages from work abroad
   who doesn't claim the exclusion is asked whether they claimed it for an earlier year and haven't revoked it: Finish

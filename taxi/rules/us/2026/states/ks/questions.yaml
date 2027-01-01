@@ -1,9 +1,9 @@
 # What Kansas's return asks a full-year resident, beyond the federal return's questions (SUG-11014, "The build: what it
 # needs", and §8). Each is asked only when a line reads it, so only of a Kansas resident, and most only when they matter.
 # Each is a person's own and a joint Form K-40 adds both spouses' amounts, but for those asked once per return (of the
-# person preparing, on a joint return): the 529 contributions, the extension payment, the certificates of stillbirth, and
-# on a separate return the spouse's method and social security number. Either spouse's Yes to a refusal's question
-# refuses. None is logged or counted in the usage report.
+# person preparing, on a joint return): the 529 contributions, the extension payment, the certificates of stillbirth, the
+# filing requirement's three questions, and on a separate return the spouse's method and social security number.
+# Either spouse's Yes to a refusal's question refuses. None is logged or counted in the usage report.
 questions:
   ksOtherStateInterest:
     type: money
@@ -56,7 +56,13 @@ questions:
   # Chengjun Yuan's answers on SUG-10583 to a statute of the same words): asked of a married filer not filing jointly
   # whose spouse's separate Kansas return isn't here, neither of them considered unmarried under IRC 7703(b) (filing
   # separately, or a head of household only through a nonresident-alien spouse), and whose own Kansas return is required
-  # (KSR.required). "No" takes whichever deducts more. Only the choice is stored about the spouse.
+  # (KSR.required). "No" takes whichever deducts more. Its last answer is a spouse whose own return, not here, is a head of
+  # household's considered unmarried under IRC 7703(b), which Taxi can't see (Chengjun Yuan on SUG-12482, card 18178ce0,
+  # F3, on New York's nySpouseNyReturn terms): it takes whichever deducts more, counts for Kansas only and changes no
+  # federal answer or line. No option can be offered on one branch only, so it is offered wherever the question is asked,
+  # with help saying when it applies, and refused where the answers show the spouse can't be such a head of household
+  # (their return is in this year, or they were a nonresident alien, IRC 2(b)(3)(A)): KSR.itemizesAlone. Only the choice
+  # is stored about the spouse.
   ksSpouseItemizes:
     type: choice
     module: deductions
@@ -70,13 +76,22 @@ questions:
       required to file once their gross income is $5 or more, as they must then file a federal return (K.S.A.
       79-3220(a)(1); the federal instructions, Chart A). A nonresident spouse is required to file if they had any income
       from Kansas sources (Kansas instructions, Who Must File), so living in another state doesn't settle it by itself.
-      If your spouse isn't required to file, your Kansas return takes whichever deducts more. Your answer is for Kansas
-      only: it changes nothing on your federal return.
-    options: [no, itemizes, standard]
+      If your spouse isn't required to file, your Kansas return takes whichever deducts more. A head of household
+      considered unmarried under IRC 7703(b) (they lived apart from their spouse for the last 6 months of {year} and paid
+      over half the cost of the home their child lived in for more than half of it) and their spouse aren't bound by the
+      rule either: choose the last answer when your spouse, whose return isn't prepared here, files as such a head of
+      household, and your Kansas return takes whichever deducts more. A head of household only because their spouse was a
+      nonresident alien doesn't count. When your spouse's return is prepared in this year (it would show they are one),
+      or you answered that they were a nonresident alien, who can't file as head of household (IRC 2(b)(3)(A)), that
+      answer is refused. Your answer is for Kansas only: it changes nothing on your federal return.
+    options: [no, itemizes, standard, headOfHousehold]
     optionLabels:
       no: "No"
       itemizes: Yes, and they itemize on it
       standard: Yes, and they take the Kansas standard deduction
+      headOfHousehold: >-
+        My spouse files as head of household, considered unmarried under IRC 7703(b) (we lived apart for the last 6
+        months of {year})
   # Page 1's exemptions for a disabled veteran and a stillbirth (K.S.A. 79-32,121; Form K-40 (2026), page 1), and the
   # year a social security number was issued (K.S.A. 79-32,265(b)), which Form K-40 doesn't ask: Chengjun Yuan's decision
   # (card 89fa6a0a on SUG-12240, 2026-12-29; SUG-12598). Only the Yes or No, and the number of certificates, are stored.
@@ -126,6 +141,43 @@ questions:
     help: >-
       Kansas allows no credit when your spouse has none (an ITIN isn't one). Taxi doesn't ask for the number: you write
       it on Form K-40.
+  # The federal filing requirement's facts Taxi doesn't have, which decide whether Kansas requires the return and so
+  # whether its tax is due (KSR.federalRequired, KSSCOPE.requirement; SUG-12740 §2.4): asked of the person preparing,
+  # for both spouses on a joint return, only where the facts don't require a federal return, Kansas's own test doesn't
+  # require the return and line 8 could change (KSR.stake), each only while the answers before it leave the return
+  # neither required nor refused, in this order. Each has no default: the Kansas lines wait for it. ksJointApartAtYearEnd
+  # is a status question, Chengjun Yuan's approval (SUG-12755, card 7165e3c8, 2026-12-30, on Louisiana's
+  # jointApartAtYearEnd terms); ksFederalOtherTest and ksExcludedHomeSale are Taxi Lead's (taxi-routine §4, SUG-12755),
+  # as Louisiana's laFederalOtherTest and laExcludedHomeSale. Only the Yes or No is stored.
+  ksJointApartAtYearEnd:
+    type: boolean
+    module: about
+    ask: You and your spouse didn't live together at the end of {year}
+    help: >-
+      Filing jointly, a federal return is required with gross income of $5 or more when the two of you didn't live
+      together on December 31, {year} (Chart A of the Form 1040 instructions). Kansas doesn't require your Form K-40, and
+      you owe no Kansas tax, unless a federal return is required or your gross income is over Kansas's threshold (K.S.A.
+      79-3220(a)(1)).
+  ksFederalOtherTest:
+    type: boolean
+    module: income
+    ask: >-
+      In {year}, you (or your spouse, filing jointly) had church employee income of $108.28 or more, an amount to include
+      under section 965 or a section 965 net tax liability you are paying in installments or have deferred, a clean vehicle
+      credit transferred to a dealer, or an Archer MSA or Medicare Advantage MSA distribution
+    help: >-
+      Any of these requires a federal return (Chart C of the Form 1040 instructions), which Taxi doesn't otherwise ask
+      about. Kansas doesn't require your Form K-40, and you owe no Kansas tax, unless a federal return is required or your
+      gross income is over Kansas's threshold (K.S.A. 79-3220(a)(1)): a Yes works out the Kansas tax.
+  ksExcludedHomeSale:
+    type: boolean
+    module: income
+    ask: In {year}, you (or your spouse, filing jointly) sold your main home at a gain you exclude from income
+    help: >-
+      The gain you exclude (up to $250,000, or $500,000 on an eligible joint return) isn't on your return, but it counts
+      toward the gross income that decides whether you must file a federal return (Chart A of the Form 1040 instructions),
+      and with it whether Kansas requires your Form K-40 and whether you owe Kansas tax (K.S.A. 79-3220(a)(1)). Taxi
+      doesn't work that out.
   ksEstimatedPayments:
     type: money
     module: credits

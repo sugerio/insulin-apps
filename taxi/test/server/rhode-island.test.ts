@@ -3,18 +3,20 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase } from "../support/golden.ts";
 
 // Rhode Island's 2026 RI-1040 through the API (SUG-12291), the United States' 2026 being open: two retirees filing
-// jointly, one of them at full retirement age, from the golden case ri-retirees-joint-one-eligible, are worked out as the
-// case says, and their PDF is the worksheet alone, naming the RI-1040 and its schedules as not out yet by the Rhode Island
-// Division of Taxation, and drawing on none of its forms; a refusal keeps it from printing.
+// jointly, one of them at full retirement age, from the golden case ri-retirees-joint-one-eligible, are worked out as
+// the case says, and their PDF is the IRS's 2026 forms they use and the worksheet, naming the RI-1040 and its schedules
+// as not out yet by the Rhode Island Division of Taxation, and drawing on none of its forms; a refusal keeps it from
+// printing.
 
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Rhode Island's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -24,6 +26,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -99,8 +102,9 @@ describe("a 2026 RI-1040 through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("RI1040"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names Rhode Island's forms by their agency, and sums the RI-1040 up.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); Rhode Island's aren't: the worksheet names
+    // them by their agency, and sums the RI-1040 up.
+    expect(text).toContain("filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 1-A (Form 1040), Additional Deductions.");
     for (const form of [
       "Form RI-1040, Resident Individual Income Tax Return",
       "RI Schedule W, Rhode Island W-2 and 1099 Information",

@@ -278,6 +278,7 @@ An address whose domain has no identity provider turned on gets "There's no sing
 with your password or Google instead." An identity provider signs in only addresses in its own domain: an answer for an
 address at another domain is refused, even one your organization also verified. If the provider is turned off or
 deleted while someone is signing in, that sign-in doesn't complete, also at the two-step code, and they start again.
+Someone who was already signed in in that browser stays signed in as before.
 
 What happens to the account:
 

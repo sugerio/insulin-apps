@@ -311,12 +311,11 @@ async function seedPerson(domain, kind, { orgId = null } = {}) {
 }
 
 /**
- * An OIDC sign-in for `email` in a new browser through `org`'s provider: the list, the choice, then the callback. The
- * token endpoint answers a valid ID token only once `during()` has finished: a change made while the exchange runs,
- * after the pending sign-in was consumed and before the account work.
+ * An OIDC sign-in for `email` in a new browser (or `client`) through `org`'s provider: the list, the choice, then the
+ * callback. The token endpoint answers a valid ID token only once `during()` has finished: a change made while the
+ * exchange runs, after the pending sign-in was consumed and before the account work.
  */
-async function oidcSignIn(org, email, during = async () => {}) {
-  const client = h.client()
+async function oidcSignIn(org, email, during = async () => {}, client = h.client()) {
   const list = await client.post(h.url('apex', '/sso'), { email })
   assert.equal(list.status, 200, list.text.slice(0, 300))
   const page = await client.post(h.url('apex', '/sso/start'), { email, provider: org.provider })
@@ -537,10 +536,10 @@ const AFTER_MAIL = {
 }
 
 /** An OIDC sign-in for `email` with `sql` run as its sso_linked mail is sent (a trigger on the mail's log row). */
-async function signInAtMail(org, email, sql) {
+async function signInAtMail(org, email, sql, client = h.client()) {
   await h.db.prepare(`CREATE TRIGGER races_at_mail AFTER INSERT ON mail_log WHEN NEW.kind = 'sso_linked' BEGIN ${sql}; END`).run()
   try {
-    return await oidcSignIn(org, email)
+    return await oidcSignIn(org, email, undefined, client)
   } finally {
     await h.db.prepare('DROP TRIGGER IF EXISTS races_at_mail').run()
   }
@@ -760,6 +759,190 @@ test('S12: a credential change, and a suspension, landing just before the challe
   const control = await seedPerson(org.domain, 'mfa')
   assert.equal(await challengeFor(control, 'control'), true, 'the control')
   assert.equal(await count('SELECT COUNT(*) AS n FROM mfa_challenges WHERE user_id = ?1', control.id), 1)
+})
+
+// F1 (PR #290's review): a sign-in that grants nothing leaves the browser as it was, and `login` is logged once per
+// sign-in, only once its session exists. A sign-in's session used to delete the sessions the browser presented before
+// its own insert, which may refuse, and single sign-on logged `login` before its session or code step.
+
+/** A browser signed in as `person`: a session straight in the database, its cookie in the browser. */
+async function browserSignedIn(person) {
+  const client = h.client()
+  const token = randomToken()
+  const now = Date.now()
+  await h.sql('INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at) VALUES (?1, ?2, NULL, 0, ?3, ?3, ?4)',
+    sha256(token), person.id, now, now + DAY)
+  client.jar.store(new URL(h.url('apex')), [`insulin_session=${token}; Domain=${h.domain}; Path=/`])
+  return { client, hash: sha256(token) }
+}
+
+const sessionHashes = async (person) => (await h.sql('SELECT id_hash FROM sessions WHERE user_id = ?1', person.id)).map((row) => row.id_hash)
+const signedIn = async (client) => (await client.get(h.url('apex', '/account'))).status === 200
+/** The hash of the session an answer's cookie carries. */
+const cookieHash = (answer) => {
+  const [cookie] = sessionCookies(answer)
+  assert.ok(cookie, 'a session cookie')
+  return sha256(/^insulin_session=([^;]*)/.exec(cookie)[1])
+}
+
+/** The `login` lines logged for `userId`. */
+const loginsOf = (userId) => h.logs.map((entry) => { try { return JSON.parse(entry.message) } catch { return null } })
+  .filter((line) => line?.event === 'login' && line.user === userId)
+
+/**
+ * Waits until every line logged before now has arrived: the gateway's lines come in order, and a password sign-in made
+ * now logs its own `login` after them. So a line missing afterwards was never logged.
+ */
+let marker
+async function settledLogs() {
+  marker ??= await h.user({ name: 'Mo Marker' })
+  const before = loginsOf(marker.id).length
+  const answer = await h.client().post(h.url('apex', '/login'), { email: marker.email, password: PASSWORD, 'cf-turnstile-response': TOKENS.login })
+  assert.equal(answer.status, 303, answer.text.slice(0, 200))
+  for (let attempt = 0; loginsOf(marker.id).length === before; attempt += 1) {
+    assert.ok(attempt < 200, 'the marker\'s login line arrives')
+    await new Promise((accept) => setTimeout(accept, 25))
+  }
+}
+
+/** A refused sign-in left the browser as it was: no session cookie, the session it had and no other, still signed in; no login logged. */
+async function assertBrowserKept(person, browser, answer, why) {
+  assert.equal(sessionCookies(answer).length, 0, `${why}: no session cookie`)
+  assert.deepEqual(await sessionHashes(person), [browser.hash], `${why}: the session it had, and no new one`)
+  assert.ok(await signedIn(browser.client), `${why}: still signed in with it`)
+  await settledLogs()
+  assert.deepEqual(loginsOf(person.id), [], `${why}: no login logged`)
+}
+
+/**
+ * An OIDC sign-in for `email` in `client` with `sql` run as the provider's last use is noted (db/sso.ts
+ * touchProviderUse, a trigger on its row): the last write before the session's insert, after the account work, the
+ * link and its mail.
+ */
+async function signInAtUse(org, email, sql, client) {
+  await h.db.prepare(`CREATE TRIGGER races_at_use AFTER UPDATE OF last_used_at ON sso_connections WHEN NEW.id = '${org.provider}' BEGIN ${sql}; END`).run()
+  try {
+    return await oidcSignIn(org, email, undefined, client)
+  } finally {
+    await h.db.prepare('DROP TRIGGER IF EXISTS races_at_use').run()
+  }
+}
+
+test('F1: the provider\'s authority gone just before the session\'s insert: a 409, and the browser keeps the session it had, with no new session, cookie or login. The control: a single sign-on that succeeds replaces it and logs one login', async () => {
+  const owner = await h.user()
+  for (const key of ['off', 'suspended']) {
+    const why = `${REVOCATIONS[key].label} at the provider's last use`
+    const org = await oidcOrg(owner, `f1-use-${key}`)
+    const person = await seedPerson(org.domain, 'confirmed')
+    const browser = await browserSignedIn(person)
+    const { callback } = await signInAtUse(org, person.email, AT_MAIL[key](org), browser.client)
+    await AFTER_MAIL[key](org)
+    // The account work had the authority: the link and its mail were made, and the provider's use noted.
+    await assertLinked(person, why)
+    assert.ok((await h.sql('SELECT last_used_at FROM sso_connections WHERE id = ?1', org.provider))[0].last_used_at > 0, why)
+    assert.equal(callback.status, 409, `${why}: ${callback.text.slice(0, 200)}`)
+    assert.match(callback.text, TURNED_OFF, why)
+    await assertBrowserKept(person, browser, callback, why)
+  }
+  // The control: nothing revoked. A brand-new session replaces the one the browser had, and one login is logged.
+  const org = await oidcOrg(owner, 'f1-use-control')
+  const person = await seedPerson(org.domain, 'confirmed', { orgId: org.orgId })
+  const browser = await browserSignedIn(person)
+  const { callback } = await oidcSignIn(org, person.email, undefined, browser.client)
+  assert.equal(callback.status, 302, callback.text.slice(0, 200))
+  const hash = cookieHash(callback)
+  assert.notEqual(hash, browser.hash, 'a new session')
+  assert.deepEqual(await h.sql('SELECT id_hash, active_org_id FROM sessions WHERE user_id = ?1', person.id), [{ id_hash: hash, active_org_id: org.orgId }],
+    'the old one gone, the new one in the organization')
+  assert.ok(await signedIn(browser.client))
+  await settledLogs()
+  assert.deepEqual(loginsOf(person.id), [{ event: 'login', user: person.id, method: 'sso', connection: org.provider }])
+})
+
+test('F1: the provider\'s authority gone before the account work: a 409, and the browser keeps the session it had, with no new session, cookie, link or login', async () => {
+  const owner = await h.user()
+  for (const key of ['off', 'deleted', 'unverified']) {
+    const why = `${REVOCATIONS[key].label} during the token exchange`
+    const org = await oidcOrg(owner, `f1-token-${key}`)
+    const person = await seedPerson(org.domain, 'confirmed')
+    const browser = await browserSignedIn(person)
+    const { callback } = await oidcSignIn(org, person.email, () => REVOCATIONS[key].revoke(org), browser.client)
+    assertRefused(callback, REVOCATIONS[key], why)
+    assert.equal((await h.sql('SELECT sso_linked_at FROM users WHERE id = ?1', person.id))[0].sso_linked_at, null, `${why}: no link`)
+    assert.equal((await ssoMails(person.email)).length, 0, `${why}: no mail`)
+    await assertBrowserKept(person, browser, callback, why)
+  }
+})
+
+test('F1: with two-step sign-in, single sign-on logs no login at the code step, and the code logs one as it replaces the browser\'s session; a code refused at the session\'s insert keeps the browser\'s session and logs none', async () => {
+  const owner = await h.user()
+  const org = await oidcOrg(owner, 'f1-mfa')
+  const person = await seedPerson(org.domain, 'mfa', { orgId: org.orgId })
+  const browser = await browserSignedIn(person)
+  const { callback } = await oidcSignIn(org, person.email, undefined, browser.client)
+  assert.equal(callback.status, 302, callback.text.slice(0, 200))
+  assert.equal(callback.location, h.url('apex', '/login/mfa'))
+  assert.equal(sessionCookies(callback).length, 0)
+  assert.deepEqual(await sessionHashes(person), [browser.hash], 'the code step keeps the browser\'s session')
+  await settledLogs()
+  assert.deepEqual(loginsOf(person.id), [], 'no login while the code step waits (or is abandoned)')
+  const answered = await answerCode(browser.client)
+  assert.equal(answered.status, 303, answered.text.slice(0, 200))
+  const hash = cookieHash(answered)
+  assert.notEqual(hash, browser.hash)
+  assert.deepEqual(await sessionHashes(person), [hash], 'replaced by the code step\'s session')
+  await settledLogs()
+  assert.deepEqual(loginsOf(person.id), [{ event: 'login', user: person.id, method: 'sso', mfa: true }], 'one login, the code step\'s')
+
+  // The organization suspended while the code step waits: the session's insert refuses the code.
+  const refusedOrg = await oidcOrg(owner, 'f1-mfa-refused')
+  const refused = await seedPerson(refusedOrg.domain, 'mfa', { orgId: refusedOrg.orgId })
+  const refusedBrowser = await browserSignedIn(refused)
+  const started = await oidcSignIn(refusedOrg, refused.email, undefined, refusedBrowser.client)
+  assert.equal(started.callback.location, h.url('apex', '/login/mfa'), started.callback.text.slice(0, 200))
+  await REVOCATIONS.suspended.revoke(refusedOrg)
+  const answer = await answerCode(refusedBrowser.client)
+  assert.equal(answer.status, 409, answer.text.slice(0, 200))
+  assert.match(answer.text, TURNED_OFF)
+  await assertBrowserKept(refused, refusedBrowser, answer, 'suspended before the code')
+})
+
+test('F1: every sign-in replaces the browser\'s session in the batch that inserts its own: a password sign-in replaces it; one refused at its insert keeps it; a delete that fails undoes the insert', async () => {
+  // The control: the browser's session (from the sign-up's confirmation) replaced by a brand-new one.
+  const person = await h.user()
+  const [presented] = await sessionHashes(person)
+  assert.ok(presented)
+  const password = (client) => client.post(h.url('apex', '/login'), { email: person.email, password: PASSWORD, 'cf-turnstile-response': TOKENS.login })
+  const rotated = await password(person.client)
+  assert.equal(rotated.status, 303, rotated.text.slice(0, 200))
+  const current = cookieHash(rotated)
+  assert.notEqual(current, presented)
+  assert.deepEqual(await sessionHashes(person), [current], 'the old one gone')
+
+  // The insert stores nothing, as its condition does when the credentials change, or password sign-in is turned off,
+  // just before it (a trigger here): the browser keeps its session.
+  await h.db.prepare(`CREATE TRIGGER races_no_session BEFORE INSERT ON sessions WHEN NEW.user_id = '${person.id}' BEGIN SELECT RAISE(IGNORE); END`).run()
+  try {
+    const refused = await password(person.client)
+    assert.equal(refused.status, 409, refused.text.slice(0, 200))
+    assert.equal(sessionCookies(refused).length, 0)
+  } finally {
+    await h.db.prepare('DROP TRIGGER IF EXISTS races_no_session').run()
+  }
+  assert.deepEqual(await sessionHashes(person), [current], 'refused: the session it had, and no new one')
+  assert.ok(await signedIn(person.client))
+
+  // The delete of the browser's session fails: the batch is one transaction, so the new session goes with it.
+  await h.db.prepare(`CREATE TRIGGER races_keep_session BEFORE DELETE ON sessions WHEN OLD.id_hash = '${current}' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END`).run()
+  try {
+    const failed = await password(person.client)
+    assert.equal(failed.status, 500, failed.text.slice(0, 200))
+    assert.equal(sessionCookies(failed).length, 0)
+  } finally {
+    await h.db.prepare('DROP TRIGGER IF EXISTS races_keep_session').run()
+  }
+  assert.deepEqual(await sessionHashes(person), [current], 'failed: the session it had, and no new one')
+  assert.ok(await signedIn(person.client))
 })
 
 test('T31: an owner who loses the role or is removed mid-request adds, turns off, turns on, deletes and saves nothing', async () => {

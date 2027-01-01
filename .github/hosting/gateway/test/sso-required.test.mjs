@@ -1145,10 +1145,15 @@ test('S13: an existing password account through /login, without two-step sign-in
   await invitedThroughSso({ tag: 'apps-login', protocol: 'oidc', access: 'apps', account: true })
 })
 
-/** Turns requirement 4 on for `orgId` when `userId`'s presented session is deleted: what startSession does just before its insert. */
-const atSessionDeletion = (userId, orgId) =>
-  h.db.prepare(`CREATE TRIGGER n5_at_session_deletion AFTER DELETE ON sessions WHEN OLD.user_id = '${userId}' BEGIN UPDATE orgs SET sso_required = 1 WHERE id = '${orgId}'; END`).run()
-const dropSessionTrigger = () => h.db.prepare('DROP TRIGGER IF EXISTS n5_at_session_deletion').run()
+/**
+ * Turns requirement 4 on for `orgId` as a session of `userId` is inserted, and stores nothing, as the insert's own
+ * condition does in that state (T35 holds it): nothing is written between finishSignIn's check (or the code step's)
+ * and the insert any more, since the browser's sessions end only once the new one is stored (F1).
+ */
+const atSessionInsert = (userId, orgId) =>
+  h.db.prepare(`CREATE TRIGGER n5_at_session_insert BEFORE INSERT ON sessions WHEN NEW.user_id = '${userId}' BEGIN UPDATE orgs SET sso_required = 1 WHERE id = '${orgId}'; SELECT RAISE(IGNORE); END`).run()
+const dropSessionTrigger = () => h.db.prepare('DROP TRIGGER IF EXISTS n5_at_session_insert').run()
+const sessionHashesOf = async (userId) => (await h.sql('SELECT id_hash FROM sessions WHERE user_id = ?1 ORDER BY id_hash', userId)).map((row) => row.id_hash)
 
 test('N5: a Google sign-in during which password and Google sign-in are turned off, after the callback\'s early check and before finishSignIn\'s (a trigger at the subject\'s link): Use single sign-on keeps return_to', async () => {
   // POST /login writes nothing between its early check and finishSignIn's (it only checks the password), so no
@@ -1208,7 +1213,7 @@ test('N5: two-step sign-in on, password and Google sign-in turned off while the 
   assert.equal(await sessionsOf(person.id), sessions, 'no session')
 })
 
-test('N5: turned off between finishSignIn\'s check and the session insert (a trigger at the presented session\'s deletion): the insert refuses, and Use single sign-on keeps return_to', async () => {
+test('N5: turned off between finishSignIn\'s check and the session insert (a trigger at the insert): the insert refuses, Use single sign-on keeps return_to, and the browser keeps its session', async () => {
   const domain = 'n5-insert.test'
   const { orgId } = await orgWithDomain(domain, 'Acme Robotics')
   await seedProvider(orgId, domain)
@@ -1218,8 +1223,10 @@ test('N5: turned off between finishSignIn\'s check and the session insert (a tri
   const control = await h.signIn(person.client, { email: person.email, returnTo })
   assert.equal(control.status, 303, control.text.slice(0, 300))
   assert.equal(control.location, returnTo)
+  const kept = await sessionHashesOf(person.id)
+  assert.equal(kept.length, 1)
 
-  await atSessionDeletion(person.id, orgId)
+  await atSessionInsert(person.id, orgId)
   let refused
   try {
     refused = await h.signIn(person.client, { email: person.email, returnTo })
@@ -1229,10 +1236,12 @@ test('N5: turned off between finishSignIn\'s check and the session insert (a tri
   assert.equal(await required(orgId), 1, 'the setting was turned on at the moment')
   assertUseSso(refused, person.email, 'refused by the insert')
   assert.equal(ssoLinkReturnTo(refused), returnTo, 'the link keeps return_to')
-  assert.equal(await sessionsOf(person.id), 0, 'no session: the old one ended, no new one was stored')
+  assert.equal(await trySession(person, { method: 'password', email: person.email }), false, 'the insert\'s own condition refuses now')
+  assert.deepEqual(await sessionHashesOf(person.id), kept, 'the browser keeps the session it had, and no new one was stored')
+  assert.equal((await person.client.get(h.url('apex', '/account'))).status, 200, 'still signed in')
 })
 
-test('N5: turned off between the code step\'s check and its session insert: the insert refuses, and Use single sign-on keeps the challenge\'s return_to', async () => {
+test('N5: turned off between the code step\'s check and its session insert: the insert refuses, Use single sign-on keeps the challenge\'s return_to, and the browser keeps its session', async () => {
   const domain = 'n5-code-insert.test'
   const { orgId } = await orgWithDomain(domain, 'Acme Robotics')
   await seedProvider(orgId, domain)
@@ -1245,8 +1254,10 @@ test('N5: turned off between the code step\'s check and its session insert: the 
   assert.equal(done.status, 303, done.text.slice(0, 300))
   assert.equal(done.location, returnTo)
 
+  const kept = await sessionHashesOf(person.id)
+  assert.equal(kept.length, 1)
   assert.equal((await h.signIn(person.client, { email: person.email, returnTo })).location, h.url('apex', '/login/mfa'))
-  await atSessionDeletion(person.id, orgId)
+  await atSessionInsert(person.id, orgId)
   let refused
   try {
     refused = await person.client.post(h.url('apex', '/login/mfa'), { code: await freshMfaCode(person.id) })
@@ -1256,5 +1267,7 @@ test('N5: turned off between the code step\'s check and its session insert: the 
   assert.equal(await required(orgId), 1, 'the setting was turned on at the moment')
   assertUseSso(refused, person.email, 'refused by the insert')
   assert.equal(ssoLinkReturnTo(refused), returnTo, "the link keeps the challenge's return_to")
-  assert.equal(await sessionsOf(person.id), 0, 'no session')
+  assert.equal(await trySession(person, { method: 'password', email: person.email }), false, 'the insert\'s own condition refuses now')
+  assert.deepEqual(await sessionHashesOf(person.id), kept, 'the browser keeps the session it had, and no new one was stored')
+  assert.equal((await person.client.get(h.url('apex', '/account'))).status, 200, 'still signed in')
 })

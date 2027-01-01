@@ -394,6 +394,11 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
   state-changing requests and every five minutes. Until every address with the same local part has its key, a write
   that would create or confirm an account answers "Try again in a minute" (SCIM: 503 with `Retry-After`), and a
   lookup counts only the exact spelling.
+- **A sign-in's session.** Every way in ends in a brand-new session, never one the browser presented. The sessions the
+  browser presented end in the batch that stores the new one, and only once it is stored, so a sign-in refused at the
+  last moment (its identity provider turned off, a credential change, password sign-in turned off) leaves the browser
+  signed in as it was. `login` is logged once per sign-in, when its session exists: with two-step sign-in, by the
+  code step.
 
 ### 5.2 MCP clients (Claude, Codex, Gemini, opencode, …)
 
@@ -621,9 +626,9 @@ organization and that the organization is active.
   account, or the confirmation of an unconfirmed one, in one batch), the record of an existing account's first single
   sign-on, the provider's last use, the code step's challenge and the session. So a provider turned off, deleted, whose
   domain is no longer verified or whose organization is suspended meanwhile grants nothing more (what it granted before
-  stays), and the person starts again. An unknown address gets an account (confirmed, no password). Single sign-on
-  signs people in; it adds nobody to the organization. Only SCIM or an invitation on People adds a member, so someone
-  removed on People stays out, and someone invited signs in with single sign-on, then accepts the invitation, joining
+  stays), and the person starts again; a browser already signed in stays signed in as it was (§5.1). An unknown
+  address gets an account (confirmed, no password). Single sign-on signs people in; it adds nobody to the
+  organization. Only SCIM or an invitation on People adds a member, so someone removed on People stays out, and someone invited signs in with single sign-on, then accepts the invitation, joining
   with its role (someone already a member, added by SCIM meanwhile, keeps theirs). A member gets the organization as
   their active one. Anyone else's session has no active organization (another organization they are a member of may be
   chosen, as for any session). Everyone goes on to the page they came from, or else to their home page, which lists

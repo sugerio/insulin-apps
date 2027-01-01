@@ -313,8 +313,10 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   `/__insulin/bar.css`; it switches organization and signs out with same-origin `fetch`, then navigates with
   `location.assign`. It draws nothing on a page with an element marked `data-insulin-shell` (an app that renders
   the navigation of DESIGN.md §3.2), and a `MutationObserver` sends it away when a single-page app adds one later.
-- Session ids and email tokens are 32 random bytes; D1 stores only their SHA-256. Passwords are PBKDF2-SHA256
-  (100,000 iterations, the workerd maximum).
+- Session ids and email tokens are 32 random bytes; D1 stores only their SHA-256. A sign-in's new session replaces the
+  ones the browser presented in the batch that inserts it (`insertSession`), only once it is stored: a sign-in
+  refused at its insert leaves the browser's session as it was, and a batch that fails changes nothing. Passwords are
+  PBKDF2-SHA256 (100,000 iterations, the workerd maximum).
 - **OAuth for agents and service accounts.** Each app's `/mcp` is its own protected resource, so a client registers and
   is authorized per app; tokens are 32 random bytes stored as SHA-256, access tokens last an hour, refresh tokens rotate
   and a replayed one ends its grant, and codes and refresh tokens are bound to their client. Every MCP call and every

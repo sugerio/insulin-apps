@@ -6,6 +6,7 @@ import type { SignInAuthority } from '../db/sso.ts'
 import { findUserById } from '../db/users.ts'
 import { redirect } from '../http/response.ts'
 import { safeReturnTo } from '../http/return-to.ts'
+import { log } from '../log.ts'
 import { afterPost } from '../pages/status.tsx'
 import { ssoRequired, ssoRequiredResponse } from '../sso/required.ts'
 import { mfaEnabled, startChallenge } from './mfa.ts'
@@ -36,7 +37,10 @@ export interface SsoSignIn {
  * have it on yet, but an older link must not get around it either. `activeOrgId` (single sign-on's organization) is
  * the session's active one only if the person is a member of it when the session or challenge is stored: single
  * sign-on adds nobody (DESIGN.md §7). A refusal because password and Google sign-in were turned off keeps `next`, so
- * its "Sign in with SSO" link leads back there.
+ * its "Sign in with SSO" link leads back there. A sign-in refused here leaves the browser's session as it was.
+ *
+ * Single sign-on's `login` is logged here, once its session exists; with two-step sign-in, the code step logs it when
+ * it starts the session (auth/mfa.ts).
  */
 export async function finishSignIn(ctx: Context, user: { id: string; credential_version: number }, method: SignInMethod, next: string, changed: () => Response, activeOrgId: string | null = null, sso: SsoSignIn | null = null): Promise<Response> {
   const account = await findUserById(ctx.config.db, user.id)
@@ -56,5 +60,6 @@ export async function finishSignIn(ctx: Context, user: { id: string; credential_
   }
   if (await mfaEnabled(ctx.config.db, user.id)) return (await startChallenge(ctx, user, check, next, activeOrgId)) ?? notCreated()
   if (!(await startSession(ctx, user, activeOrgId, check))) return notCreated()
+  if (sso) log('login', { user: user.id, method: 'sso', connection: sso.authority.provider })
   return ctx.request.method === 'GET' ? redirect(next, 302) : afterPost(ctx, next)
 }

@@ -269,7 +269,8 @@ export async function oidcCallback(ctx: Context, [connectionId]: string[]): Prom
  * step), each under the provider's authority at the version the sign-in started under, so a provider turned off,
  * deleted, losing its domain or its organization suspended at any moment of it grants nothing from then on. What was
  * done before stays, as it would had the person finished a moment earlier. Nobody is added to the organization
- * (DESIGN.md §7): the session's insert makes it their active one only if they are a member of it then.
+ * (DESIGN.md §7): the session's insert makes it their active one only if they are a member of it then. A refusal
+ * leaves the browser's session as it was, and `login` is logged only once the session exists (auth/sign-in.ts).
  */
 async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identity: { email: string; name: string | null }, pending: PendingSignIn): Promise<Response> {
   const db = ctx.config.db
@@ -309,6 +310,11 @@ async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identi
   // A suspended or disabled account (DESIGN.md §11.3) goes no further: no mail, no session.
   const refused = unavailable(ctx, user)
   if (refused) return refused
+  // An existing confirmed account is found even when the authority was gone as the account work ran: stop here.
+  if (!account.authorized) {
+    log('sso_account_refused', { connection: connection.id })
+    return turnedOff()
+  }
   // An account that had its own way in (a password or Google) learns, once, that the organization can now sign it in,
   // whether or not it is a member.
   if (await markSsoLinked(db, { userId: user.id, email: user.email, authority, now: ctx.now })) {
@@ -316,7 +322,6 @@ async function completeSignIn(ctx: Context, connection: SsoConnectionRow, identi
     log('sso_linked', { user: user.id, connection: connection.id })
   }
   await touchProviderUse(db, { authority, email: user.email, now: ctx.now })
-  log('login', { user: user.id, method: 'sso', connection: connection.id })
   return finishSignIn(ctx, user, 'sso', safeReturnTo(ctx, pending.return_to) ?? home(ctx),
     () => failed(ctx, 409, 'The sign-in details of this account changed while you were signing in. Please try again.'), connection.org_id,
     { authority, refused: turnedOff })

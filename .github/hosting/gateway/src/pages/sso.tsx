@@ -197,7 +197,7 @@ function coverage(data: SsoPageData): { covered: string[]; uncovered: string[] }
 }
 
 /** The reason "Turn off password and Google sign-in" can't be turned on now, the server's rule: no provider on for a verified domain. */
-export const SSO_REQUIRED_BLOCKED = "Turn on an identity provider for a verified domain first."
+const SSO_REQUIRED_BLOCKED = "Turn on an identity provider for a verified domain first."
 
 /**
  * "Turn off password and Google sign-in" (requirement 4): its own form below the identity providers, posting only this

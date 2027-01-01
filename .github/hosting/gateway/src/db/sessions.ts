@@ -65,6 +65,12 @@ export function signInCondition(check: SignInCheck, at: number): { sql: string; 
  * credential change isn't a sign-in and has none. False in that case. The sign-in counts as activity. `activeOrgId`
  * becomes the session's organization only if the person is a member of it now, checked in the same statement: single
  * sign-on adds nobody (DESIGN.md §7), and someone removed meanwhile gets no active organization.
+ *
+ * `replaces` (the hashes of the sessions the browser presented) end in the same batch, and only if the new session was
+ * stored: a sign-in refused here leaves the browser's session as it was. D1 runs a batch as one transaction, so a
+ * delete that fails takes the new session with it, and the request fails with nothing changed. The answer is read
+ * back at the end of the batch (`idHash` is a fresh token's, so a row with it is this insert's), not from the
+ * insert's `changes`, which also counts rows a trigger writes.
  */
 export async function insertSession(db: D1Database, session: {
   idHash: string
@@ -74,19 +80,28 @@ export async function insertSession(db: D1Database, session: {
   now: number
   expiresAt: number
   signIn?: SignInCheck
+  replaces?: string[]
 }): Promise<boolean> {
   const condition = session.signIn ? signInCondition(session.signIn, 7) : { sql: '1', params: [] }
-  const [result] = await db.batch([
+  const replaces = session.replaces ?? []
+  const results = await db.batch([
     db.prepare(
       `INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at)
        SELECT ?1, ?2, (SELECT m.org_id FROM memberships m WHERE m.org_id = ?3 AND m.user_id = ?2), ?4, ?5, ?5, ?6
        FROM users WHERE id = ?2 AND credential_version = ?4 AND status = 'active' AND ${condition.sql}`,
     ).bind(session.idHash, session.userId, session.activeOrgId, session.credentialVersion, session.now, session.expiresAt, ...condition.params),
+    ...(replaces.length
+      ? [db.prepare(
+        `DELETE FROM sessions WHERE id_hash IN (${replaces.map((_, i) => `?${i + 2}`).join(', ')}) AND id_hash <> ?1
+           AND EXISTS (SELECT 1 FROM sessions WHERE id_hash = ?1)`,
+      ).bind(session.idHash, ...replaces)]
+      : []),
     db.prepare('UPDATE users SET last_active_at = ?2 WHERE id = ?1 AND EXISTS (SELECT 1 FROM sessions WHERE id_hash = ?3)')
       .bind(session.userId, session.now, session.idHash),
     activeOrgStamp(db, session.idHash, session.now),
+    db.prepare('SELECT 1 AS stored FROM sessions WHERE id_hash = ?1').bind(session.idHash),
   ])
-  return (result?.meta.changes ?? 0) > 0
+  return (results.at(-1)?.results.length ?? 0) > 0
 }
 
 /**

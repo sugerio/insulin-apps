@@ -12,7 +12,7 @@ import { encode, makeIdentityProviderKey, requestIdFrom, samlResponse, signRespo
 import { seal } from '../src/crypto.ts'
 import { base32Decode, hotp, timeStep } from '../src/auth/totp.ts'
 import { emailKey } from '../src/owner-domain.ts'
-import { insertSession } from '../src/db/sessions.ts'
+import { findSession, insertSession } from '../src/db/sessions.ts'
 import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 let h
@@ -1432,6 +1432,31 @@ test('S4: someone removed on People, someone SCIM deactivated, and a member of a
   assert.deepEqual(await membershipsOf(bea.id), [{ org_id: orgB, role: 'EDITOR' }], 'Bea is in B only, as before')
   // SCIM still sees Dee, as inactive: only SCIM, or an invitation, adds her back.
   assert.equal(scimJson(await scim(token, 'GET', `/Users/${dee.id}`)).active, false)
+})
+
+test('N1: a session whose active organization isn\'t one of its user\'s memberships reads no organization name; a member\'s reads it', async () => {
+  const owner = await h.user({ name: 'Olive Owner' })
+  const orgId = await h.org(owner.client, 'Acme Robotics N1')
+  const member = await h.user({ name: 'Mia Member' })
+  await h.join(owner, orgId, member, 'VIEWER')
+  const outsider = await h.user({ name: 'Otto Outsider' })
+  // Removed on People after joining: no longer a member either.
+  const former = await h.user({ name: 'Flo Former' })
+  await h.join(owner, orgId, former, 'EDITOR')
+  assert.equal((await post(owner, `/orgs/${orgId}/members/${former.id}/remove`)).status, 303)
+  for (const [person, membership] of [[member, { active_role: 'VIEWER', active_org_name: 'Acme Robotics N1' }], [outsider, null], [former, null]]) {
+    const why = person.name
+    // Straight in the database: the session's insert already keeps the organization only for a member.
+    const idHash = sha256(`n1 ${randomUUID()}`)
+    const now = Date.now()
+    const [{ credential_version: version }] = await h.sql('SELECT credential_version FROM users WHERE id = ?1', person.id)
+    await h.sql('INSERT INTO sessions (id_hash, user_id, active_org_id, credential_version, created_at, last_seen_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5, ?6)',
+      idHash, person.id, orgId, version, now, now + DAY)
+    const row = await findSession(h.db, idHash, Date.now())
+    assert.ok(row, why)
+    assert.deepEqual({ active_org_id: row.active_org_id, active_role: row.active_role, active_org_name: row.active_org_name },
+      { active_org_id: orgId, ...(membership ?? { active_role: null, active_org_name: null }) }, why)
+  }
 })
 
 test("Single sign-on didn't work's Try again keeps an outline button's look: the message's link underline doesn't reach it", async () => {

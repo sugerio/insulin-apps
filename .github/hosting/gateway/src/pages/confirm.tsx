@@ -75,14 +75,14 @@ export function confirmPage(ctx: Context, session: Session, state: ConfirmState)
         <ul className="flex flex-col gap-3">
           {state.providers.map((provider) => (
             <li key={provider.id}>
-              <form method="post" action="/account/confirm/sso" className="flex items-center justify-between gap-4 rounded-lg border p-4">
+              <form method="post" action="/account/confirm/sso" className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4">
                 <input type="hidden" name="provider" value={provider.id} />
                 <Hidden name="return" value={state.returnTo} />
                 <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                   <span className="font-medium">{provider.orgName}</span>
                   <span className="text-sm text-muted-foreground">{provider.name}</span>
                 </span>
-                <Button type="submit" variant="outline" size="sm">
+                <Button type="submit" variant="outline" size="sm" className="h-auto min-h-8 max-w-full py-1 whitespace-normal">
                   Continue with single sign-on<span className="sr-only"> through {provider.name} of {provider.orgName}</span>
                 </Button>
               </form>

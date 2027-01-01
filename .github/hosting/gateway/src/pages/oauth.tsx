@@ -113,7 +113,7 @@ export function personalConsentPage(ctx: Context, session: Session, data: Person
   const app = data.app.title
   return page(ctx, { title: `Connect ${data.clientName}`, user: accountOf(session) }, (
     <AuthCard
-      title={`Allow ${data.clientName} to use ${app} as you?`}
+      title={<span className="[overflow-wrap:anywhere]">{`Allow ${data.clientName} to use ${app} as you?`}</span>}
       description={`${app}, as you: everything you can open in ${app} yourself, never with more than the access you choose and never more than you have. For 30 days, or until you disconnect it on ${app}'s Connect AI page or under Account → AI agents.`}
     >
       <dl className="grid gap-3 text-sm">
@@ -129,7 +129,7 @@ export function personalConsentPage(ctx: Context, session: Session, data: Person
       {data.loopback ? (
         <Alert>
           <TriangleAlert />
-          <AlertDescription>
+          <AlertDescription className="[overflow-wrap:anywhere]">
             It returns to a program on this computer. Any program running here could listen on that address, so allow it only if you just
             started connecting {data.clientName} yourself.
           </AlertDescription>

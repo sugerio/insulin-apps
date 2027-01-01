@@ -523,6 +523,26 @@ test('(b) a suspended or disabled organization\'s provider is listed; choosing i
   assert.equal((await person.client.post(h.url('apex', '/account/confirm/sso'), { return: RETURN, provider: other.id })).status, 404)
 })
 
+test("a single sign-on row wraps its button below the names when they don't fit beside it, and the button's label wraps when the row is narrower still", async () => {
+  // Beside the unwrapping button, at 390px, the names got a 33px column and broke inside words; at 320px the button
+  // alone is wider than the row.
+  const has = (classes, name) => classes.split(' ').includes(name)
+  const sp = await provider('confirm-narrow.test')
+  const person = await memberOf('confirm-narrow.test')
+  const page = await confirmPage(person.client)
+  const row = /<form class="([^"]*)" action="\/account\/confirm\/sso"/.exec(page.text)?.[1]
+  assert.ok(row, 'the provider row')
+  assert.ok(has(row, 'flex') && has(row, 'flex-wrap'), `the row wraps: ${row}`)
+  const names = /<span class="([^"]*)"><span class="font-medium">Confirm saml Org<\/span>/.exec(page.text)?.[1]
+  assert.ok(names, 'the names')
+  assert.ok(has(names, 'min-w-0') && has(names, '[overflow-wrap:anywhere]'), `a name longer than the row still breaks: ${names}`)
+  const button = /<button [^>]*class="([^"]*)" type="submit">Continue with single sign-on<span class="sr-only">/.exec(page.text)?.[1]
+  assert.ok(button, 'the button')
+  assert.ok(has(button, 'whitespace-normal') && has(button, 'max-w-full') && has(button, 'h-auto'), `the button's label wraps: ${button}`)
+  assert.ok(!has(button, 'whitespace-nowrap') && !has(button, 'h-8'), button)
+  assert.match(page.text, new RegExp(`name="provider" value="${sp.id}"`))
+})
+
 test('T-CF-13: a callback after its confirmation was replaced, expired, ended by a credential change or with its session is refused and changes nothing', async () => {
   const domain = 'confirm-gone.test'
   const sp = await provider(domain)

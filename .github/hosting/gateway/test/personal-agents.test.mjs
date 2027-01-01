@@ -129,6 +129,23 @@ test('T-CON-1, T-CON-2: an app that doesn\'t opt in answers 403 before any sessi
   assert.ok(token)
 })
 
+test("the consent page breaks a client's long name wherever it appears, so a name without spaces can't widen the page", async () => {
+  // The client names itself: 100 characters without a space made the title and the loopback warning 1,500px wide.
+  const has = (classes, name) => classes.split(' ').includes(name)
+  const name = 'A'.repeat(100)
+  const person = await h.user()
+  const { page } = await consent(person, { client: await registerClient(h, { name }) })
+  assert.equal(page.status, 200)
+  const title = new RegExp(`<h1><span class="([^"]*)">Allow ${name} to use Journal as you\\?</span></h1>`).exec(page.text)?.[1]
+  assert.ok(title, 'the title')
+  assert.ok(has(title, '[overflow-wrap:anywhere]'), `the title: ${title}`)
+  const warning = new RegExp(`<div data-slot="alert-description" class="([^"]*)">[^<]*connecting ${name} yourself`).exec(page.text)?.[1]
+  assert.ok(warning, 'the loopback warning')
+  assert.ok(has(warning, '[overflow-wrap:anywhere]'), `the warning: ${warning}`)
+  const asking = new RegExp(`<dd class="([^"]*)">${name} <span`).exec(page.text)?.[1]
+  assert.ok(asking && has(asking, '[overflow-wrap:anywhere]'), `App asking: ${asking}`)
+})
+
 test('T-CON-3, T-CON-4, T-CON-5: Allow as Viewer or Editor makes one grant and one code and ends the request; Deny ends it; a bad access leaves it open', async () => {
   const person = await h.user()
   for (const access of ['VIEWER', 'EDITOR']) {

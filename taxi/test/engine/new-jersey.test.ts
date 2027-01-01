@@ -313,9 +313,11 @@ describe("New Jersey's 2026 NJ-1040", () => {
         "A form shows wages or state tax withheld for no state named, or state tax withheld for a state other than New Jersey on income other than wages: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi works out the credit for tax paid to another state (Schedule NJ-COJ) on your New Jersey return only for wages another state taxed",
       ],
       [
-        "a part-year resident, in the shared words naming the NJ-1040NR",
-        changed("nj-single", { answers: { p1: { livedInStateAllYear: false } } }),
-        "You didn't live in New Jersey all of 2026: you file the NJ-1040 for the part of the year you were a resident, with the NJ-1040NR for the rest, which Taxi doesn't prepare",
+        // A part-year resident gets the NJ-1040 for the months in New Jersey (test/engine/new-jersey-part-year.test.ts),
+        // but not for two New Jersey periods (R-PY1).
+        "a part-year resident who lived in New Jersey for two parts of the year",
+        changed("nj-single", { answers: { p1: { livedInStateAllYear: false, residence1State: "NJ", residence2State: "NY", residence2From: "2026-03-01", residence3State: "NJ", residence3From: "2026-09-01" } } }),
+        "You lived in New Jersey for two separate parts of 2026, or in more than two states: Taxi prepares the NJ-1040 for one New Jersey period only",
       ],
     ];
     for (const [name, input, message] of cases) {
@@ -571,7 +573,7 @@ describe("New Jersey's 2026 NJ-1040", () => {
       expect(notes.find((each) => each.line === "NJ.businessRows")!.text).toContain("less the business meals your federal return didn't deduct");
       // Line 5's ovals ask which of the two years before the spouse died; the federal answer says only that it was one of them.
       expect(notes.find((each) => each.line === "US.qss")!.text).toBe("New Jersey: on the NJ-1040's line 5, fill in the oval of the year your spouse died, 2024 or 2025.");
-      expect(notes.find((each) => each.line === "US.separate")!.text).toBe("New Jersey: on the NJ-1040's line 3, write your spouse's social security number.");
+      expect(notes.find((each) => each.line === "NJ.mfs")!.text).toBe("New Jersey: on the NJ-1040's line 3, write your spouse's social security number.");
     });
   });
 

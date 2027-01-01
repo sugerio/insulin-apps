@@ -36,6 +36,10 @@ states:
     site: nj.gov
     joint: NJ.joint
     required: NJ.required
+    # The NJ-1040 of a full-year resident and of a part-year resident, for the months they lived in New Jersey
+    # (part-year.yaml), and the NJ-1040NR of a nonresident, and of a part-year resident's other months (nonresident.yaml,
+    # the return below): SUG-13783, Build SUG-12316.
+    kinds: [resident, partYear, nonresident]
     # Total income, New Jersey gross income, taxable income, the tax, payments and credits, and the balance, on the return
     # of a New Jersey resident (the person preparing's on a joint return).
     result: [NJ1040.27, NJ1040.29, NJ1040.42, NJ1040.43, NJ1040.66, NJ1040.80, NJ1040.79]
@@ -92,8 +96,15 @@ states:
       - line: US.qss
         text: "New Jersey: on the NJ-1040's line 5, fill in the oval of the year your spouse died, {year-2} or {lastYear}."
       # Line 3 asks a spouse's number of a married person filing separately; toDo names only the filer's own.
-      - line: US.separate
+      - line: NJ.mfs
         text: "New Jersey: on the NJ-1040's line 3, write your spouse's social security number."
+      # A part-year resident's NJ-1040 (part-year.yaml): the residency dates at the top are written by hand ([I-26] p.5;
+      # Taxi Lead's answer on SUG-12316, card 077ec1ec, residencyDates).
+      - line: NJ.partYearFiler
+        text: >-
+          New Jersey: at the top of the NJ-1040, under Part-Year Residents, write the dates you lived in New Jersey in
+          {year} (From and To). Taxi prepared the NJ-1040 for those months only, with its exemptions and credits prorated
+          by them.
       # A dependent whose ITIN is applied for with this return (NJ.depNumber; SUG-11226, M4).
       - line: NJ.itinPending
         text: >-
@@ -119,7 +130,70 @@ states:
       Jersey, Division of Taxation, Revenue Processing Center - Refunds, PO Box 555, Trenton NJ 08647-0555. The New Jersey
       Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs
       its approval.
-
+    # The NJ-1040NR (nonresident.yaml): a nonresident's, and a part-year resident's for the months they lived elsewhere
+    # (SUG-13783 §3, §8). Its balance and mailing are its own; it never gives a credit. [NRI-26] p.32 and NJ-1040NR
+    # (2026) page 3: every NJ-1040NR goes to PO Box 244, with or without a payment; due April 15, {nextYear}.
+    returns:
+      - name: New Jersey nonresident
+        files: NJNR.files
+        form: Form NJ-1040NR
+        joint: NJ.joint
+        required: NJNR.required
+        result: [NJNR.29A, NJNR.29B, NJNR.41, NJNR.42, NJNR.57, NJNR.64, NJNR.63]
+        resultWhen:
+          NJNR.29A: &njNonresident 'line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0)'
+          NJNR.29B: *njNonresident
+          NJNR.41: *njNonresident
+          NJNR.42: *njNonresident
+          NJNR.57: *njNonresident
+          NJNR.64: *njNonresident
+          NJNR.63: *njNonresident
+        balance: { refund: NJNR.64, owing: NJNR.63 }
+        outcome: NJNR.net
+        worksheet: [NJNR.29A, NJNR.29B, NJNR.41, NJNR.42, NJNR.57]
+        finish: >-
+          After them comes New Jersey's NJ-1040NR, the nonresident return for the New Jersey income of the months you
+          lived elsewhere: sign it and mail it to the New Jersey Division of Taxation (the worksheet gives the address).
+          The New Jersey Division of Taxation hasn't confirmed whether a return printed this way (its own forms, filled in
+          by Taxi) needs its approval.
+        disclosures: >-
+          On the NJ-1040NR of someone who lived in New Jersey for part of {year}, Taxi takes no medical expenses and no
+          NJBEST, NJCLASS or tuition deduction of the months they lived elsewhere (lines 31 and 37a to 37c): if you had
+          any, the NJ-1040NR's instructions say how to add them.
+        toDo:
+          alone: >-
+            New Jersey: the NJ-1040NR comes after the federal forms. Still to do by hand: your name, mailing address and
+            SSN, your state of residency and permanent home address, your driver's license number if you wish, each
+            dependent's SSN on line 14, the Gubernatorial Elections Fund boxes and any contributions (lines 60 to 61F) if
+            you wish; then sign the NJ-1040NR, and enclose your W-2s and the 1099s that show New Jersey tax withheld.
+          joint: >-
+            New Jersey: the NJ-1040NR comes after the federal forms. Still to do by hand: your names, mailing address and
+            SSNs, your state of residency and permanent home address, your driver's license numbers if you wish, each
+            dependent's SSN on line 14, the Gubernatorial Elections Fund boxes and any contributions (lines 60 to 61F) if
+            you wish; then sign the NJ-1040NR (both of you), and enclose your W-2s and the 1099s that show New Jersey tax
+            withheld.
+        notes:
+          # A part-year nonresident: the residency dates, and Part IV's dwelling (the New Jersey home they lived in, whose
+          # Yes Taxi ticks), by hand ([NRI-26] p.4 and p.31; SUG-13783 §8).
+          - line: NJNR.partYearFiler
+            text: >-
+              New Jersey: on the NJ-1040NR, under NJ Residency Status, write the dates you lived in New Jersey in {year}
+              (From and To), and in Part IV the address of the New Jersey home you lived in, with its days of use, and
+              the days you spent in New Jersey (line 77). Taxi answered Yes to its question about a dwelling in New
+              Jersey, for that home.
+          # Both spouses nonresidents all year, only one with New Jersey income: the separate NJ-1040NR the instructions
+          # allow, which Taxi doesn't prepare ([NRI-26] p.4; SUG-14408 M3, Taxi Lead's decision on SUG-14465).
+          - line: NJNR.separateAllowed
+            text: >-
+              New Jersey: you were both nonresidents all of {year} and only one of you had New Jersey income, so the
+              NJ-1040NR's instructions also let that spouse file a separate NJ-1040NR instead of this joint one, with the
+              income and exemptions worked out as if you had filed separate federal returns. That can cost less or more
+              than the joint NJ-1040NR Taxi prepared, which is also allowed; Taxi doesn't prepare the separate one.
+        mail: >-
+          Mail the NJ-1040NR by April 15, {nextYear}, without staples, to State of New Jersey, Division of Taxation,
+          Revenue Processing Center, PO Box 244, Trenton NJ 08646-0244, with a payment or without one (an amount on line
+          63: a check payable to "State of New Jersey - TGI"). The New Jersey Division of Taxation hasn't confirmed
+          whether a return printed this way (its own forms, filled in by Taxi) needs its approval.
 # What a New Jersey resident's return needs that Taxi doesn't prepare or print, on Finish and the worksheet, on the
 # return of its filer (a joint NJ-1040 is the person preparing's). SUG-9736 §7, §9 and §10.
 formsToAdd:

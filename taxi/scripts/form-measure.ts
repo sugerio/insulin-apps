@@ -71,8 +71,10 @@ export interface Measured {
    * edge, the baseline, and the cell width; a fill-in form's comb also has its number of cells (its MaxLen).
    */
   combs?: Record<string, [page: number, x: number, y: number, cell: number, cells?: number]>;
-  /** An amount one digit per box, each box measured: page, the baseline, each dollar box's centre and each cents box's. */
-  digitCells?: Record<string, [page: number, y: number, dollars: number[], cents: number[]]>;
+  /** An amount one digit per box, each box measured: page, the baseline, each dollar box's centre and each cents box's (none in whole dollars: Georgia's). */
+  digitCells?: Record<string, [page: number, y: number, dollars: number[], cents?: number[]]>;
+  /** A comb for text (Georgia's): page, its first box's left edge, the baseline, the box width and the number of boxes. */
+  letters?: Record<string, [page: number, x: number, y: number, cell: number, cells: number]>;
   /** The centre of a tick box, and its width and height when the form's entry asks for them (an oval filled to it). */
   ticks?: Record<string, Point | [page: number, x: number, y: number, width: number, height: number]>;
 }
@@ -796,4 +798,76 @@ export function letterComb(comb: Comb): [page: number, x: number, y: number, cel
   const cell = widths.reduce((sum, width) => sum + width, 0) / widths.length;
   if (widths.some((width) => Math.abs(width - cell) > 0.3)) throw new Error(`The comb at ${comb.edges[0]}, ${comb.y0} on page ${comb.page}: its boxes aren't the same width (${widths.map(round).join(", ")})`);
   return [comb.page, comb.edges[0]!, baselineOf(comb), round(cell), widths.length];
+}
+
+/**
+ * A place on a Georgia booklet page, by the label printed at it (its `nth` on the page from the top, 1 when not given):
+ * a comb for text under its label (`letters`), an amount's boxes on its line number's row, right of it (`amount`), or a
+ * tick box just left of its label (`tick`).
+ */
+export interface GaPlace {
+  kind: "letters" | "amount" | "tick";
+  page: number;
+  label: string;
+  nth?: number;
+}
+
+/** How far under its label a comb's top may be, and how far left of its label a tick box may end. */
+const GA_UNDER = 12;
+const GA_BEFORE = 10;
+
+/** Georgia's places on a booklet page, from its text and the segments it strokes (findCombs). */
+export function measureGaForm(items: TextItem[], shapes: Shape[], places: Record<string, GaPlace>): Measured {
+  const combs = findCombs(shapes);
+  const letters: NonNullable<Measured["letters"]> = {};
+  const digitCells: NonNullable<Measured["digitCells"]> = {};
+  const ticks: NonNullable<Measured["ticks"]> = {};
+  for (const [key, spec] of Object.entries(places)) {
+    const labels = items
+      .filter((item) => item.page === spec.page && (item.text === spec.label || item.text.startsWith(`${spec.label} `)))
+      .sort((a, b) => b.y - a.y || a.x - b.x);
+    // With no nth, every printing of the label is a candidate (a line's number is printed beside its words and its boxes).
+    const candidates = spec.nth === undefined ? labels : labels.slice(spec.nth - 1, spec.nth);
+    if (candidates.length === 0) fail(key, `no "${spec.label}"${spec.nth === undefined ? "" : ` (${spec.nth})`} on page ${spec.page}`);
+    const onPage = combs.filter((comb) => comb.page === spec.page);
+    if (spec.kind === "letters") {
+      const under = candidates
+        .flatMap((label) =>
+          onPage
+            .filter((comb) => comb.y1 <= label.y + 1 && label.y - comb.y1 <= GA_UNDER && label.x >= comb.edges[0]! - 4 && label.x <= comb.edges.at(-1)!)
+            .map((comb) => ({ comb, distance: label.y - comb.y1 + Math.abs(label.x - comb.edges[0]!) / 100 })),
+        )
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (!under) fail(key, `no comb under "${spec.label}" on page ${spec.page}`);
+      letters[key] = letterComb(under!.comb);
+    } else if (spec.kind === "amount") {
+      const right = candidates
+        .flatMap((label) =>
+          onPage
+            .filter((comb) => label.y >= comb.y0 - 2 && label.y <= comb.y1 && comb.edges[0]! >= label.x + label.width)
+            .map((comb) => ({ comb, distance: comb.edges[0]! - (label.x + label.width) })),
+        )
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (!right) fail(key, `no boxes right of "${spec.label}" on page ${spec.page}`);
+      const { page, y, centres } = amountCells(onPage, right!.comb);
+      digitCells[key] = [page, y, centres];
+    } else {
+      const box = candidates
+        .flatMap((label) =>
+          onPage
+            .filter((comb) => comb.edges.length === 2 && comb.edges[1]! <= label.x + 1 && label.x - comb.edges[1]! <= GA_BEFORE && label.y >= comb.y0 - 2 && label.y <= comb.y1)
+            .map((comb) => ({ comb, distance: label.x - comb.edges[1]! })),
+        )
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (!box) fail(key, `no tick box before "${spec.label}" on page ${spec.page}`);
+      const { comb } = box!;
+      ticks[key] = [spec.page, round((comb.edges[0]! + comb.edges[1]!) / 2), round((comb.y0 + comb.y1) / 2)];
+    }
+  }
+  return {
+    rows: {},
+    ...(Object.keys(letters).length > 0 ? { letters } : {}),
+    ...(Object.keys(digitCells).length > 0 ? { digitCells } : {}),
+    ...(Object.keys(ticks).length > 0 ? { ticks } : {}),
+  };
 }

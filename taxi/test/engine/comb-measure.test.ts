@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountCells, findCombs, letterComb, type Comb, type Shape } from "../../scripts/form-measure.ts";
+import { amountCells, findCombs, letterComb, measureGaForm, type Comb, type Shape } from "../../scripts/form-measure.ts";
 
 // Finding the boxes a page draws for one character each (Georgia's 2026 booklet pages, which have no fill-in fields:
 // SUG-12347 §2.2), from its stroked line segments, on small made-up pages: combs of boxes about 14.5 points wide and 17
@@ -71,5 +71,50 @@ describe("an amount's boxes and a comb for text", () => {
     expect(letterComb(comb)).toEqual([1, 60, 705.8, 14.5, 15]);
     // Unevenly drawn boxes are refused: each character would be off its box.
     expect(() => letterComb({ page: 1, edges: [60, 74.5, 92, 106.5], y0: 700, y1: 718 })).toThrow(/boxes aren't the same width/);
+  });
+});
+
+describe("placing Georgia's entries by their labels", () => {
+  const text = (x: number, y: number, value: string, page = 1) => ({ page, x, y, width: 5 * value.length, text: value });
+  // Form 500's first lines, as the booklet prints them: each label over its comb, and line 8's number left of its boxes.
+  const items = [
+    text(62, 722, "YOUR FIRST NAME"),
+    text(302, 722, "LAST NAME"),
+    text(62, 692, "YOUR DATE OF BIRTH"),
+    text(180, 455, "8."),
+    text(200, 455, "Federal adjusted gross income"),
+    text(405, 455, "8."),
+    text(555, 455, ".00"),
+    text(62, 420, "W-2"),
+  ];
+  const shapes = [
+    ...framed(60, 700, 15),
+    ...framed(300, 700, 20),
+    ...framed(60, 670, 10),
+    ...framed(420.5, 450, 2),
+    ...framed(458, 450, 3),
+    ...framed(510, 450, 3),
+    // A tick box just left of its label.
+    ...framed(44, 417, 1, 14, 14),
+  ];
+
+  it("takes the comb under a label for text, the boxes right of a line's number for an amount, and a box by its label for a tick", () => {
+    const measured = measureGaForm(items, shapes, {
+      firstName: { kind: "letters", page: 1, label: "YOUR FIRST NAME" },
+      lastName: { kind: "letters", page: 1, label: "LAST NAME" },
+      birthDate: { kind: "letters", page: 1, label: "YOUR DATE OF BIRTH" },
+      "8": { kind: "amount", page: 1, label: "8." },
+      w2: { kind: "tick", page: 1, label: "W-2" },
+    });
+    expect(measured.letters).toEqual({ firstName: [1, 60, 705.8, 14.5, 15], lastName: [1, 300, 705.8, 14.5, 20], birthDate: [1, 60, 675.8, 14.5, 10] });
+    expect(measured.digitCells).toEqual({ "8": [1, 455.8, [427.8, 442.3, 465.3, 479.8, 494.3, 517.3, 531.8, 546.3]] });
+    expect(measured.ticks).toEqual({ w2: [1, 51, 424] });
+    expect(measured.rows).toEqual({});
+  });
+
+  it("refuses a label the page doesn't print, and one with no comb where it should be", () => {
+    expect(() => measureGaForm(items, shapes, { x: { kind: "letters", page: 1, label: "SUFFIX" } })).toThrow('x: no "SUFFIX" on page 1');
+    expect(() => measureGaForm(items, shapes, { x: { kind: "letters", page: 1, label: "W-2" } })).toThrow("x: no comb under \"W-2\" on page 1");
+    expect(() => measureGaForm(items, shapes, { x: { kind: "amount", page: 1, label: "YOUR DATE OF BIRTH" } })).toThrow("x: no boxes right of \"YOUR DATE OF BIRTH\" on page 1");
   });
 });

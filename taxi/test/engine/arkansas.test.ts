@@ -516,6 +516,15 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(lineOf(taxed, "F2441.26")).toBe("500");
     expect(unhandled(taxed).join("\n")).toContain(refusal);
     expect(asked(taxed)).not.toContain("arSpouseActiveDuty");
+    // Nor while those conditions can't be worked out: the spouse's earned income not given yet, or Form 2441 line 19
+    // refused for a spouse who was a full-time student, where no answer to it could change the return.
+    const earnedNotGiven = alone();
+    earnedNotGiven.answers = { p1: Object.fromEntries(Object.entries(earnedNotGiven.answers.p1!).filter(([id]) => id !== "careSpouseEarned")) };
+    expect(asked(earnedNotGiven)).toContain("careSpouseEarned");
+    expect(asked(earnedNotGiven)).not.toContain("arSpouseActiveDuty");
+    const student = alone({ careSpouseEarned: "500", careSpouseStudentOrDisabled: true });
+    expect(unhandled(student).join("\n")).toContain("your spouse was a full-time student");
+    expect(asked(student)).not.toContain("arSpouseActiveDuty");
     // Living apart and treated as unmarried (line 18 is then the person's own earned income), no benefits, or a joint
     // return: not asked, and as before.
     const apart = alone({ livedApartLastSixMonths: true, paidHalfOfHome: true });

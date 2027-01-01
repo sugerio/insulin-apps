@@ -96,15 +96,16 @@ lines:
   # 26-51-404(b)(12)'s §129 $2,500 differ, so it is refused under both readings, as federal line 21 tests it (SUG-13588, L1);
   # and on Filing Status 5 not treated as unmarried, the spouse's active-duty pay, which their own line 8 leaves out (a
   # Status 5 return has no Low Income Tax Table) while line 18 takes their earned income from it (SUG-13588, L2). With the
-  # spouse's Arkansas return here, their own AR.ownActiveDuty; otherwise arSpouseActiveDuty, asked after R-AR10's other
-  # conditions, so none of them that refuses asks it.
+  # spouse's Arkansas return here, their own AR.ownActiveDuty; otherwise arSpouseActiveDuty, asked only once R-AR10's
+  # other conditions are worked out and none refuses (an `if` whose condition isn't known reads neither branch, where an
+  # `or` would read its right side, asking the question where no answer to it could change the return).
   ARSCOPE.careBenefits:
     label: Dependent care benefits Arkansas's Form AR2441 can tax in part
     formula: >-
-      if(line.AR.return == 0 or line.F2441.15 == 0, 0, if(line.F2441.15 > param.arCareBenefitsMax
+      if(line.AR.return == 0 or line.F2441.15 == 0, 0, if(if(line.F2441.15 > param.arCareBenefitsMax
       or ((line.AR.baseStatus == 5 or line.US.marriedHoh == 1) and line.F2441.15 > param.arCareBenefitsMaxSeparate and line.US.careUnmarried == 0)
-      or (line.AR.low == 0 and line.AR.w9 > 0) or line.F2441.26 > 0
-      or (line.AR.baseStatus == 5 and line.US.careUnmarried == 0 and if(family.partnerInYear and spouse.line.AR.return == 1,
+      or (line.AR.low == 0 and line.AR.w9 > 0) or line.F2441.26 > 0, true,
+      line.AR.baseStatus == 5 and line.US.careUnmarried == 0 and if(family.partnerInYear and spouse.line.AR.return == 1,
       spouse.line.AR.ownActiveDuty > 0, answer.arSpouseActiveDuty)),
       unsupported("Your dependent care benefits may be taxed in part in Arkansas: Arkansas excludes at most ${param.arCareBenefitsMax} (${param.arCareBenefitsMaxSeparate} filing separately with your spouse's earned income on Form AR2441, line 18), counts earned income, yours or your spouse's, without active-duty military pay, and adds what it doesn't exclude to line 8 (Form AR2441, Part III), which Taxi doesn't work out, so Taxi doesn't prepare your Arkansas Form AR1000F"), 0))
     source: >-

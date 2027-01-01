@@ -389,7 +389,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
   it("refuses dependent care benefits Arkansas's Form AR2441 can tax in part (R-AR10): over its $5,000, with active-duty pay, or taxable on the federal return", () => {
     // A head of household with one child in care, $8,000 of it, paid in part from a dependent care account (W-2 box 10).
     const benefits = (box10: string, answers: Answers = {}) => {
-      const input = withBoxes(golden("ar-care-credit", { p1: { careBenefitsForfeited: "0", careBenefitsOverPlan: false, ...answers } }), "p1", "W2", { "10": box10 });
+      const input = withBoxes(golden("ar-care-credit", { p1: { careBenefitsForfeited: "0", careBenefitsOverPlanOrInWages: false, ...answers } }), "p1", "W2", { "10": box10 });
       const dependants = input.family.dependants.map((child) => ({ ...child, answers: { ...child.answers, careExpenses: "8000", careAccountPaid: box10 } }));
       return { ...input, family: { ...input.family, dependants } };
     };
@@ -404,7 +404,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(unhandled(benefits("1000"))).toEqual([]);
     // Filing separately and living with the spouse, whose earned income goes on line 18: $2,500.
     const separate = (box10: string) => {
-      const input = withBoxes(golden("ar-married-filing-separately", { p1: { paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, livedApartLastSixMonths: false, careBenefitsOverPlan: false } }), "p1", "W2", { "10": box10 });
+      const input = withBoxes(golden("ar-married-filing-separately", { p1: { paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, livedApartLastSixMonths: false, careBenefitsOverPlanOrInWages: false } }), "p1", "W2", { "10": box10 });
       const child = { id: "d1", name: "Leo Vega", birthDate: "2021-02-02", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "4000", careAccountPaid: box10, cantCareForSelf: false, releasedToOther: false } };
       return { ...input, family: { ...input.family, dependants: [...input.family.dependants, child] } };
     };
@@ -419,7 +419,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(unhandled(lowWages).join("\n")).toContain(refusal);
     const couple = (box10: string) => {
       const care = { paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, spouseNeedsCare: false };
-      const input = withBoxes(golden("ar-low-income-joint", { p1: { ...care, careDisabledMonths: "0", careStudentMonths: "0" }, p2: { careDisabledMonths: "0", careStudentMonths: "0", careBenefitsOverPlan: false } }), "p2", "W2", { "1": "90000", "5": "90000", "16": "90000", "17": "3100", "10": box10 });
+      const input = withBoxes(golden("ar-low-income-joint", { p1: { ...care, careDisabledMonths: "0", careStudentMonths: "0" }, p2: { careDisabledMonths: "0", careStudentMonths: "0", careBenefitsOverPlanOrInWages: false } }), "p2", "W2", { "1": "90000", "5": "90000", "16": "90000", "17": "3100", "10": box10 });
       const dependants = input.family.dependants.map((child, n) => ({ ...child, answers: { ...child.answers, careExpenses: n === 0 ? "6000" : "0", careAccountPaid: n === 0 ? box10 : "0", cantCareForSelf: false } }));
       return { ...input, family: { ...input.family, dependants } };
     };
@@ -430,7 +430,7 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     // A married head of household not treated as unmarried (route (i), a nonresident alien spouse at home): Arkansas's
     // $2,500 or "All others" reading of AR2441 lines 18 and 20 is open, so over $2,500 is refused under both (SUG-13588, L1).
     const marriedHoh = (box10: string, spouseEarned: string) => {
-      const answers = { livedApartLastSixMonths: false, spouseNonresidentAlien: true, paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, careSpouseEarned: spouseEarned, careSpouseStudentOrDisabled: false, careBenefitsOverPlan: false };
+      const answers = { livedApartLastSixMonths: false, spouseNonresidentAlien: true, paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, careSpouseEarned: spouseEarned, careSpouseStudentOrDisabled: false, careBenefitsOverPlanOrInWages: false };
       const input = withBoxes(golden("ar-hoh-married-lived-apart", { p1: answers }), "p1", "W2", { "1": "40000", "5": "40000", "16": "40000", "10": box10 });
       const dependants = input.family.dependants.map((child) => ({ ...child, answers: { ...child.answers, careExpenses: "4000", careAccountPaid: box10, cantCareForSelf: false } }));
       return { ...input, family: { ...input.family, dependants } };

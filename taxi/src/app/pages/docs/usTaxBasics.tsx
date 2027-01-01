@@ -957,19 +957,20 @@ export const usTaxBasics: DocTopic = {
             someone 13 or older only if they regularly spend at least 8 hours a day in your home.
           </p>
           <p>
-            Dependent care benefits from your employer (box 10 of a W-2), and 2024 benefits your plan let you use in 2025's grace period, are
-            excluded up to $5,000 and taxed above it (Form 2441, Part III); the credit counts only the care they didn't pay for. Credits asks
-            each person whose W-2s have box 10 whether some or all of it is over their plan's exclusion and so already in their wages in box 1,
-            which Form 2441, line 12 leaves out: Taxi doesn't work that out, so it doesn't prepare such a return and says so. Married and
+            Dependent care benefits from your employer (box 10 of a W-2), and the benefits from the year before that your plan let you use in
+            its grace period (Form 2441, line 13), are excluded up to $5,000 for 2025 and $7,500 for 2026 and taxed above it (Form 2441, Part
+            III); the credit counts only the care they didn't pay for. Credits asks each person whose W-2s have box 10 whether some or all of
+            it is over their plan's exclusion, or already in their wages in box 1: Form 2441 then leaves it out of line 12, or enters no more
+            than the plan's maximum on line 21, which Taxi doesn't work out, so it doesn't prepare such a return and says so. Married and
             filing separately, or married as head of household, without living apart from your spouse all of the last 6 months of the year,
             you get no credit, and the benefits are excluded only up to your spouse's earned income (pay in their U.S. gross income: a
-            nonresident alien's pay for work outside the United States counts as 0) and $2,500. For a married head of household, Taxi doesn't
+            nonresident alien's pay for work outside the United States counts as 0) and $2,500 for 2025 ($3,750 for 2026). For a married head of household, Taxi doesn't
             prepare a New York return then with care or benefits: New York's instructions let a head of household claim its credit, and which rule New York applies to a
             married head of household isn't settled. A spouse who was a full-time student or couldn't care for themselves counts there as
             earning at least $250 or $500 a month (Form 2441, line 19), which Taxi doesn't work out yet: where that could raise what is
             excluded, Credits asks, and a Yes is said on the return. With either,
             Taxi asks on each person's card how much of their care the account paid or reimbursed. With one person in care it offers the
-            smaller of their care and your benefits for 2025. It can't be more than their care, and Taxi warns you when the answers don't
+            smaller of their care and your benefits for the year. It can't be more than their care, and Taxi warns you when the answers don't
             add up to the benefits. Form 2441's line 2 shows each person's care less their share of the excluded benefits, so the column
             adds up to line 30; when the answers add up to less, Taxi shares the benefits by each person's care.
           </p>
@@ -999,8 +1000,8 @@ export const usTaxBasics: DocTopic = {
             school, which California doesn't count, Taxi doesn't work the California credit out.
           </p>
           <p>
-            Filing jointly, 2024 benefits used in the grace period with no box 10 on either W-2, and partly taxed, aren't worked out: Taxi
-            says so, as it can't tell whose earned income they are.
+            Filing jointly, benefits from the year before used in the grace period with no box 10 on either W-2, and partly taxed, aren't
+            worked out: Taxi says so, as it can't tell whose earned income they are.
           </p>
           <p>
             Some of what Form 2441 takes Taxi doesn't work out yet, so it asks where the answer could change the return, and says so on a

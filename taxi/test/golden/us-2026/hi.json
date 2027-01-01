@@ -1729,7 +1729,7 @@
 "earlierMarriageInCommunityState":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938JointUs":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1980,7 +1980,7 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "hasForeignAssets8938Us":false,
-"careBenefitsOverPlan":false
+"careBenefitsOverPlanOrInWages":false
 }
 }
 },

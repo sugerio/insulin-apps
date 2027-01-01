@@ -89,10 +89,11 @@ incoming `x-suger-*` header is removed first.
 | `x-suger-user-id`, `x-suger-user-email`, `x-suger-user-name` | The person (or service account, §5.3) |
 | `x-suger-organization-id` | The organization the request acts in; for a personal app (§2.6), the person's own id |
 | `x-suger-app-id` | `insulin-apps-<app>` |
-| `x-suger-app-role` | `ADMIN`, `EDITOR` or `VIEWER`. For a custom role: the least built-in role that covers its permissions |
+| `x-suger-app-role` | `ADMIN`, `EDITOR` or `VIEWER`. For a custom role: the least built-in role that covers its permissions. For a personal app: `ADMIN` in the browser; on `mcp`, the access the person chose for the agent, `VIEWER` or `EDITOR`, never `ADMIN` |
 | `x-suger-app-permissions` | Apps with a catalog only: the permissions, space-separated. For built-in roles, every permission at or below the role; for a custom role, its own |
 | `x-suger-access-via` | `browser`, `mcp` or `api`; `public` on an app's public paths (§8.1), where it and `x-suger-app-id` are the only headers; `schedule` on the gateway's tick (§8.5) |
-| `x-suger-org-role` | The person's organization role: `OWNER`, `ADMIN`, `EDITOR`, `VIEWER` or `APPS` (specific apps), on `browser` and `mcp` requests. Absent for API clients, which have none, on public paths and on the tick |
+| `x-suger-client-id` | `mcp` requests to a personal app only (§2.6): the AI agent's client id (`mcp_…`, the id it registered with), the same across its grants. An app records it in its audit trail and never parses it. Never sent to an organization's app, nor on `browser`, `public` or `schedule` |
+| `x-suger-org-role` | The person's organization role: `OWNER`, `ADMIN`, `EDITOR`, `VIEWER` or `APPS` (specific apps), on `browser` and `mcp` requests to an organization's app (never to a personal app, §2.6). Absent for API clients, which have none, on public paths and on the tick |
 | `x-suger-member-lookup` | `browser` requests only, when `GATEWAY_SECRET_KEY` is set: the organization, the person and an expiry five minutes ahead, signed for this app, which the app passes back to look up members (§8.9) |
 
 Apps treat `x-suger-app-permissions` as a **narrowing** of the role, never a widening: effective permissions are the
@@ -139,21 +140,42 @@ true` in the app's `package.json`; Taxi, which prepares each person's own tax re
 - **Everyone signed in uses it, on their own.** Any person with a confirmed address, in no organization or in many,
   opens it as its `ADMIN`. The gateway sends no organization role and no member lookup, and `x-suger-organization-id`
   is the person's own id, so an app that scopes its rows by tenant keeps each person's apart. The gateway checks no
-  organization: being suspended or disabled is the person's account (§11.3), not an organization's.
+  organization: being suspended or disabled is the person's account (§11.3), not an organization's. The AI agents
+  they connect to an app that opts in act as them too (below).
 - **No organization has a say.** No organization role, app grant or custom role reaches it, and its owners and admins
   can't see, give or take away anyone's use of it. It is left out of the organization's people and roles pages, its
-  invitations and its OAuth clients (§5.4), and it has none of the app settings pages (§3): `/apps/<app>/settings/*`
-  answer 404 with a page saying it is personal, and nothing posted there changes anything. The home page lists it
-  under **Personal apps**, for people in no organization too.
+  invitations and its OAuth clients (§5.4), and none of the app settings pages (§3) is an organization's: it has only
+  those the person uses for themselves (below), and every other `/apps/<app>/settings/*` answers 404 with a page
+  saying it is personal, where nothing posted changes anything. The home page lists it under **Personal apps**, for
+  people in no organization too.
 - **Sharing is the app's.** The person's records are theirs. To let someone else in (a spouse, an accountant), the app
-  shares them by e-mail address, with roles of its own, as §2.5 describes for records, and keeps sharing browser-only.
-  It knows people by `x-suger-user-email`, since there is no member directory to look them up in.
+  shares them by e-mail address, with roles of its own, as §2.5 describes for records, and keeps sharing browser-only,
+  so no agent shares. It knows people by `x-suger-user-email`, since there is no member directory to look them up in.
 - **What it can't use.** No permission catalog (`insulin.permissions`) and no `clientSettings`, which the config
-  refuses for a personal app; no integrations (§6), whose credentials are an organization's (an outside API's key is
-  an app secret, §8.3, instead), so the integration proxy refuses it, even a credential an organization stored for the
-  app before it became personal; no API clients (§5.3); and no AI agents yet: the authorization server refuses one for
-  a personal app (§5.2), since an agent's grant belongs to an organization. An organization's tokens for the app from
-  before it was personal are refused (`no_app_access`).
+  refuses for a personal app; no People page (`/apps/<app>/settings/users` answers 404 with a page saying it is
+  personal): its sharing is the app's; no integrations (§6), whose credentials are an organization's (an outside API's
+  key is an app secret, §8.3, instead), so the integration proxy refuses it, even a credential an organization stored
+  for the app before it became personal; and no API clients (§5.3). An organization's grants, service accounts and
+  tokens for the app, from before it was personal, are refused (`no_app_access`).
+- **AI agents: the person's own, once the app opts in.** A personal app that declares `"agentAccess": true` in its
+  `insulin` manifest has a Connect AI page (§5.2), in the level 2 of its Settings below the app's own settings items
+  (§3.2). Without it, the authorization server refuses an agent for it and its settings pages answer 404.
+  - **How they act.** Each agent acts as the person who connected it, with the access they chose: Viewer or Editor,
+    never Admin. Its grant, codes and tokens are in tables of their own (`personal_*`, §9); no organization sees,
+    gives or ends them, and `/settings/oauth-clients` never lists them.
+  - **What opting in means.** The flag says the app enforces, on its server, what an agent may do: it refuses any
+    `x-suger-app-role` but `VIEWER` or `EDITOR` on `mcp`, caps the person's permissions at that access, and decides
+    which of its records an agent reaches, never more than the person reaches in the browser (Taxi: the person's own
+    profile and those shared with them, at most at each share's role). An app sets the flag in the same change as that
+    enforcement, and turns it off before removing the enforcement. The gateway reads it at every step (consent, code,
+    refresh, each request), so turning it off refuses every agent at once; their grants work again if it is turned
+    back on before they expire.
+  - **Fresh sign-in.** Allowing an agent needs a sign-in in the last ten minutes, or Confirm it's you (§5.1), and the
+    person is e-mailed each time an agent connects.
+  - **A credential change** ends the person's agents in every personal app, as in organizations (§5.2).
+  - **What the app receives** on `mcp`: the person (`x-suger-user-*`, read from the account at each request), their
+    own id as `x-suger-organization-id`, `x-suger-app-role` `VIEWER` or `EDITOR`, `x-suger-access-via: mcp` and
+    `x-suger-client-id` (§2.4); no organization role, permissions or member lookup.
 - **What it still uses.** Mail through the relay, for the person (§8.2), app secrets (§8.3), the tick (§8.5) and usage
   reports, with app-wide values only (§8.6).
 - **Leaving and returning** are the app's rule, stated in its Docs: nothing follows an organization, and a person whose
@@ -253,9 +275,9 @@ section open in it).
     person can't use the app, and the apex's origin as `apex`), and they render with that app's own level 1, so they
     read as part of the app. A personal app (§2.6) puts a switcher of its own (the person's records and those shared
     with them) in the organization switcher's place, and its level 2 never has People: `/__insulin/me` gives its
-    `settings` from the person alone, never from an organization, with `users` always null and each of the other
-    three null until that page serves a personal app (none does yet). The app shows Settings only when its level 2
-    has an item, and links only the pages it is given;
+    `settings` from the person alone, never from an organization, with `users` always null, Connect AI given when the
+    app opts in to AI agents (`agentAccess`, §2.6), integrations and API access null. The app shows Settings only when
+    its level 2 has an item, and links only the pages it is given;
   - at the bottom, the person: their initials and name, with Account and Sign out.
 - **Level 2, the section column** (224px; 56px collapsed): shown when the open level-1 item has sub-items, which it
   lists under optional group headings, with a header naming the section. The page's own header carries the breadcrumb
@@ -289,8 +311,10 @@ pages (landing, sign-in, the docs), invitations, the consent page and the messag
   children (they are the app's own level 2); then Docs (`https://<app>.insulinapps.com/docs`) and Settings. Settings'
   level 2 is the app's own settings items that role reaches, on the app's host, then People, Integrations, API access
   and Connect AI; Settings links to its first item. A personal app's is built from the person alone, with no
-  organization needed: its settings items, then only the pages that serve a personal app (none yet, so its settings
-  pages still answer 404, §2.6), never People. The breadcrumb starts with the app: Cap Table › Settings › People.
+  organization needed: its settings items, then only the pages that serve a personal app (Connect AI when it opts in;
+  any other answers 404, §2.6), never People. The breadcrumb starts with the app: Cap Table › Settings › People. A
+  personal app's settings pages have no organization switcher: in its place, the app's menu, with Open <App> and All
+  apps; Account and Sign out stay in the person's menu.
 - The open level-1 item whose level 2 holds the page has `aria-current="true"`; the page's own item `"page"`.
 - The organization switcher also links **All apps** (the home page). Switching from a page opened with `?org=` comes
   back without it, so the page shows the organization just chosen.
@@ -362,16 +386,27 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
 ### 5.1 People
 
 - **E-mail and password**, with the existing confirmation, reset, Turnstile, rate limits and credential versions.
+  Setting a first password on an account without one needs a fresh sign-in too (Confirm it's you, below).
 - **Google** (the platform's OAuth client), callback `https://insulinapps.com/auth/google/callback`.
 - **MFA with an authenticator app (TOTP).** Turned on under Account → Security with a QR code and a code from the app;
   ten single-use recovery codes are shown once. Turning it on needs the current password (or, for an account without
-  one, a sign-in in the last ten minutes), so a stolen session can't put the thief's authenticator on the account. The
-  secret being set up is shown to, and confirmed in, only the session that started the setup, so another session can't
-  copy it; any session can cancel the setup or start one that replaces it. While it is on, every sign-in, password,
-  Google, a reset link or enterprise SSO alike, asks for a code (or a recovery code) before a session exists. Codes are
-  RFC 6238, SHA-1, 6 digits, 30 seconds, ±1 step, and a used step is never accepted twice. Ten wrong app codes in a row,
-  across sign-ins, pause app codes for an hour (recovery codes still work) and e-mail the person once. The secret is
-  stored encrypted (AES-256-GCM with `GATEWAY_SECRET_KEY`).
+  one, a fresh sign-in or Confirm it's you, below), so a stolen session can't put the thief's authenticator on the
+  account. The secret being set up is shown to, and confirmed in, only the session that started the setup, so another
+  session can't copy it; any session can cancel the setup or start one that replaces it. While it is on, every
+  sign-in, password, Google, a reset link or enterprise SSO alike, asks for a code (or a recovery code) before a
+  session exists. Codes are RFC 6238, SHA-1, 6 digits, 30 seconds, ±1 step, and a used step is never accepted twice.
+  Ten wrong app codes in a row, across sign-ins, pause app codes for an hour (recovery codes still work) and e-mail the
+  person once. The secret is stored encrypted (AES-256-GCM with `GATEWAY_SECRET_KEY`).
+- **Confirm it's you** (`/account/confirm`). Allowing an AI agent for a personal app (§2.6) needs a session whose
+  holder proved a credential in the last ten minutes: a password, a two-step code, a link from their mailbox, or an
+  identity provider's own report of a sign-in in the last five minutes. Signing in through Google or single sign-on
+  alone doesn't count, since an existing session there would. Otherwise the person confirms, on the apex, with the
+  ways their account can sign in now: the password, or Google or their organization's single sign-on asked to sign
+  them in again (`ForceAuthn`; OpenID Connect's `prompt=login` and `auth_time`; Google's `auth_time` in the last five
+  minutes, which only the code replaces), and the two-step code when it is on. The identity must be the session's
+  own; nothing is created, linked or joined; the session isn't replaced, only marked (`sessions.authenticated_at`). A
+  stolen session cookie therefore opens no new way in, unless it was taken within ten minutes of its holder's own
+  sign-in or confirmation.
 - **Enterprise SSO** (§7): SAML 2.0 or OpenID Connect for an organization's verified e-mail domains. It asks for the
   code too: the organization that verified a domain controls its mailboxes and so could already reset a password, and
   with MFA applied to its identity provider as well, single sign-on is no weaker a way in than a reset.
@@ -404,8 +439,8 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
 
 Each app is its own OAuth protected resource, `https://<app>.insulinapps.com/mcp`, and the apex is the one
 authorization server for all of them, so a client registers and is authorized separately for each app. A personal app
-(§2.6) has none yet: `/oauth/authorize` for it answers 403 with a page that says so, as a grant belongs to an
-organization.
+(§2.6) has one only when it opts in (`agentAccess`); otherwise `/oauth/authorize` for it answers 403 with a page that
+says so.
 
 ```
 client ──► https://captable.insulinapps.com/mcp           401 + resource_metadata
@@ -424,19 +459,27 @@ client ──► https://captable.insulinapps.com/mcp           401 + resource_m
   organization (chosen from those where the person can use the app) and where the browser returns, warning that any
   program on the computer can listen on a loopback address. **Allow** records a grant for (person, organization, app,
   client) that lasts 30 days; the client is sent back with a code (60 seconds, single use, bound to the PKCE challenge
-  and redirect URI).
+  and redirect URI). For a personal app there is no organization: the page names the app "as you", and the person
+  chooses Viewer (the default) or Editor; a session that isn't fresh goes through Confirm it's you first (§5.1), and
+  Allow checks it again in the grant's insert. Allow records a personal grant (person, app, client, access) for 30
+  days; at most 20 live per person and app.
 - **Tokens** are 32 random bytes; only their SHA-256 is stored. Access tokens last an hour. Refresh tokens rotate on
-  every use; presenting a used one revokes the whole grant.
+  every use; presenting a used one revokes the whole grant. A personal grant's codes and tokens have prefixes of their
+  own (`ia_pac_`, `ia_pat_`, `ia_prt_`) and are looked up only in its tables and only for a personal app that opts in;
+  an organization's (`ia_ac_`, `ia_at_`, `ia_rt_`) never reach a personal app.
 - **Each MCP request re-checks** the grant and the person's current access to the app in that organization, so a
   removed or demoted person's agent loses access or power at once. The agent acts with the person's role
   (`x-suger-access-via: mcp`), and the app sees `User-Agent: Insulin Apps MCP: <client name>`, which its audit trail can
   record. Leaving or being removed from an organization deletes the person's grants there, so a later invitation
   doesn't bring old agents back, and a credential change (a password set, changed or reset, two-step sign-in turned
   on or off) deletes all their live ones, so an agent connected by someone who took over the account doesn't outlive
-  its recovery (a revoked one, which holds no token, stays on the organization's list, §5.4).
+  its recovery (a revoked one, which holds no token, stays on the organization's list, §5.4). For a personal grant,
+  each request re-checks the account active with a confirmed address, the grant unexpired under the account's current
+  credential version, and the app still opting in.
 - **Limits.** The token endpoint is limited per IP before anything is checked, and per client only on failed
   attempts, so junk requests naming a public client id can't lock that client out. A JSON-RPC batch holds at most 10
-  messages, and every tool call in one counts against the person's app rate.
+  messages, and every tool call in one counts against the person's app rate. A personal agent's requests and tool
+  calls count against one rate per person and app.
 - **Resources.** Authorization and tokens accept `https://<app>/mcp` and, for clients that read the root
   protected-resource metadata, `https://<app>`. A person's token is refused on `/api/*`, and a service account's on
   `/mcp`.
@@ -464,6 +507,9 @@ specific-apps members included.
 - **Everyone's agents**, for the organization's owners and admins only: every live grant for this app in the
   organization, with who connected it, and Disconnect. The list and the disconnect each re-check OWNER or ADMIN inside
   their statement, so a demoted admin sees and ends nothing. An app admin by grant sees only their own.
+- **A personal app's page** (§2.6), there only while the app opts in, says the agent acts as the person with the
+  access they choose (Viewer reads; Editor also changes) for 30 days. It lists the person's own agents with Disconnect
+  and Disconnect all, and no Everyone's agents; Account → AI agents lists them too, under Personal apps.
 
 ### 5.3 OAuth clients (API access)
 
@@ -1073,13 +1119,14 @@ All in the gateway's D1 database; migrations are forward-only.
 | `0012_limits_and_members` | `app_limit_catalog`, `app_limit_defaults` and `org_app_limits`, each change stamped with the next number of `app_limit_sequence`, and `org_app_limit_changes`, each organization's latest change in an app (§8.8, §11.7); `app_orgs`, where each app is used (filled for the organizations that already used it, §8.9), with a trigger that sends an organization's overrides to an app it starts using; `member_events` and `member_events_pruned`, with the triggers on memberships, app grants, custom roles, API clients and organizations that write the events (§8.9); `member_event_moves`, a move to specific apps open only within the batch that makes it, which its grants join |
 | `0013_sso_providers` | `sso_connections` and `sso_requests` rebuilt (the pending sign-ins' table dropped first, so dropping the old `sso_connections` cascades to nothing; every id and pending sign-in kept): `sso_connections` no longer one per organization, with `domain` (a foreign key to its organization's claim in `sso_domains`), `name`, `version` and `last_used_at`, each existing connection tied to its organization's one verified domain or else kept off and untied; `sso_requests.domain` and `provider_version`; `orgs.sso_required` (set where an enabled connection required SSO) and `orgs.sso_default_role` (the connection's role, else Viewer); `mfa_challenges.sso_connection_id` and `sso_connection_version`, with the single sign-on code steps waiting then bound to their connection; `sso_retired_connections`, written by the trigger `sso_connections_retire` on every delete; the trigger `sso_domains_unverified` (§7). `require_sso` and `default_role` stay on `sso_connections`, unused, for the previous release during the deploy |
 | `0014_email_key` | `users.email_key`, the address with its domain in punycode that accounts are matched by (§5.1), filled by the migration for every address whose domain is in ASCII and by the gateway for the rest; a non-unique index on it (two confirmed accounts may already share a key) |
+| `0015_personal_agents` | `sessions.authenticated_at` (§5.1); `personal_grants`, `personal_codes`, `personal_grant_tokens` (§2.6, §5.2) and `session_confirmations`, the pending Confirm it's you through Google or single sign-on; `sso_requests.purpose`, a sign-in (every row before) or a confirmation; the trigger `users_credential_change_ends_personal_grants`, which ends a person's personal grants and pending confirmations on a credential change, and the trigger `users_disabled_drops_personal_grants`, which deletes a person's personal grants, codes and tokens with them, when an operator disables the account (`status` becomes `disabled`; a suspension keeps them, §11.3) |
 
 ## 10. Configuration added
 
 | Name | Kind | Notes |
 |---|---|---|
 | `GATEWAY_SECRET_KEY` | secret | 32 random bytes, base64. Encrypts TOTP secrets, stored credentials and OIDC client secrets; derives the apps' `SUGER_APP_TOKEN`; signs `x-suger-member-lookup` (§8.9). Without it MFA, stored credentials and OIDC can't be set up, browser requests carry no member lookup and the apps' endpoints answer 503 (the rest works) |
-| `SITE_APP_<APP>.permissions`, `.publicPaths`, `.scheduled`, `.clientSettings` | var | From each app's `package.json` (§2.3, §8.1, §8.5, §5.3.1). An app's engine and limits stay out of it: the limits go to the gateway's D1 (§8.8) |
+| `SITE_APP_<APP>.permissions`, `.publicPaths`, `.scheduled`, `.clientSettings`, `.agentAccess` | var | From each app's `package.json` (§2.3, §8.1, §8.5, §5.3.1, §2.6; `agentAccess` only when true). An app's engine and limits stay out of it: the limits go to the gateway's D1 (§8.8) |
 | `RL_PUBLIC` | ratelimit | Requests to public paths that aren't GET or HEAD, per app and IP; 60 a minute suggested (§8.1) |
 | `ORG_REQUEST_EMAIL` | secret | Optional: Insulin Apps support's address for requests for more organizations (§3.1). A secret of the GitHub environment, never a variable (its value would show in the public deploy logs) nor written in the repository |
 | Cron triggers | trigger | `*/5 * * * *` (the apps' tick, §8.5, and the console's hourly work, §11.5) and `17 3 * * *` (the daily cleanup) |
@@ -1097,7 +1144,10 @@ All in the gateway's D1 database; migrations are forward-only.
 | `nodejs_compat` | flag | For SAML's XML signature library |
 
 Changing the domain of sign-in means registering `https://insulinapps.com/auth/google/callback` with Google (the
-runbook says so); the old `auth.` callback redirects there but Google checks the exact URI it was given.
+runbook says so); the old `auth.` callback redirects there but Google checks the exact URI it was given. Confirm it's
+you through Google (§5.1) needs "Session age claims" turned on for the platform's Google client, so that Google
+reports `auth_time`; without it, Google alone confirms nobody, and people confirm with their password or two-step
+code.
 
 ### 10.1 Deploying an app's engine
 
@@ -1236,10 +1286,13 @@ already has changes and records nothing. **Reinstate** makes it active again.
 - **A suspended account** has no session: the session lookup and the session insert both require an active account,
   so it is signed out everywhere at once and stays out. Every sign-in (password, Google, a reset or confirmation link,
   single sign-on, the code step) stops before a session or a second step with "This account is suspended" and whom
-  to contact, never the reason. Its AI agents' tokens and refresh tokens are refused, and no app sees it
-  (`findAccessRow`). Its sessions and agents are kept, so reinstating gives them back.
+  to contact, never the reason. Its AI agents' tokens and refresh tokens are refused, its agents in personal apps
+  (§2.6) included, and no app sees it (`findAccessRow`). Its sessions and agents are kept, so reinstating gives them
+  back.
 - **A disabled account** is refused the same way; disabling also deletes its sessions, its agents' grants (with their
-  tokens) and any second step in progress, so reinstating it starts from a fresh sign-in.
+  tokens), its personal apps' agents (their grants, with codes and tokens, by the trigger
+  `users_disabled_drops_personal_grants` when `status` becomes `disabled`) and any second step in progress, so
+  reinstating it starts from a fresh sign-in.
 - **A suspended organization** gives its members nothing: their memberships of it stop counting (`findMembership`,
   `listMemberships`, the session's active organization, `findAccessRow`), so its settings pages and forms answer 404,
   its apps can't be opened in it (the session moves to another organization, or none), the organization switcher

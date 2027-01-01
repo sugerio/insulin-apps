@@ -45,12 +45,14 @@ inline SVG), `xml-crypto` with `@xmldom/xmldom` (SAML signatures, which need the
 | `src/scheduled.ts` | the crons: the apps' five-minute tick to their `insulin.scheduled` path, and which cron runs the daily cleanup |
 | `src/metrics/report.ts`, `src/db/metrics.ts` | the apps' hourly usage reports (`POST /__insulin/metrics`, DESIGN.md §8.6): checking them, storing them hourly and daily, and reading them back for the console |
 | `src/super/` | the operator console (DESIGN.md §11): its routes and actions (`routes.ts`), its Google Workspace SAML sign-in and session (`auth.ts`), its queries, standings and audit log (`db.ts`), the Cloudflare snapshot (`cloudflare.ts`) and the hourly job that takes it (`jobs.ts`), and what admins type into a limit's form (`limits.ts`); its pages are in `src/pages/super/` (`limits.tsx`: an app's limits page and each organization's Limits section) |
-| `src/oauth/` | the authorization server: metadata, registration, authorize and consent, token, revoke; token formats and lifetimes, `resolveBearer`, and calls to an app with a token (`app-api.ts`) |
+| `src/oauth/` | the authorization server: metadata, registration, authorize and consent, token, revoke; token formats and lifetimes, `resolveBearer`, and calls to an app with a token (`app-api.ts`); organizations' grants and, for a personal app that opts in (`agentAccess`, DESIGN.md §2.6), personal grants, whose codes and tokens have prefixes of their own (`ia_pac_`, `ia_pat_`, `ia_prt_`) |
+| `src/db/personal.ts` | a person's own AI agents for a personal app: grants, codes, tokens, and the confirmations of Confirm it's you (`session_confirmations`) |
 | `src/mcp/server.ts` | each app's `/mcp` (stateless JSON-RPC; tools `whoami`, `endpoints`, `read`, `change`) and its protected-resource metadata |
 | `src/mcp/docs.ts` | the docs' MCP server at `/docs/mcp` on the apex: public, no sign-in, tools `search_docs`, `read_doc`, `list_docs` |
-| `src/mcp/connect-ai.ts` | an app's Connect AI page (`/apps/<app>/settings/connect-ai`): its MCP server and each client's setup, the person's agents for the app, and everyone's for owners and admins, with Disconnect |
+| `src/mcp/connect-ai.ts` | an app's Connect AI page (`/apps/<app>/settings/connect-ai`): its MCP server and each client's setup, the person's agents for the app, and everyone's for owners and admins, with Disconnect; a personal app's too, once it opts in, with only the person's own agents, Disconnect and Disconnect all |
 | `src/integrations/` | an app's integrations page (`settings.ts`, stored credentials), its API access page (`api-clients.ts`, OAuth clients: owners and admins manage them, rotation with a 24-hour overlap, and the link to the app's own settings for each client), and the integration proxy (`proxy.ts`) |
-| `src/auth/agents.ts` | Account → AI agents (`/account/agents`): a person's grants, disconnecting them, and links to each app's Connect AI |
+| `src/auth/agents.ts` | Account → AI agents (`/account/agents`): a person's grants, their personal agents too (under Personal apps), disconnecting them, and links to each app's Connect AI |
+| `src/auth/confirm.ts`, `src/pages/confirm.tsx` | Confirm it's you at `/account/confirm` (DESIGN.md §5.1): the password, the two-step code, or Google or single sign-on asked to sign the person in again, which marks the session fresh (`sessions.authenticated_at`) without replacing it; `confirm.tsx` is its pages |
 | `src/sso/` | enterprise sign-in and provisioning: `/settings/sso` with its domains, the identity providers list with Turn off password and Google sign-in, the Add page at `/settings/sso/providers/new`, and Add, Disable, Enable and Delete (`settings.ts`, pages in `src/pages/sso.tsx`); the SSO sign-in page's list of a domain's providers, `/sso/start`, the flow cookie and pending sign-ins, and completing a sign-in under the provider's authority (`flow.ts`, queries in `src/db/sso.ts`); "Turn off password and Google sign-in" (`required.ts`); SAML (`saml.ts`, with the XML libraries loaded through `xml-deps.js`), OIDC (`oidc.ts`), SCIM 2.0 at `/scim/v2` (`scim.ts`) |
 | `src/reserved.ts` | `/__insulin/me` (who is signed in, their organizations, the apex's origin and, in an app, its settings pages: a personal app's from the person alone, each null until it serves one), `switch-org`, `logout`, `nav` (the navigation's collapse toggles), and the local captured-mail page; and routes the apps' own endpoints (mail, metrics, limits, members) |
 | `src/http/app-caller.ts` | the apps' endpoints of DESIGN.md §8.8 and §8.9: apex only, the app's `SUGER_APP_TOKEN` only (the app is the token's), 503 without `GATEWAY_SECRET_KEY`, and their cursors |
@@ -85,13 +87,13 @@ The deploy pipeline generates the production wrangler config from this list; kee
 | `DB` | D1 | migrations in `migrations/` |
 | `EMAIL` | `send_email` | Cloudflare Email Service; restrict it to the `EMAIL_FROM` address and each app's own sender at its domain (`insulin.mailSender`, DESIGN.md §8.2) |
 | `RL_AUTH` | ratelimit | suggested `limit: 10, period: 60`; keys per action and IP, and per action and email (hashed) |
-| `RL_APP` | ratelimit | suggested `limit: 600, period: 60`; keyed per user (and per IP on public paths) |
+| `RL_APP` | ratelimit | suggested `limit: 600, period: 60`; keyed per user (and per IP on public paths; per person and app for a personal app's agents, `app:personal:<app>:<person>`) |
 | `RL_PUBLIC` | ratelimit | suggested `limit: 60, period: 60`; requests to an app's public paths that aren't GET or HEAD, keyed per app and IP (`public-post:<app>:<ip>`), on top of `RL_APP` |
 | `DOCS_ASSETS` | assets | Workers Static Assets: `{ directory: .github/hosting/docs/assets, binding: DOCS_ASSETS, run_worker_first: true }`. The docs' images; `run_worker_first` sends every request to the Worker first (Wrangler 4.149 sets `invoke_user_worker_ahead_of_assets`), so the directory is reached only through the binding, which `src/docs.ts` serves at `/docs/assets/*` and nowhere else. Optional: without it the docs show no images |
 | crons | trigger | `*/5 * * * *` (the apps' tick, `src/scheduled.ts`) and `17 3 * * *` (the daily cleanup) |
 | `APP_<APP>` | service | one per app, e.g. `APP_CAPTABLE` → `insulin-apps-captable` |
 | `SITE_DOMAIN` | var | e.g. `insulinapps.com` |
-| `SITE_APP_<APP>` | var | one per app, named like its binding (`SITE_APP_CAPTABLE`): JSON (a string, or an already-parsed object) `{ "name", "title", "summary", "binding", "source", "permissions", "publicPaths", "scheduled", "navigation", "clientSettings", "personal", "mailSender" }`; `permissions` is the app's catalog from its `package.json` (`insulin.permissions`), `publicPaths` its paths for people without an account (`insulin.publicPaths`), `scheduled` the path its tick goes to, or null (`insulin.scheduled`), `navigation` its level 1 and its own settings items (`section: "settings"`, at most 4), which the app's settings pages show in level 1 and first in Settings' level 2 (`insulin.navigation`, DESIGN.md §3.2; missing in an older list, it is empty), and `clientSettings` its page for each OAuth client, `{path, description?}` or null (`insulin.clientSettings`, DESIGN.md §5.3.1), which the API access page links for owners and admins, and `personal` true for a personal app (`insulin.personal`, DESIGN.md §2.6), which may then have no `permissions` or `clientSettings`, and `mailSender` the local part its mail goes from at `EMAIL_FROM`'s domain (`insulin.mailSender`, DESIGN.md §8.2), 1 to 64 lowercase letters, digits or hyphens; a malformed list fails closed. The deploy leaves out `binding` (the gateway takes `APP_<APP>` from the name; one given must match) and every field that is null or empty, so the list fits Cloudflare's 5 KB a variable, and refuses one over 5,000 bytes |
+| `SITE_APP_<APP>` | var | one per app, named like its binding (`SITE_APP_CAPTABLE`): JSON (a string, or an already-parsed object) `{ "name", "title", "summary", "binding", "source", "permissions", "publicPaths", "scheduled", "navigation", "clientSettings", "personal", "agentAccess", "mailSender" }`; `permissions` is the app's catalog from its `package.json` (`insulin.permissions`), `publicPaths` its paths for people without an account (`insulin.publicPaths`), `scheduled` the path its tick goes to, or null (`insulin.scheduled`), `navigation` its level 1 and its own settings items (`section: "settings"`, at most 4), which the app's settings pages show in level 1 and first in Settings' level 2 (`insulin.navigation`, DESIGN.md §3.2; missing in an older list, it is empty), and `clientSettings` its page for each OAuth client, `{path, description?}` or null (`insulin.clientSettings`, DESIGN.md §5.3.1), which the API access page links for owners and admins, and `personal` true for a personal app (`insulin.personal`, DESIGN.md §2.6), which may then have no `permissions` or `clientSettings`, `agentAccess` true for a personal app that lets people connect their own AI agents (`insulin.agentAccess`, DESIGN.md §2.6), left out otherwise, and `mailSender` the local part its mail goes from at `EMAIL_FROM`'s domain (`insulin.mailSender`, DESIGN.md §8.2), 1 to 64 lowercase letters, digits or hyphens; a malformed list fails closed. The deploy leaves out `binding` (the gateway takes `APP_<APP>` from the name; one given must match) and every field that is null or empty, so the list fits Cloudflare's 5 KB a variable, and refuses one over 5,000 bytes |
 | `GOOGLE_CLIENT_ID` | var | optional; empty hides Google sign-in |
 | `GOOGLE_CLIENT_SECRET` | secret | required when `GOOGLE_CLIENT_ID` is set |
 | `TURNSTILE_SITE_KEY` | var | required |
@@ -123,7 +125,10 @@ honour only with `SUGER_TRUST_ORG_ROLE` (the deploy and the local stack set it t
 the expiry five minutes ahead in epoch seconds and the signature an HMAC-SHA256 (base64url) over
 `v1|<app>|<organization>|<person>|<expiry>` with a key derived from `GATEWAY_SECRET_KEY` (HKDF-SHA256, info
 `insulin-apps:member-lookup`). A request on a public path carries only `x-suger-app-id` and
-`x-suger-access-via: public`, and the five-minute tick only `x-suger-app-id` and `x-suger-access-via: schedule`. The
+`x-suger-access-via: public`, and the five-minute tick only `x-suger-app-id` and `x-suger-access-via: schedule`. A
+personal app that opts in to AI agents (`agentAccess`) also receives `x-suger-client-id` on `mcp`, the agent's
+registration id (`mcp_…`, opaque, the same across its grants), with `x-suger-app-role` `VIEWER` or `EDITOR` and no
+organization role, permissions or member lookup; no organization's app ever receives it. The
 app role is `ADMIN`, `EDITOR` or `VIEWER`: organization owners and admins are admins in every app, and a custom role is
 sent as the least built-in role that has its permissions (DESIGN.md §2.4). Every incoming `x-suger-*` header and the gateway's cookies are removed first. User, organization and
 invitation ids are random UUIDs (`crypto.randomUUID()`), so apps receive UUIDs as user and organization ids.
@@ -328,6 +333,15 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   Token requests are limited per IP before any check, and per client only when they fail; an MCP batch holds at most
   10 messages, each tool call counted against the app rate. A person's token never works on `/api/*`, and a service
   account's never on `/mcp`.
+- **Personal agents and the kind rule** (DESIGN.md §2.6, §5.2). A person's own agents for a personal app have tables of
+  their own (`personal_grants`, `personal_codes`, `personal_grant_tokens`, in `db/personal.ts`) and prefixes of their
+  own (`ia_pac_`, `ia_pat_`, `ia_prt_`, beside the organizations' `ia_ac_`, `ia_at_`, `ia_rt_`; no prefix is a prefix
+  of another). The prefix picks the tables, and the app's kind must match: a personal credential is looked up only in
+  the personal tables and only for a personal app that opts in now (`agentAccess`, read from the current
+  configuration at every step, before any state change), an organization's only in the organization tables and only
+  for an organization's app. There is no fallback from one to the other, at any step. A personal Allow needs a fresh
+  session (`sessions.authenticated_at` in the last ten minutes), checked inside the grant's insert with the credential
+  version and the cap of 20 live grants per person and app.
 - **OAuth clients for API access** (service accounts, DESIGN.md §5.3) are managed by the organization's owners and
   admins only; each write re-checks OWNER or ADMIN in its statement (`orgAdmin` in `db/grants.ts`), never the app-admin
   rule. A rotation keeps the previous secret valid for 24 hours (`previous_secret_hash`, `previous_secret_expires_at`),
@@ -384,8 +398,9 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   `totp_locked_until`, one statement). The secret is sealed with `GATEWAY_SECRET_KEY` (purpose `totp`). While it is set
   up it is sealed for the session that started it instead (purpose `totp-setup:` and the session's stored hash), so no
   other session of the account sees it or turns it on (any can cancel it or start a setup of its own), and turning it on
-  seals it again as `totp`. Turning the feature on needs the password (or a sign-in in the last ten minutes for an
-  account without one), and turning it on or off raises the credential version, which ends every other session.
+  seals it again as `totp`. Turning the feature on needs the password (or, for an account without one, a fresh
+  session: `sessions.authenticated_at` in the last ten minutes, from a mailbox link or Confirm it's you), and turning
+  it on or off raises the credential version, which ends every other session.
   Enterprise SSO asks for the code too, and the challenge carries its provider at the version it signed in under (and
   its organization, for a member), so the code starts no session once that provider is turned off or deleted.
 - **Credential version.** Every password set, change or reset (and clearing a password when Google takes over an
@@ -470,6 +485,9 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   consent), `useScimToken`, the invitation acceptance, `joinOrg`, `findIntegrationSecret`, and the actor check every
   organization change repeats (`orgAdmin`, `appAdmin`, `owner` and the inline ones in `db/orgs.ts` and
   `db/invitations.ts`), which counts a membership only in an active organization. Sign-in pages say so (`auth/standing.ts`); the mail relay answers 403.
+  Every lookup and insert of `db/personal.ts` requires an active account too, and disabling an account deletes its
+  personal grants, codes and tokens with them (the trigger `users_disabled_drops_personal_grants`); a suspension keeps
+  them.
 - **Last active**, to within an hour: the hourly session touch, the sign-in's session insert and the hourly touches of
   an agent's grant and an API client write `users.last_active_at` and `orgs.last_active_at` in the same batch, so
   activity costs no extra write per request.
@@ -539,6 +557,28 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   sign-ins, job records past a week and Cloudflare snapshots past 90 days are deleted in batches of at most 200 per table after each POST
   (`src/housekeeping.ts`); the console's audit log is kept. The daily cron (`17 3 * * *`) runs the same
   cleanup in bigger batches.
+
+### Rolling back Connect AI for personal apps (G2)
+
+Rolling G2 back turns every personal app's AI agents off, and is meant to disconnect them. In this order:
+
+1. If any app sets `"agentAccess": true`, release that app with the flag removed first (its own rollback rule), and
+   check in production that `/__insulin/me` on the app gives no `connectAi` and that `/oauth/authorize` for it answers
+   the 403 page. Every personal agent is now refused, but not yet disconnected.
+2. To disconnect them for good, so that nothing works again if G2 or the flag returns, a person with access to the
+   gateway's production D1 runs `DELETE FROM personal_grants;` (codes and tokens go with it) and checks that
+   `SELECT COUNT(*) FROM personal_grants` is 0. Skip this only to keep people's agents for a short switch-off.
+3. Then merge a revert of G2's PR. Migration `0015` stays (migrations only roll forward); its tables are then unused.
+   Without step 2, the previous cleanup deletes within a day every MCP client row that only a personal grant kept,
+   and the grant with it, but a personal grant whose client also has an organization grant stays, and would work
+   again if G2 returned within its 30 days.
+4. A Confirm it's you through single sign-on still pending when the revert deploys finishes as a sign-in of the same
+   person through the same provider (the previous code's path, which, like any single sign-on, adds them to no
+   organization); nothing else carries over. `authenticated_at` values stay, unread.
+5. When G2 returns, people connect their agents again.
+
+Turning an app's flag off disables its agents at once (every step refuses) and keeps their grants, which work again if
+the flag comes back before they expire; step 2, for that app only (`WHERE app = '<app>'`), disconnects them.
 
 ## shadcn/ui
 

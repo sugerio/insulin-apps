@@ -1803,6 +1803,105 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace | Irs
       "10aCode": { field: "10a_num", label: "10a_num", text: true },
       "10a": { field: "10a_total", label: "10a_total" },
     },
+    // The IRS's 2026 forms (SUG-8864). Form 1040: the filing status boxes leave their group (head of household and
+    // qualifying surviving spouse are in a group of their own), the work-authorization question is new (Yes for you and
+    // for your spouse; No stays for the person), the Dependents table gains row (5)(b), "And in the U.S.", so its boxes
+    // are renumbered, and lines 3c, 4c and 5c's boxes come before lines 4c, 5c and 6d's.
+    F1040: {
+      ...Object.fromEntries(
+        ["firstName", "lastName", "spouseFirstName", "spouseLastName", "qualifyingChildName", "digitalAssetsNo", "claimYou", "claimSpouse", "youBlind", "spouseBlind", "spouseItemizes"].map(
+          (key) => [key, IRS_PLACES.F1040![key]!],
+        ),
+      ),
+      single: { field: "c1_8[0]", label: "Single" },
+      joint: { field: "c1_8[1]", label: "Married filing jointly" },
+      separate: { field: "c1_8[2]", label: "Married filing separately" },
+      separateSpouseName: { field: "f1_28[0]", label: "full name here" },
+      hoh: { field: "HOH-QSS_ReadOrder[0].c1_8[0]", label: "Head of household" },
+      qss: { field: "HOH-QSS_ReadOrder[0].c1_8[1]", label: "Qualifying surviving spouse" },
+      livedApart: { field: "c1_34[0]", label: "lived apart from your spouse" },
+      digitalAssetsYes: { field: "c1_10[0]", label: "dispose of a digital asset" },
+      workAuthorized: { field: "c1_11[0]", label: "an alien lawfully authorized to work in the U.S.?" },
+      spouseWorkAuthorized: { field: "c1_12[0]", label: "Spouse: Yes." },
+      moreDependants: { field: "Dependents_ReadOrder[0].c1_13[0]", label: "more than four dependents" },
+      ...columns("firstName", "(1) First name", ["f1_31", "f1_32", "f1_33", "f1_34"].map((each) => `Table_Dependents[0].Row1[0].${each}[0]`)),
+      ...columns("lastName", "(2) Last name", ["f1_35", "f1_36", "f1_37", "f1_38"].map((each) => `Table_Dependents[0].Row2[0].${each}[0]`)),
+      ...columns("relationship", "(4) Relationship", ["f1_43", "f1_44", "f1_45", "f1_46"].map((each) => `Table_Dependents[0].Row4[0].${each}[0]`)),
+      ...columns("livedWithYou", "(a) Yes", [14, 16, 18, 20].map((box, index) => `Table_Dependents[0].Row5[0].Dependent${index + 1}[0].c1_${box}[0]`)),
+      ...columns("student", "Full-time student", [22, 24, 26, 28].map((box, index) => `Table_Dependents[0].Row6[0].Dependent${index + 1}[0].c1_${box}[0]`)),
+      ...columns("disabled", "Permanently and totally disabled", [23, 25, 27, 29].map((box, index) => `Table_Dependents[0].Row6[0].Dependent${index + 1}[0].c1_${box}[0]`)),
+      ...columns("childTaxCredit", "Child tax credit", [30, 31, 32, 33].map((box, index) => `Table_Dependents[0].Row7[0].Dependent${index + 1}[0].c1_${box}[0]`)),
+      ...columns("otherDependents", "Credit for other dependents", [30, 31, 32, 33].map((box, index) => `Table_Dependents[0].Row7[0].Dependent${index + 1}[0].c1_${box}[1]`)),
+      youSenior: { field: "c2_5[0]", label: "You: Were born before January 2, 1962" },
+      spouseSenior: { field: "c2_7[0]", label: "Spouse: Was born before January 2, 1962" },
+      iraRollover: { field: "c1_37[0]", label: "4c. Check if (see instructions): 1. Rollover" },
+      pensionRollover: { field: "c1_40[0]", label: "5c. Check if (see instructions): 1. Rollover" },
+      benefitsLivedApart: { field: "c1_44[0]", label: "lived apart from your spouse the entire year" },
+      noEic: { field: "c2_13[0]", label: "If you do not want to receive the E I C, check here" },
+      noScheduleD: { field: "c1_45[0]", label: "Schedule D not required" },
+    },
+    // Schedule 1-A: Parts II and III list each employer (lines 4 and 16) and each business (lines 6 and 18) in tables
+    // whose rows have no line number of their own; Part IV's car loan rows are lines 28a and 28b, each with two Yes boxes.
+    S1A: {
+      ...names("f1_01[0]"),
+      "28a": { field: "Table_Line28a[0].Line28a[0].f3_03[0]", label: "Row: 28a. Column: Interest for this loan: (i i i) Schedule 1-A" },
+      "28b": { field: "Table_Line28b[0].Line28b[0].f3_06[0]", label: "Row: 28b. Column: Interest for this loan: (i i i) Schedule 1-A" },
+      originalUse28a: { field: "c3_1[0]", label: "28a(1). Did the original use of this vehicle start with you" },
+      assembly28a: { field: "c3_2[0]", label: "28a(2). Did final assembly of this vehicle occur within the United States" },
+      originalUse28b: { field: "c3_3[0]", label: "28b(1). Did the original use of this vehicle start with you" },
+      assembly28b: { field: "c3_4[0]", label: "28b(2). Did final assembly of this vehicle occur within the United States" },
+    },
+    // Schedule 1: line 20's box for a separate return whose spouses lived apart all year.
+    S1: { ...IRS_PLACES.S1!, line20LivedApart: { field: "c2_2[0]", label: "lived apart from your spouse for the entire year" } },
+    // Schedule 2: the 10% additional tax on IRAs is line 5 (2025's line 8).
+    S2: { ...names("f1_01[0]"), line5NoForm: { field: "c1_6[0]", label: "If not required, check here" } },
+    // Schedule C: line 1's amount has a box of its own after the box ticked for statutory employees; Part V's rows.
+    SC: {
+      name: { field: "f1_1[0]", label: "Name of proprietor" },
+      otherKind: { field: "f2_15[0]", label: "Part V. Other Expenses" },
+      otherAmount: { field: "f2_16[0]", label: "Amount. 1." },
+      ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9].map((row) => [`partV${row}`, { field: `f2_${16 + (row - 1) * 2}[0]`, label: `Amount. ${row}.` }])),
+    },
+    // Form 6251: line 1a's label follows the part's heading without a full stop, so its line number is named.
+    F6251: { ...names("f1_1[0]"), "1a": { field: "f1_3[0]", label: "1a. Subtract Schedule 1-A (Form 1040), line 43" } },
+    // Form 1116: Part I's boxes are renumbered (line 1a's columns, line 1b's new box), and Part II moves to page 2, its
+    // taxes in U.S. dollars in columns (r) to (v) and their total in column (w).
+    F1116P: {
+      names: { field: "f1_01[0]", label: "Name" },
+      passive: { field: "LineC-D_ReadOrder[0].c1_1[0]", label: "c. Passive category income" },
+      general: { field: "LineC-D_ReadOrder[0].c1_1[1]", label: "d. General category income" },
+      residentOf: { field: "f1_03[0]", label: "Resident of (name of country)" },
+      residentOfUs: { field: "f1_03[0]", label: "Resident of (name of country)" },
+      ...Object.fromEntries(
+        (["A", "B", "C"] as const).map((column, index) => [`country${column}`, { field: `Table_Part1_LinesI-1a[0].Rowi[0].f1_0${4 + index}[0]`, label: `territory. ${column}.` }]),
+      ),
+      incomeKind: { field: "Table_Part1_LinesI-1a[0].Line1a[0].Line1a_Text[0].f1_07[0]", label: "Row: 1a. Gross income" },
+      ...Object.fromEntries(
+        (["A", "B", "C"] as const).map((column, index) => [
+          `1a${column}`,
+          { field: `Table_Part1_LinesI-1a[0].Line1a[0].Col${column}[0].f1_${(8 + index).toString().padStart(2, "0")}[0]`, label: `territory. ${column}.` },
+        ]),
+      ),
+      "1a": { field: "f1_11[0]", label: "Column: Total" },
+      ...Object.fromEntries(
+        ["2", "3a", "3b", "3c", "3d", "3e", "3f", "3g", "4a", "4b", "5", "6"].flatMap((row, rowIndex) =>
+          (["A", "B", "C"] as const).map((column, index) => [
+            `${row}${column}`,
+            { field: `Table_Part1_Lines2-6[0].Line${row}[0].f1_${12 + rowIndex * 3 + index}[0]`, label: `Row: ${row}. ` },
+          ]),
+        ),
+      ),
+      "6": { field: "f1_48[0]", label: "Column: Total" },
+      accrued: { field: "Credit_ReadOrder[0].c2_1[1]", label: "(k) Accrued" },
+      dateA: { field: "Table_Part2_ColsL-Q[0].RowA[0].f2_01[0]", label: "(l) Date paid or accrued" },
+      otherTaxA: { field: "Table_Part2_ColsR-W[0].RowA[0].f2_27[0]", label: "In U.S. dollars. (v) Other foreign taxes" },
+      totalTaxA: { field: "Table_Part2_ColsR-W[0].RowA[0].f2_28[0]", label: "(w) Total foreign taxes" },
+      "9": { field: "Line9_ReadOrder[0].f2_44[0]", label: "9. Enter the amount from line 8" },
+    },
+    // Form 8863: Part III's student name is f2_5 (2025's was f2-5).
+    F8863: Object.fromEntries(
+      Object.entries(IRS_PLACES.F8863!).map(([key, place]) => [key, place.field === "f2-5[0]" ? { ...place, field: "f2_5[0]" } : place]),
+    ),
   },
 };
 

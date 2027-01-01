@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { goldenCase } from "../support/golden.ts";
 
@@ -17,7 +18,7 @@ import { goldenCase } from "../support/golden.ts";
 let server: TestServer;
 afterEach(() => server.close());
 
-/** No 2026 form is out: printing downloads none. */
+/** The IRS's 2026 forms are kept (keepIrsForms2026) and Vermont's aren't out: printing downloads none. */
 const noForms: FormSource = {
   checkHash: false,
   fetch(url) {
@@ -27,6 +28,7 @@ const noForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -104,9 +106,10 @@ describe("a 2026 Form IN-111 through the API", () => {
     expect(estimate.result.people.find((each) => each.personId === ids.p2)!.lines.filter((line) => line.id.startsWith("VT111"))).toEqual([]);
 
     const text = await worksheet(ids.p1!);
-    // No 2026 form is out: the worksheet names Vermont's forms by their agency, and sums the IN-111 up.
-    expect(text).toContain("Forms not out yet IRS: Form 1040, U.S. Individual Income Tax Return");
-    expect(text).toContain("Vermont Department of Taxes: Form IN-111, Vermont Income Tax Return");
+    // The IRS's 2026 forms the return uses are out and print first (SUG-8864); Vermont's aren't: the worksheet names
+    // them by their agency, and sums the IN-111 up.
+    expect(text).toContain("filled in with what Taxi knows: Form 1040, U.S. Individual Income Tax Return; Schedule 8812 (Form 1040), Credits for Qualifying Children and Other Dependents.");
+    expect(text).toContain("Forms not out yet Vermont Department of Taxes: Form IN-111, Vermont Income Tax Return");
     expect(text).toContain("Vermont Department of Taxes: Schedule IN-112, Vermont Tax Adjustments and Credits");
     // No capital gain, no early distribution, a refund: no IN-153, IN-119 or IN-116.
     expect(text).not.toContain("Vermont Department of Taxes: Schedule IN-153");

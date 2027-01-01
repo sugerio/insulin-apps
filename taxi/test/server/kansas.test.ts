@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Estimate, Person, TaxYear } from "#shared";
 import type { EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import type { FormSource } from "../../src/app/server/lib/forms.ts";
+import { keepIrsForms2026 } from "../support/irs-2026.ts";
 import { startServer, type TestServer } from "../support/server.ts";
 import { textsOf, type PageText } from "../support/pdf.ts";
 import { goldenCase } from "../support/golden.ts";
@@ -38,6 +39,7 @@ const kansasForms: FormSource = {
 
 beforeEach(async () => {
   server = await startServer({ now: () => 1_798_761_600_000, forms: kansasForms });
+  await keepIrsForms2026(server.db);
 });
 
 async function json<T>(response: Response | Promise<Response>, status = 200): Promise<T> {
@@ -98,6 +100,15 @@ async function printed(personId: string): Promise<PageText[][]> {
 /** Each printed page's form and source page ("K40 page 1"), or "worksheet" for one of Taxi's own. */
 const sources = (pages: PageText[][]) => pages.map((texts) => texts.find((text) => /^(K40|SchS|SchA) page \d$/.test(text.text))?.text ?? "worksheet");
 
+/** Kansas's own pages of the return's PDF, from Form K-40's first: the IRS's 2026 forms the return uses print before them
+ * (SUG-8864). */
+async function kansasPages(personId: string): Promise<PageText[][]> {
+  const all = await printed(personId);
+  const first = sources(all).indexOf("K40 page 1");
+  expect(first, "Form K-40 is printed").toBeGreaterThanOrEqual(0);
+  return all.slice(first);
+}
+
 /** The texts written on a page at about a baseline, left to right. */
 const onLine = (texts: PageText[], y: number) => texts.filter((text) => Math.abs(text.y - y) < 1.5).sort((a, b) => a.x - b.x).map((text) => text.text);
 
@@ -135,8 +146,13 @@ describe("a 2026 Form K-40 through the API", () => {
     expect(estimate.input.answers[ids.p1!]).toMatchObject({ ks529: "3000", ksEstimatedPayments: "1000", ksOtherAdditions: false });
     expect(self.questions).toEqual(expect.arrayContaining(["ks529", "ksEstimatedPayments", "ksOtherAdditions", "ksOtherCredits"]));
 
-    const pages = await printed(ids.p1!);
-    expect(sources(pages).filter((each) => each !== "worksheet")).toEqual(["K40 page 1", "K40 page 2", "SchS page 1", "SchA page 1"]);
+    const all = await printed(ids.p1!);
+    expect(sources(all).filter((each) => each !== "worksheet")).toEqual(["K40 page 1", "K40 page 2", "SchS page 1", "SchA page 1"]);
+    // The IRS's 2026 forms the return uses print first, on blank stand-ins (test/support/irs-2026.ts, SUG-8864), from
+    // Form 1040: Kansas's pages come after them.
+    const first = sources(all).indexOf("K40 page 1");
+    expect(first).toBeGreaterThanOrEqual(2);
+    const pages = all.slice(first);
     const [page1, page2, scheduleS, scheduleA] = pages;
     // Page 1: the names in capitals, the joint exemption's box marked with its "2" and $18,320, three dependants and $6,960, the totals.
     expect(onLine(page1!, 669)).toEqual(["CHRIS", "PATEL"]);
@@ -187,7 +203,7 @@ describe("a 2026 Form K-40 through the API", () => {
     const valueOf = (id: string) => self.lines.find((line) => line.id === id)?.value;
     expect(["K40.18", "K40.27", "K40.43"].map(valueOf)).toEqual(["172", "1250", "1078"]);
     // Page 2: line 14's care credit and line 17's earned income tax credit, before the printed "00".
-    const pages = await printed(ids.p1!);
+    const pages = await kansasPages(ids.p1!);
     expect(onLine(pages[1]!, 546.6)).toEqual(["555"]);
     expect(onLine(pages[1]!, 505.7)).toEqual(["314"]);
     // Issued during 2026: no Kansas credit, and the return still prints.
@@ -216,7 +232,7 @@ describe("a 2026 Form K-40 through the API", () => {
     expect(spouse.questions).not.toContain("ksStillbirths");
     expect(estimate.input.answers[ids.p1!]).toMatchObject({ ksDisabledVeteran: false, ksStillbirths: "1" });
     expect(estimate.input.answers[ids.p2!]).toMatchObject({ ksDisabledVeteran: true });
-    const [page1] = await printed(ids.p1!);
+    const [page1] = await kansasPages(ids.p1!);
     // Page 1: the stillborn child's line and the disabled veterans', each a count of 1 and $2,320, and the totals.
     expect(onLine(page1!, 270.2)).toEqual(["1", "2,320"]);
     expect(onLine(page1!, 240.5)).toEqual(["1", "2,320"]);
@@ -253,7 +269,7 @@ describe("a 2026 Form K-40 through the API", () => {
     expect(["K40.7", "K40.8", "K40.18", "K40.27", "K40.43", "K40.32"].map(valueOf)).toEqual(["735", "0", "0", "360", "360", "0"]);
     expect(self.unhandled).toEqual([]);
     // Printed, with the worksheet's note citing K.S.A. 79-3220(a)(1).
-    const pages = await printed(ids.p1!);
+    const pages = await kansasPages(ids.p1!);
     expect(sources(pages).slice(0, 2)).toEqual(["K40 page 1", "K40 page 2"]);
     const worksheetText = pages.filter((_, index) => sources(pages)[index] === "worksheet").flat().map((text) => text.text).join(" ").replace(/\s+/g, " ");
     expect(worksheetText).toContain("isn't liable for any Kansas tax (K.S.A. 79-3220(a)(1)), so line 8 is $0 although line 7 shows taxable income");
@@ -293,6 +309,7 @@ describe("a 2026 Form K-40 through the API", () => {
     server.close();
     // The stand-ins, checked against the SHA-256 that pins KDOR's own PDFs.
     server = await startServer({ now: () => 1_798_761_600_000, forms: { ...kansasForms, checkHash: true } });
+    await keepIrsForms2026(server.db);
     const { ids } = await enter(goldenOf("ks-single"));
     const refused = await json<{ error: { code: string; message: string } }>(server.call("GET", `/api/years/2026-us/returns/${ids.p1}/forms`), 503);
     expect(refused.error.code).toBe("unavailable");

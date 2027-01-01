@@ -1,3 +1,4 @@
+import { PDFDocument } from "pdf-lib";
 import { COUNTRY_ADJECTIVES, NO_INCOME_TAX_STATES, OUTSIDE_US, PROVINCE_NAMES, US_STATE_NAMES, abroadDeadline, filesJointly, filingDeadline, formatDate, formsNotOut, formsToAdd, isAdult, mailOf, notesOf, otherStateWages, printBlockers, returnsOf, stateJoint, statesOf, type Province, type Slip, type TaxYear, type UsState } from "#shared";
 import { Dec } from "../../shared/engine/decimal.ts";
 import { AUTHORIZED_SOFTWARE, byHandList, byHandSheets, listOf, listedBy } from "../../shared/engine/by-hand.ts";
@@ -23,8 +24,10 @@ import { engineInputOf, loadWorkspace, printYear, spouseResult } from "./workspa
 // fill-in form, and none of them is downloaded. The PDFs are downloaded from canada.ca, irs.gov or a state's site the first time
 // anyone prints on them and kept in D1 (form_files) once for everyone, as they are the same public forms for
 // all; a file whose SHA-256 isn't the one the layout was measured on is refused, so a form its publisher changed is
-// never filled in the wrong places. A year prints only on its own forms (compile.ts): while some of a later year's
-// forms aren't out, its return prints the forms that are, and a worksheet that names the others first.
+// never filled in the wrong places. A PDF larger than a D1 row holds (Georgia's 2026 booklet, whose pages Taxi prints
+// Form 500 and its schedules on, is 72 pages and over 7 MB) is kept with only the pages its forms may print, the others
+// blank, so each page keeps its number (formToKeep). A year prints only on its own forms (compile.ts): while some of a
+// later year's forms aren't out, its return prints the forms that are, and a worksheet that names the others first.
 
 type Db = D1Database;
 
@@ -34,7 +37,13 @@ export interface FormSource {
   checkHash: boolean;
 }
 
-const MAX_FORM_BYTES = 4 * 1024 * 1024;
+/** The largest PDF downloaded: Georgia's 2026 IT-511 booklet, the largest Taxi prints on, is listed at 7.36 MB. */
+const MAX_FORM_BYTES = 10 * 1024 * 1024;
+/**
+ * The largest PDF kept as downloaded, under D1's 2,000,000 bytes a row (its other columns are small): a larger one is
+ * kept with only the pages its forms may print (formToKeep).
+ */
+export const KEEP_LIMIT = 1_900_000;
 
 /**
  * Who publishes a form, for the messages: the CRA on canada.ca, Revenu Québec on revenuquebec.ca, the IRS on irs.gov,
@@ -179,7 +188,7 @@ export async function printReturn(
     hints: applied.map(({ hint, effect }) => ({ hint, effect })),
     now,
   });
-  const bytes = await returnPdf(printed, (form) => formTemplate(db, form, source, now), { name: person.name, year: year.year, language });
+  const bytes = await returnPdf(printed, (form) => formTemplate(db, form, source, now, printablePages(rules, form.url)), { name: person.name, year: year.year, language });
   return { bytes: new Uint8Array(bytes), name: `Taxi ${year.year} ${COUNTRY_ADJECTIVES[view.country]} return - ${person.name}.pdf` };
 }
 
@@ -260,8 +269,41 @@ export function printedReturn(rules: RuleSet, evaluation: Evaluation, input: Pri
 /** Where the copies of the official forms are kept: not anyone's profile, as they are the same public forms for all. */
 export const SHARED_FORMS = "*";
 
-/** A form's PDF: the copy kept, or downloaded from its publisher's site and kept for everyone. */
-async function formTemplate(db: Db, form: FormSpec, source: FormSource, now: number): Promise<Uint8Array> {
+/**
+ * The pages of the PDF published at `url` that a form of the rules printed on it may print: every page but those each
+ * of them never prints (`printPages.never`), or null for all of them (a form that prints every page, or none there).
+ */
+export function printablePages(rules: RuleSet, url: string): Set<number> | null {
+  const forms = [...rules.forms.values()].filter((form) => form.url === url);
+  if (forms.length === 0 || forms.some((form) => !form.printPages)) return null;
+  return new Set(forms.flatMap((form) => Array.from({ length: form.pages }, (_, index) => index + 1).filter((page) => !form.printPages!.never.includes(page))));
+}
+
+/**
+ * What to keep of a form's PDF, downloaded and checked against its layout's SHA-256: the PDF itself within `limit`, or
+ * else a copy with only the pages its forms may print, every other page blank at its own size so that each page keeps
+ * its number, when that is within it; null when neither is (it is then printed on as downloaded, and not kept).
+ */
+export async function formToKeep(bytes: Uint8Array, printable: Set<number> | null, limit = KEEP_LIMIT): Promise<Uint8Array | null> {
+  if (bytes.byteLength <= limit) return bytes;
+  if (printable === null) return null;
+  const source = await PDFDocument.load(bytes);
+  const pages = source.getPages();
+  if (pages.every((_, index) => printable.has(index + 1))) return null;
+  const out = await PDFDocument.create();
+  const kept = pages.flatMap((_, index) => (printable.has(index + 1) ? [index] : []));
+  const copied = await out.copyPages(source, kept);
+  pages.forEach((page, index) => {
+    const at = kept.indexOf(index);
+    if (at >= 0) out.addPage(copied[at]!);
+    else out.addPage([page.getWidth(), page.getHeight()]);
+  });
+  const slim = await out.save();
+  return slim.byteLength <= limit ? slim : null;
+}
+
+/** A form's PDF: the copy kept, or downloaded from its publisher's site and kept for everyone (formToKeep). */
+async function formTemplate(db: Db, form: FormSpec, source: FormSource, now: number, printable: Set<number> | null = null): Promise<Uint8Array> {
   const kept = await db.prepare("SELECT sha256, bytes FROM form_files WHERE org_id = ? AND url = ?").bind(SHARED_FORMS, form.url).first<{ sha256: string; bytes: ArrayBuffer | Uint8Array }>();
   if (kept && (!source.checkHash || kept.sha256 === form.sha256)) return kept.bytes instanceof Uint8Array ? kept.bytes : new Uint8Array(kept.bytes);
   const bytes = await source.fetch(form.url);
@@ -273,14 +315,20 @@ async function formTemplate(db: Db, form: FormSpec, source: FormSource, now: num
       `${capital(name)} has changed ${form.title} on ${site} since this app measured it, so it isn't filled in. The app needs an update for the new form.`,
     );
   }
+  // A copy too large to keep even with only its printed pages is printed on as downloaded, and downloaded again next time.
+  const keep = await formToKeep(bytes, printable);
+  if (keep === null) {
+    logError("form_not_kept", new Error(`${form.url}: ${bytes.byteLength} bytes`), { site: publisherOf(form.url).site });
+    return bytes;
+  }
   await db
     .prepare(
       `INSERT INTO form_files (org_id, url, sha256, bytes, fetched_at) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT(org_id, url) DO UPDATE SET sha256 = excluded.sha256, bytes = excluded.bytes, fetched_at = excluded.fetched_at`,
     )
-    .bind(SHARED_FORMS, form.url, sha256, bytes, now)
+    .bind(SHARED_FORMS, form.url, sha256, keep, now)
     .run();
-  return bytes;
+  return keep;
 }
 
 async function sha256Of(bytes: Uint8Array): Promise<string> {

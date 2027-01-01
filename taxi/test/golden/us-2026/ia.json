@@ -450,7 +450,7 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"canBeClaimed":true,"claimedAsDependent":false,"hasForeignAssets8938Us":false},
+"differ":{"canBeClaimed":true,"claimedAsDependent":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false},
 "absent":["hasMarketplace"]
 }
 },
@@ -568,6 +568,7 @@
 "educationExpenses":"2000",
 "educationCredit":"aotc",
 "claimedAsDependent":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -687,6 +688,7 @@
 "educationExpenses":"2000",
 "educationCredit":"aotc",
 "claimedAsDependent":true,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["hasMarketplace"]
@@ -1688,6 +1690,7 @@
 "iaHealthInsurance":"0",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -1833,6 +1836,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2003,6 +2007,7 @@
 "publicBenefitEligible":"yes",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2918,6 +2923,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3051,6 +3057,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -3195,6 +3202,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -3800,6 +3808,7 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "iaHealthInsurance":"2400",
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","registeredPartnerInCommunityState"]
@@ -3813,7 +3822,8 @@
 "indirectRollover":false,
 "iraBasis":false,
 "rothConversion":false,
-"iaHealthInsurance":"0"
+"iaHealthInsurance":"0",
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -3958,6 +3968,7 @@
 "iaSchoolDistrict":"c03-d5310",
 "nomineeAmounts":false,
 "iaHealthInsurance":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4092,6 +4103,7 @@
 "heldCommunityProperty":false,
 "nomineeAmounts":false,
 "iaHealthInsurance":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
@@ -4356,6 +4368,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -4609,6 +4622,7 @@
 "paidHalfOfHome":true,
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 },
@@ -4623,6 +4637,7 @@
 "heldCommunityProperty":false,
 "paidHalfOfHome":false,
 "iaHealthInsurance":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4804,6 +4819,7 @@
 "nomineeAmounts":false,
 "tin":"itin",
 "iaHealthInsurance":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -4924,6 +4940,7 @@
 "nomineeAmounts":false,
 "tin":"itin",
 "iaHealthInsurance":"0",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5038,7 +5055,13 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasInterest":true,"iaSchoolDistrict":"c57-d1053","nomineeAmounts":false,"hasForeignAssets8938Us":false}
+"differ":{
+"hasInterest":true,
+"iaSchoolDistrict":"c57-d1053",
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[
@@ -5156,6 +5179,7 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

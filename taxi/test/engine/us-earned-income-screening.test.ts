@@ -109,6 +109,7 @@ describe("the earned income and business questions the US return asks (SUG-9845)
         spouseLivedInCommunityState: false,
         heldCommunityProperty: false,
         registeredPartnerInCommunityState: false,
+        hasSaverContributions: false,
       });
     }
     delete separate.answers.p1!.qbiLossCarryforward;

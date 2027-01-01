@@ -71,7 +71,13 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedEic":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false}
+"differ":{
+"priorYearCare":false,
+"priorDisallowedEic":false,
+"priorDisallowedCtc":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[

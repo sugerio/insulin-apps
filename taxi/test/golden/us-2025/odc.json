@@ -291,6 +291,7 @@
 "priorYearCare":false,
 "priorDisallowedCtc":false,
 "w7Mailed":"onTime",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -344,7 +345,14 @@
 },
 "answers":{
 "p1":{
-"differ":{"paidHalfOfHome":true,"hasValidSSN":false,"tin":"none","priorYearCare":false,"hasForeignAssets8938Us":false}
+"differ":{
+"paidHalfOfHome":true,
+"hasValidSSN":false,
+"tin":"none",
+"priorYearCare":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
 }
 },
 "slips":[

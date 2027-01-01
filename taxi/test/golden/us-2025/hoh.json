@@ -101,6 +101,7 @@
 "canadianQualifiedDividends":"0",
 "exclusionEarlierYear":false,
 "priorYearCare":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
@@ -306,6 +307,7 @@
 "canBeClaimed":true,
 "claimedAsDependent":true,
 "priorYearCare":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "claimerRefundOnly":false
 },
@@ -382,6 +384,7 @@
 "claimedAsDependent":true,
 "qualifyingChildOfOther":"taxpayer",
 "priorYearCare":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "claimerRefundOnly":false
 },
@@ -458,6 +461,7 @@
 "canBeClaimed":true,
 "claimedAsDependent":true,
 "priorYearCare":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false,
 "claimerRefundOnly":false
 },
@@ -529,7 +533,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false},
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -1353,6 +1357,7 @@
 "hasCanadianIncome":false,
 "nomineeAmounts":false,
 "priorYearCare":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["medicaidWaiverPayments","inmateWages","livedAbroadPartYear","hasForeignIncomeOrFunds"]
@@ -1530,7 +1535,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false},
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",
@@ -1634,7 +1639,7 @@
 },
 "answers":{
 "p1":{
-"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasForeignAssets8938Us":false},
+"differ":{"priorYearCare":false,"priorDisallowedCtc":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false},
 "absent":[
 "partnerNotMarried",
 "livedInCommunityState",

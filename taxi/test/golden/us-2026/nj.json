@@ -89,6 +89,7 @@
 "livedInCommunityState":false,
 "spouseLivedInCommunityState":false,
 "heldCommunityProperty":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 },
 "absent":["paidForCare"]
@@ -816,6 +817,7 @@
 "qualifyingChildOfOther":"no",
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2408,6 +2410,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -2877,6 +2880,7 @@
 "njRent":"18000",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3004,6 +3008,7 @@
 "hsaOtherCases":"no",
 "njHsaEarned":true,
 "hsaArcherMsa":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3404,6 +3409,7 @@
 "tin":"itin",
 "priorYearCare":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -3871,7 +3877,15 @@
 ],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasInterest":true,"njHealthCoverage":false,"nomineeAmounts":false,"hasForeignAssets8938Us":false}}
+"p1":{
+"differ":{
+"hasInterest":true,
+"njHealthCoverage":false,
+"nomineeAmounts":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false
+}
+}
 },
 "slips":[
 {
@@ -5308,6 +5322,7 @@
 "priorYearCare":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -5391,6 +5406,7 @@
 "njPensionContributory":false,
 "njMilitaryPension":"0",
 "njSeniorFreeze":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938JointUs":false
 },
 "absent":["registeredPartnerInCommunityState","medicaidWaiverPayments","inmateWages"]
@@ -5404,7 +5420,8 @@
 "iraBasis":false,
 "njIraContributions":true,
 "njIraValue":"180000",
-"njIraUnrecovered":"40000"
+"njIraUnrecovered":"40000",
+"hasSaverContributions":false
 },
 "absent":[
 "extensionPayment",
@@ -5735,6 +5752,7 @@
 "isBlind":true,
 "njExemptInterestNJ":"100",
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -6094,6 +6112,7 @@
 "njUseTax":"25",
 "njRent":"14400",
 "nomineeAmounts":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -6344,6 +6363,7 @@
 "njRent":"14400",
 "nomineeAmounts":false,
 "njExemptInterestNJ":"1000",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }
@@ -6700,6 +6720,7 @@
 "qualifiedTips":"9000",
 "qualifiedOvertime":"0",
 "unreportedTips":"no",
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

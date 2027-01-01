@@ -230,7 +230,7 @@ describe("Form IT-215 (2026)", () => {
           ...{ businessUtilities: "0", businessOtherExpenses: "0", paidForCare: false, paidHalfOfHome: true, hasValidSSN: true },
           ...{ registeredPartnerInCommunityState: false, digitalAssets: false, died: "no", hasMarketplace: false, nyBusinessZone: "outside" },
           // What 2026 asks beyond the figures' 2025 answers.
-          ...{ hasRothContribution: false, notaryFees: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes" },
+          ...{ hasRothContribution: false, hasSaverContributions: false, notaryFees: false, qualifyingChildOfOther: "no", wantsPublicBenefit: "yes", publicBenefitEligible: "yes" },
           ...NEW_YORK_ANSWERS,
         },
       },

@@ -62,7 +62,8 @@
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
 "hasForeignAssets8938":false,
-"nomineeAmounts":false
+"nomineeAmounts":false,
+"hasSaverContributions":false
 },
 "absent":["livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }
@@ -191,7 +192,8 @@
 "hasCanadianFunds":false,
 "hasCanadianPension":false,
 "hasOtherForeignIncome":false,
-"hasForeignAssets8938":false
+"hasForeignAssets8938":false,
+"hasSaverContributions":false
 },
 "absent":["livedAbroadPartYear","hasForeignIncomeOrFunds"]
 }

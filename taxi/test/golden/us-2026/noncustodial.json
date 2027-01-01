@@ -250,6 +250,7 @@
 "wantsPublicBenefit":"yes",
 "publicBenefitEligible":"yes",
 "priorDisallowedCtc":false,
+"hasSaverContributions":false,
 "hasForeignAssets8938Us":false
 }
 }

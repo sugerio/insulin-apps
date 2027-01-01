@@ -61,10 +61,14 @@ const UNREACHABLE = 'We couldn\'t reach your organization\'s identity provider. 
 /** The URL to Confirm it's you that comes back to `returnTo`, a path on the apex (auth/confirm.ts's own rules). */
 export { confirmHref }
 
-/** `return`: a path on the apex by navReturnPath's rules, up to 4,096 characters; Account when left out. Null otherwise. */
+/**
+ * `return`: a path on the apex by navReturnPath's rules, up to 4,096 characters as navReturnPath writes it
+ * (percent-encoded), the form the page's own fields post back; Account when left out. Null otherwise.
+ */
 export function confirmReturn(ctx: Context, value: string | null): string | null {
   if (value === null || value === '') return '/account'
-  return navReturnPath(ctx, value, RETURN_MAX)
+  const path = navReturnPath(ctx, value, RETURN_MAX)
+  return path !== null && path.length <= RETURN_MAX ? path : null
 }
 
 /** A provider's instant is recent: present, not more than the skew ahead, and within the last five minutes. */

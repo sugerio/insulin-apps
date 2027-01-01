@@ -454,6 +454,27 @@ test('T-CF-9: return is a path on the apex only', async () => {
   assert.equal((await confirmPage(person.client, long)).status, 200)
 })
 
+test('a return is measured as the page\'s form sends it back, percent-encoded: one that only fits as typed is refused, not shown with a form that can\'t post', async () => {
+  const person = await stalePerson()
+  // "é" is one character typed and six percent-encoded: 1,000 of them fit as typed, and pass 4,096 once encoded.
+  const encoded = (count) => `/account/agents?q=${'%C3%A9'.repeat(count)}`
+  for (const typed of [`/account/agents?q=${'é'.repeat(1000)}`, `/${'é'.repeat(4095)}`]) {
+    assert.equal((await confirmPage(person.client, typed)).status, 400, `${typed.length} characters typed`)
+  }
+  for (const posted of [`/account/agents?q=${'é'.repeat(1000)}`, encoded(1000)]) {
+    assert.equal((await person.client.post(h.url('apex', '/account/confirm'), { return: posted, password: PASSWORD })).status, 400, `${posted.length} characters posted`)
+  }
+  assert.ok((await sessionOf(person.client)).authenticated_at < Date.now() - 10 * MINUTE, 'nothing changed')
+  // One that fits encoded goes round: the page's own field posts back, and the person lands on it.
+  const page = await confirmPage(person.client, `/account/agents?q=${'é'.repeat(100)}`)
+  assert.equal(page.status, 200)
+  const field = /name="return" value="([^"]+)"/.exec(page.text)?.[1]
+  assert.equal(field, encoded(100))
+  const confirmed = await person.client.post(h.url('apex', '/account/confirm'), { return: field, password: PASSWORD })
+  assert.equal(confirmed.status, 303, confirmed.text.slice(0, 300))
+  assert.equal(confirmed.location, field)
+})
+
 test('T-CF-10: only the ways the account can sign in now: an organization that turns off password and Google sign-in leaves single sign-on, and a direct POST for another is refused', async () => {
   const domain = 'confirm-required.test'
   const sp = await provider(domain)

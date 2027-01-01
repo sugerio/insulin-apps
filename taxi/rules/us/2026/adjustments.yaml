@@ -102,3 +102,16 @@ questions:
     parent: hsaAgreedSplit
     ask: Your share of the $8,750 family limit
     help: The part of the family limit the two of you agreed is yours (Form 8889, line 6). Your spouse's share is the rest.
+
+# Educator expenses for 2026 (SUG-7739, figures SUG-7738 §5; Taxi Lead's card d5c3ddc6): from 2026 the expenses not
+# deducted on Schedule 1, line 11, and those of a school's sports administrators and coaches, may be an itemized deduction
+# on Schedule A (Rev. Proc. 2025-32 §4.12; draft 2026 Instructions for Form 1040, line 11 and What's New), which Taxi
+# doesn't take either, so 2026's note names both. It names no Schedule A line: 17k is on a draft. On the same returns
+# as 2025's (rules/us/2025/forms.yaml): a coach on Schedule A is an employee too.
+notes:
+  EDUCATOR:
+    text: >-
+      Taxi doesn't take the deductions for educator expenses, on Schedule 1, line 11, or as an itemized deduction on
+      Schedule A. Who can take them, and how, is in the Instructions for Form 1040 ({year}), Schedule 1, line 11, and the
+      Instructions for Schedule A
+    applies: "count(W2.box1) + if(line.US.joint == 1, count(spouse.W2.box1), 0) > 0"

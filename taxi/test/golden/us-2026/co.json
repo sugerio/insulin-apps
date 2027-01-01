@@ -1656,7 +1656,9 @@
 "businessOtherExpenses":"0",
 "notaryFees":false,
 "qbiLossCarryforward":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -3009,7 +3011,9 @@
 "mortgageSharedBorrower":"no",
 "mortgageOverValue":"no",
 "itemizedNotTaken":"no",
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }

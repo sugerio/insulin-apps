@@ -163,7 +163,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "selfEmploymentWhileAbroad":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["qualifyingChildOfOther","usHomeHalfYear","wantsPublicBenefit"]
 }
@@ -1310,7 +1312,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "selfEmploymentWhileAbroad":true,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["qualifyingChildOfOther","usHomeHalfYear","wantsPublicBenefit"]
 }

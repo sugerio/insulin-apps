@@ -2109,7 +2109,9 @@
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -2649,7 +2651,9 @@
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }

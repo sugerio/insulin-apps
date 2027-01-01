@@ -32,6 +32,11 @@
 # Not worked out, each said on the return: contributions over the limit, traditional or Roth (an excess contribution,
 # Form 5329), and Roth contributions with a modified AGI over the start of the Roth phase-out (a reduced Roth limit,
 # Pub. 590-A, Worksheet 2-2). Nondeductible contributions within the limit are told on Finish (Form 8606, line 1).
+#
+# Asked here too, of each person whose own business has a profit, each a refusal (self-employment.yaml
+# SCOPE.selfEmployedPlans): contributions to a SEP, SIMPLE or qualified plan for oneself (line 16) and self-employed
+# health insurance (line 17). The educator expenses deduction (line 11) isn't asked: a return with a Form W-2 says Taxi
+# doesn't take it (forms.yaml notes.EDUCATOR).
 
 params:
   qtpRothLifetimeLimit:
@@ -260,13 +265,42 @@ questions:
     optionLabels:
       yes: Yes, all 12 months
       no: No, only part of the year
+  # Schedule 1, lines 16 and 17 (SUG-7739, figures SUG-7738 §2 and §3), here in Schedule 1's order, before line 20: asked
+  # of each person whose own business has a profit, each spouse about their own, and a Yes refused
+  # (self-employment.yaml SCOPE.selfEmployedPlans). Stored only as these answers, yes or no, in the year's answers (the
+  # worksheet lists them with the other answers the return uses): never an amount, never copied to another field or
+  # table, never logged, and never in the usage report.
+  businessRetirementPlan:
+    type: boolean
+    module: deductions
+    ask: Contributions for {year} to a SEP, a SIMPLE IRA or a solo 401(k) as a self-employed person
+    help: >-
+      What you put in for yourself as the owner of your business, to its SEP-IRA, SIMPLE IRA (your own salary reduction
+      contributions too), solo 401(k) or other qualified plan (Schedule 1, line 16; Pub. 560). Count Roth contributions
+      too, contributions for {year} made, or that will be made, in {nextYear} by the deadlines Pub. 560 gives, and any
+      from earlier years not deducted yet. Not what an employer took from your pay for its 401(k) or 403(b) (box 12 of a
+      Form W-2), and not a traditional or Roth IRA you contribute to on your own (asked separately).
+    default: false
+  businessHealthInsurance:
+    type: boolean
+    module: deductions
+    ask: Health insurance premiums for {year} you paid as a self-employed person
+    help: >-
+      Medical, dental or vision insurance, qualified long-term care insurance, a Marketplace plan or Medicare, paid in
+      {year} for coverage in {year} of you, your spouse, your dependants or your children under 27 at the end of {year},
+      with the policy in your name or your business's (Schedule 1, line 17). Count only the months when you couldn't join
+      a health plan that your employer or your spouse's employer paid part of, even one you didn't join: a month you
+      could join one for even a day doesn't count. For long-term care insurance, the months left out are only those when
+      you could join such an employer's long-term care plan. Leave out premiums taken from your pay for an employer's
+      plan.
+    default: false
   hasIraContribution:
     type: boolean
     module: deductions
     ask: Contributions to a traditional IRA
     help: >-
       Money you put into a traditional IRA for {year}, by April 15, {nextYear} (Schedule 1, line 20). Not a Roth IRA (asked
-      next), and not a rollover.
+      next), not a rollover, and not what you put in as a business's owner to a SEP or SIMPLE IRA (asked separately).
     default: false
   iraContribution:
     type: money

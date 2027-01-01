@@ -1082,7 +1082,9 @@
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -1397,7 +1399,9 @@
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -1420,7 +1424,9 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":[
 "extensionPayment",
@@ -4589,7 +4595,9 @@
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 },
@@ -5683,7 +5691,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "hasSaverContributions":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 }
 }
 },

@@ -52,6 +52,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "SCOPE.w2": "W-2 box 12 codes and box 13's Statutory employee box this app doesn't work out: zero, or says so (us-2026 w2-*.json, joint-spouse-w2-*.json, statutory-employee-refused.json)",
   "SCOPE.w2Form": "railroad retirement in box 14 (14a from 2026), and Trump account contributions over $2,500 (2026): zero, or says so (us-2026 w2-rrta-refused.json, w2-trump-account-*.json)",
   "SCOPE.selfEmployment": "notary public fees in a business: zero, or says so (us-2026 sbiz-notary-refused.json, joint-spouse-notary-refused.json)",
+  "SCOPE.selfEmployedPlans": "contributions to a SEP, SIMPLE or qualified plan for yourself and self-employed health insurance (Schedule 1, lines 16 and 17): zero, or says so (us-2026 sbiz-se-retirement-plan-refused.json, sbiz-se-health-insurance-refused.json, joint-spouse-se-health-insurance-refused.json)",
   "SCOPE.medicaidWaiver": "Medicaid waiver payments in W-2 wages or a business: zero, or says so (us-2026 medicaid-waiver-w2-refused.json, joint-spouse-medicaid-waiver-refused.json)",
   "SCOPE.qcd": "a qualified charitable distribution from an IRA: zero, or says so (us-2026 ira-qcd-refused.json, joint-spouse-qcd-refused.json)",
   "SCOPE.rmd": "a required minimum distribution taken short: zero, or says so (us-2026 ira-missed-rmd-refused.json, joint-spouse-missed-rmd-refused.json)",

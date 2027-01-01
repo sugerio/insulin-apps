@@ -97,7 +97,9 @@
 "qbiLossCarryforward":false,
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages","caJointCustody","caPriorYearAmt","nomineeAmounts"]
 },
@@ -121,7 +123,9 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "notaryFees":false,
-"qbiLossCarryforward":false
+"qbiLossCarryforward":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":[
 "caOnlyItemized",
@@ -232,7 +236,9 @@
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
 "careOwnBusinessBenefits":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["nomineeAmounts"]
 }
@@ -324,7 +330,9 @@
 "qbiLossCarryforward":false,
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages","caPriorYearAmt","nomineeAmounts"]
 }
@@ -399,7 +407,9 @@
 "qbiLossCarryforward":false,
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages","nomineeAmounts"]
 }
@@ -479,7 +489,9 @@
 "qbiLossCarryforward":false,
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages","caJointCustody","nomineeAmounts"]
 },
@@ -574,7 +586,9 @@
 "caUsObligations":false,
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 }
 }
 },
@@ -656,7 +670,9 @@
 "caUsObligations":false,
 "itemizedNotTaken":"no",
 "foreignRealEstateTax":"0",
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 }
 }
 },

@@ -5581,7 +5581,9 @@
 "njBusLossCarryforward":"2000",
 "notaryFees":false,
 "qbiLossCarryforward":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }

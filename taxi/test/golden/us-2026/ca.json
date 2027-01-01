@@ -5104,7 +5104,9 @@
 "priorDisallowedEic":true,
 "priorDisallowedCtc":false,
 "priorDisallowedEicNow":"none",
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -5412,7 +5414,9 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "caIrsDisallowedEic":true,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -8985,7 +8989,9 @@
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
 "caIrsDisallowedEic":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }

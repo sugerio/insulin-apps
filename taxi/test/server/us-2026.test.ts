@@ -332,3 +332,75 @@ describe("a 2026 US return's car loan interest", () => {
     expect((await printed(alex.id)).text).toContain(VIN);
   });
 });
+
+// Educator expenses (Schedule 1, line 11; SUG-7739, figures SUG-7738 §4 and §5): Taxi never asks about them, so Finish and
+// the worksheet of a return with a Form W-2 say it doesn't take them, in 2026's words, which name Schedule A too; once on
+// a joint return, and not on a return without a W-2. A self-employed person's answers about lines 16 and 17 are listed
+// with the answers the return uses only while the return asks them. The returns are the golden cases', finished through
+// the API (side-business-ss-cap.json: a W-2 and a business; freelancer-single.json: Forms 1099-NEC, no W-2).
+describe("a 2026 US return's note on educator expenses, and the self-employed's answers on the worksheet", () => {
+  beforeEach(async () => {
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
+  });
+
+  const EDUCATOR =
+    "Taxi doesn't take the deductions for educator expenses, on Schedule 1, line 11, or as an itemized deduction on Schedule A. Who can take them, and how, is in the Instructions for Form 1040 (2026), Schedule 1, line 11, and the Instructions for Schedule A";
+  const INSURANCE_ANSWER = "Health insurance premiums for 2026 you paid as a self-employed person";
+  const PLAN_ANSWER = "Contributions for 2026 to a SEP, a SIMPLE IRA or a solo 401(k) as a self-employed person";
+  const count = (text: string, part: string) => text.split(part).length - 1;
+
+  /** What Finish says of filing a return, as the page works it out from the estimate. */
+  async function finishNotes(personId: string): Promise<string[]> {
+    const rules = rulesFor("us", 2026)!;
+    const estimate = await json<Estimate>(server.call("GET", "/api/years/2026-us/estimate"));
+    return notesOf(rules, new Evaluation(rules, estimate.input), personId, "finish");
+  }
+
+  /** A single golden case's return in its state, finished through the API, with `changed` answers. */
+  async function fromGolden(name: string, changed: Record<string, string | boolean> = {}): Promise<Person> {
+    const { input } = readGolden(`us-2026/${name}`) as { input: { people: { name: string; birthDate: string; province: string }[]; answers: Record<string, Record<string, string | boolean>>; slips: { type: string; issuer: string; boxes: Record<string, string> }[] } };
+    const [only] = input.people;
+    const person = await addPerson(only!.name, "self", only!.birthDate);
+    let year = await json<TaxYear>(server.call("POST", "/api/years", { body: { year: 2026, country: "us", people: [person.id] } }), 201);
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: person.id, province: only!.province, residentAllYear: true }] } }));
+    for (const slip of input.slips) year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips", { body: { revision: year.revision, personId: person.id, type: slip.type, issuer: slip.issuer, boxes: slip.boxes } }), 201);
+    year = await json<TaxYear>(server.call("PUT", "/api/years/2026-us/answers", { body: { revision: year.revision, personId: person.id, answers: { ...input.answers.p1, ...changed } } }));
+    year = await json<TaxYear>(server.call("POST", "/api/years/2026-us/slips/confirm", { body: { revision: year.revision } }));
+    expect(year.returns[0]!.steps.finish).toBe("done");
+    return person;
+  }
+
+  it("names educator expenses on Finish and the worksheet of a return with a W-2, single and joint, once", async () => {
+    const alex = await finished(false);
+    expect(count((await finishNotes(alex.id)).join("\n"), EDUCATOR)).toBe(1);
+    const { text } = await printed(alex.id);
+    expect(text).toMatch(/Notes on filing .*Taxi doesn't take the deductions for educator expenses/);
+    expect(count(text, EDUCATOR)).toBe(1);
+    server.close();
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
+    const couple = await finished(true);
+    expect(count((await finishNotes(couple.id)).join("\n"), EDUCATOR)).toBe(1);
+    expect(count((await printed(couple.id)).text, EDUCATOR)).toBe(1);
+  });
+
+  it("says nothing of educator expenses on a return without a W-2, and lists a business's answers only while the return asks them", async () => {
+    const freelancer = await fromGolden("freelancer-single");
+    expect((await finishNotes(freelancer.id)).join("\n")).not.toContain("educator");
+    const { text, answers } = await printed(freelancer.id);
+    expect(text).not.toContain("educator");
+    // A business with a profit: both answers, No, are among those the return uses.
+    expect(answers).toContain(`${PLAN_ANSWER} No`);
+    expect(answers).toContain(`${INSURANCE_ANSWER} No`);
+    server.close();
+    server = await startServer({ now: () => 1_798_761_600_000, forms: noForms });
+    await keepIrsForms2026(server.db);
+    // A Yes left from before the business came off the return: not asked, not listed, and the return prints.
+    const former = await fromGolden("side-business-ss-cap", { hasSelfEmployment: false, businessHealthInsurance: true, businessRetirementPlan: true });
+    const again = await printed(former.id);
+    expect(again.answers).not.toContain(INSURANCE_ANSWER);
+    expect(again.answers).not.toContain(PLAN_ANSWER);
+    expect(count(again.text, EDUCATOR)).toBe(1);
+  });
+});

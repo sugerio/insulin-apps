@@ -1304,7 +1304,9 @@
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages","ndMilitaryPay"]
 }
@@ -2345,7 +2347,9 @@
 "careOwnBusinessBenefits":false,
 "priorDisallowedEic":false,
 "priorDisallowedCtc":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages","ndMilitaryPay"]
 }
@@ -3858,7 +3862,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "careOwnBusinessBenefits":false,
-"priorDisallowedCtc":false
+"priorDisallowedCtc":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["extensionPayment","paidForCare","registeredPartnerInCommunityState","hasMarketplace","ndMilitaryPay"]
 }

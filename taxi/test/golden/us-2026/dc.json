@@ -1914,7 +1914,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "dcFranchiseReturn":true,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -3803,7 +3805,9 @@
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"dcFranchiseReturn":false
+"dcFranchiseReturn":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":[
 "hasMarketplace",
@@ -5476,7 +5480,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "dcFranchiseReturn":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }

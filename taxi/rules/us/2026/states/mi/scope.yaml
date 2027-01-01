@@ -14,28 +14,32 @@ lines:
     label: Retirement benefits Michigan treats apart from its general limit (R-MI1)
     formula: >-
       if(answer.miRetirementOther,
-      unsupported("Retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan; or a deduction claimed by a deceased spouse's year of birth) are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out"), 0)
+      unsupported("Retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; or a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan), retirement or pension benefits from a spouse who died before {year} (Form 4884, Part 2 and line 8, column B), and a surviving spouse's deductions by a deceased spouse's year of birth are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out"), 0)
       + if(line.MI.joint == 1, if(spouse.answer.miRetirementOther,
-      unsupported("Your spouse's retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan; or a deduction claimed by a deceased spouse's year of birth) are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out"), 0), 0)
+      unsupported("Your spouse's retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; or a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan), their retirement or pension benefits from a spouse who died before {year} (Form 4884, Part 2 and line 8, column B), or their deductions as a surviving spouse by a deceased spouse's year of birth are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out"), 0), 0)
     source: >-
       MCL 206.30(9)(c), (d), (f), (10)(e), (11); [BOOK] pp. 16 to 25; [SCH1] line 28, boxes C, D, G and H, and line 32's box
-      for an unremarried surviving spouse; [4884] Part 2, lines 7a to 7c
+      for an unremarried surviving spouse; [4884] Part 2, lines 7a to 7c ("If you are receiving retirement/pension benefits
+      from a deceased spouse, or are otherwise claiming…"), and line 8, column B
   MISCOPE.additions:
-    label: Other Michigan additions (Schedule 1, lines 3 to 9) (R-MI2)
+    label: Other Michigan additions (Schedule 1, lines 3 to 9), and the gains and losses Forms MI-1040D and MI-4797 adjust (R-MI2)
     formula: >-
       if(answer.miOtherAdditions,
-      unsupported("Other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, aren't worked out by Taxi"), 0)
+      unsupported("Other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, and a gain or loss Michigan adjusts on Form MI-1040D or MI-4797 (from selling U.S. government obligations, or real or tangible property located outside Michigan, or a Section 271 adjustment), aren't worked out by Taxi"), 0)
       + if(line.MI.joint == 1, if(spouse.answer.miOtherAdditions,
-      unsupported("Your spouse's other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, aren't worked out by Taxi"), 0), 0)
-    source: "[SCH1] lines 3 to 9; [BOOK] pp. 13 and 14; MCL 206.30(1)(k), (u), (y), (dd), (ff), (gg), (hh)"
+      unsupported("Your spouse's other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, and a gain or loss Michigan adjusts on Form MI-1040D or MI-4797 (from selling U.S. government obligations, or real or tangible property located outside Michigan, or a Section 271 adjustment), aren't worked out by Taxi"), 0), 0)
+    source: >-
+      [SCH1] lines 3 to 9 and 15; [BOOK] pp. 13 and 14; MCL 206.30(1)(c), (d), (k), (u), (y), (dd), (ff), (gg), (hh); MI-1040D
+      (Rev. 04-26), "When to File" and lines 12 and 13 (a gain's federal column to Schedule 1 line 15, a loss's "to Schedule 1,
+      line 5, as a positive amount"): Taxi keeps the federal gain or loss of a sale Michigan adjusts, so a Yes refuses it
   MISCOPE.subtractions:
     label: Other Michigan subtractions (Schedule 1) (R-MI3)
     formula: >-
       if(answer.miOtherSubtractions,
-      unsupported("Other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, or a fund's dividends from U.S. government obligations, aren't worked out by Taxi"), 0)
+      unsupported("Other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, the dividends a fund's statement identifies as income from U.S. government obligations, or business income earned in another state (line 16, Form MI-1040H), aren't worked out by Taxi"), 0)
       + if(line.MI.joint == 1, if(spouse.answer.miOtherSubtractions,
-      unsupported("Your spouse's other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, or a fund's dividends from U.S. government obligations, aren't worked out by Taxi"), 0), 0)
-    source: "[SCH1] lines 11, 18, 19 and 21 to 27; [BOOK] pp. 14 to 16 (line 11: \"Investment companies that invest in U.S. obligations are permitted to pass the tax-free exemption to their shareholders\", which Taxi doesn't work out)"
+      unsupported("Your spouse's other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, the dividends a fund's statement identifies as income from U.S. government obligations, or business income earned in another state (line 16, Form MI-1040H), aren't worked out by Taxi"), 0), 0)
+    source: "[SCH1] lines 11, 16, 18, 19 and 21 to 27; [BOOK] pp. 14 to 16 (line 11: \"Investment companies that invest in U.S. obligations are permitted to pass the tax-free exemption to their shareholders\", which Taxi doesn't work out); the 2025 Schedule 1 instructions, line 13 (line 16 from 2026): \"Net business income earned in other states\", apportioned on Form MI-1040H"
   MISCOPE.credits:
     label: Michigan credits Taxi doesn't work out (R-MI4)
     formula: >-

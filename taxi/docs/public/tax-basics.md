@@ -2339,9 +2339,10 @@ military pay and retirement, the part of your retirement benefits Michigan doesn
 when born before 1946, the part of a taxable code G Form 1099-R that Michigan counts, MESP and MiABLE contributions,
 estimated payments, use tax, the property tax credit from your own claim, and the cities you lived or worked in. It
 doesn't prepare a part-year or nonresident return (Schedule NR), the credit for tax paid to another state or a Canadian
-province, Michigan's other additions, subtractions and credits (such as the historic preservation and organ donation
-credits), retirement benefits Michigan treats apart from its general limit (such as a police or fire retirement), the
-homestead property tax and home heating credit claims (Forms MI-1040CR, MI-1040CR-2 and MI-1040CR-7, which you can file
+province, Michigan's other additions, subtractions and credits (such as a gain or loss on U.S. government obligations
+that Form MI-1040D adjusts, and the historic preservation and organ donation credits), retirement benefits Michigan
+treats apart from its general limit (such as a police or fire retirement), retirement benefits from a spouse who died
+before 2026 (Form 4884, Part 2), the homestead property tax and home heating credit claims (Forms MI-1040CR, MI-1040CR-2 and MI-1040CR-7, which you can file
 on their own), or a city income tax return (Detroit's, Flint's or another Michigan city's), and says so. You write in
 your Social Security number, address and school district code, your years of birth and ages on Schedule 1 and Form 4884,
 Schedule W's employer identification numbers, tips and overtime column and rows for Forms 1099, and Form 4884's line 8

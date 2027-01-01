@@ -50,11 +50,11 @@ function blockers(input: EngineInput): Record<string, string[]> {
 
 const CAUTION = "The Michigan Department of Treasury hasn't confirmed whether a return printed this way (its own forms, filled in by Taxi) needs its approval.";
 const R_MI1 =
-  "Retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan; or a deduction claimed by a deceased spouse's year of birth) are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out";
+  "Retirement benefits Michigan treats apart from its general limit (a police, fire, state police or county corrections retirement; a government pension not covered by social security; or a distribution with code 2 that is part of a series of substantially equal payments or an early retirement under the plan), retirement or pension benefits from a spouse who died before 2026 (Form 4884, Part 2 and line 8, column B), and a surviving spouse's deductions by a deceased spouse's year of birth are figured on Form 4884 or Schedule 1 by rules Taxi doesn't work out";
 const R_MI2 =
-  "Other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, aren't worked out by Taxi";
+  "Other Michigan additions (Schedule 1), such as a withdrawal from a Michigan education savings, MiABLE or first-time home buyer savings account not used for qualified expenses, or a Michigan Education Trust refund, and a gain or loss Michigan adjusts on Form MI-1040D or MI-4797 (from selling U.S. government obligations, or real or tangible property located outside Michigan, or a Section 271 adjustment), aren't worked out by Taxi";
 const R_MI3 =
-  "Other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, or a fund's dividends from U.S. government obligations, aren't worked out by Taxi";
+  "Other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, the dividends a fund's statement identifies as income from U.S. government obligations, or business income earned in another state (line 16, Form MI-1040H), aren't worked out by Taxi";
 const R_MI4 =
   "Michigan's historic preservation credit, the credit for organ donation expenses, the credit for paid organ donation leave given to an employee, and the credit for tax paid by a flow-through entity aren't worked out by Taxi";
 const R_MI5 =
@@ -153,16 +153,47 @@ describe("Michigan's 2026 MI-1040", () => {
       ]);
     });
 
-    it("asks about a fund's dividends from U.S. government obligations with the other subtractions, as line 11 takes only Form 1099-INT box 3", () => {
+    it("asks about retirement or pension benefits from a spouse who died before the year, which need Form 4884's Part 2 and line 8 column B", () => {
+      // Form 4884 Part 2: "If you are receiving retirement/pension benefits from a deceased spouse, or are otherwise
+      // claiming … based on your deceased spouse's year of birth, complete lines 7a through 7c"; Taxi prints neither Part 2
+      // nor column B, and the form denies an incomplete form's subtraction (SUG-14045 M2). Not limited to the unremarried.
+      const question = rules.questions.get("miRetirementOther")!;
+      expect(question.ask).toContain("the plan), you receive retirement or pension benefits from a spouse who died before 2026 (Form 4884, Part 2 and line 8, column B), or you are an unremarried surviving spouse");
+      expect(unhandled(changed("mi-single-wages", { answers: { p1: { miRetirementOther: true } } }))).toEqual([
+        expect.stringContaining("retirement or pension benefits from a spouse who died before 2026 (Form 4884, Part 2 and line 8, column B), and a surviving spouse's deductions by a deceased spouse's year of birth are figured on Form 4884 or Schedule 1"),
+      ]);
+      expect(unhandled(changed("mi-joint-children-mesp", { answers: { p2: { miRetirementOther: true } } }))).toEqual([
+        expect.stringContaining("their retirement or pension benefits from a spouse who died before 2026 (Form 4884, Part 2 and line 8, column B), or their deductions as a surviving spouse"),
+      ]);
+    });
+
+    it("asks about a gain or loss Michigan adjusts on Form MI-1040D or MI-4797 with the other additions, as Taxi takes the federal amount either way", () => {
+      // Michigan doesn't tax a gain on U.S. government obligations and adds back a loss on them (MCL 206.30(1)(c), (d);
+      // MI-1040D lines 12 and 13 to Schedule 1 lines 15 and 5). Taxi keeps the federal gain or loss in line 10, so the
+      // question names them as "a gain or loss", and a Yes refuses (SUG-14045 M1: a $3,000 loss made the tax $127 too low).
+      const loss = changed("mi-single-wages", { add: [{ id: "p1-b-treasury-note", person: "p1", type: "B", issuer: "Contoso Brokerage", boxes: { CAT: "D", "1D": "7000", "1E": "10000" } }] });
+      const agi = Number(value(golden("mi-single-wages"), "MI1040.10"));
+      expect([value(loss, "MI1040.10"), unhandled(loss)]).toEqual([String(agi - 3000), []]);
+      const question = rules.questions.get("miOtherAdditions")!;
+      expect(question.ask).toContain("or you have a gain or loss Michigan adjusts on Form MI-1040D or MI-4797: from selling U.S. government obligations such as Treasury notes or bonds, or real or tangible property located outside Michigan, or a Section 271 adjustment for property acquired before October 1, 1967");
+      expect(unhandled({ ...loss, answers: { ...loss.answers, p1: { ...loss.answers.p1, miOtherAdditions: true } } })).toEqual([R_MI2]);
+      expect(unhandled(changed("mi-joint-children-mesp", { answers: { p2: { miOtherAdditions: true } } }))).toEqual([
+        expect.stringMatching(/^Your spouse's other Michigan additions \(Schedule 1\), .*, and a gain or loss Michigan adjusts on Form MI-1040D or MI-4797 \(/),
+      ]);
+    });
+
+    it("asks about a fund's dividends from U.S. government obligations and a business in another state with the other subtractions, as line 11 takes only Form 1099-INT box 3", () => {
       // A Treasury fund's dividends (Form 1099-DIV, box 1a) leave Schedule 1 line 11 at 0, so R-MI3 names them, in the
-      // spouse's words too, and its help no longer says Taxi works out every U.S. obligation ([BOOK] p. 14).
+      // spouse's words too, and its help no longer says Taxi works out every U.S. obligation ([BOOK] p. 14). What passes
+      // through is the part the fund's statement identifies (SUG-14045 L1). Schedule 1 line 16 subtracts a business's
+      // income earned in another state, apportioned on Form MI-1040H, which Taxi doesn't (SUG-14045 M1).
       const fund = changed("mi-single-wages", { add: [{ id: "p1-div-treasury-fund", person: "p1", type: "DIV", issuer: "Example Treasury Fund", boxes: { "1A": "5000" } }] });
       expect(value(fund, "MIS1.11")).toBe("0");
       const question = rules.questions.get("miOtherSubtractions")!;
-      expect(question.ask).toMatch(/wagering losses, or dividends from a fund that invests in U\.S\. government obligations$/);
+      expect(question.ask).toMatch(/wagering losses, dividends that a fund's statement identifies as income from U\.S\. government obligations, or business income earned in another state \(Schedule 1, line 16, and Form MI-1040H\)$/);
       expect(question.help).toMatch(/^The subtractions of Schedule 1 besides those Taxi works out \(the interest in box 3 of your Forms 1099-INT, /);
       expect(unhandled(changed("mi-joint-children-mesp", { answers: { p2: { miOtherSubtractions: true } } }))).toEqual([
-        "Your spouse's other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, or a fund's dividends from U.S. government obligations, aren't worked out by Taxi",
+        "Your spouse's other Michigan subtractions (Schedule 1), such as Michigan Education Trust contracts, a first-time home buyer savings account (Form 5792), a Renaissance Zone, income of a resident tribal member, wagering losses, the dividends a fund's statement identifies as income from U.S. government obligations, or business income earned in another state (line 16, Form MI-1040H), aren't worked out by Taxi",
       ]);
     });
 

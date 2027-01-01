@@ -292,7 +292,7 @@ describe("Nebraska's forms as drawn", () => {
     const benefits: EngineInput = {
       ...input,
       family: { ...input.family, dependants: [{ ...child, answers: { ...child.answers, careAccountPaid: "1000" } }] },
-      answers: { ...input.answers, p1: { ...input.answers.p1, careBenefitsOverPlan: false } },
+      answers: { ...input.answers, p1: { ...input.answers.p1, careBenefitsOverPlanOrInWages: false } },
       slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)),
     };
     const evaluation = new Evaluation(rules, benefits);
@@ -325,7 +325,7 @@ describe("Nebraska's forms as drawn", () => {
     const two: EngineInput = {
       ...input,
       family: { ...input.family, dependants: ["Ana", "Ben"].map((name, index) => ({ ...child, id: `d${index + 1}`, name: `${name} Vega`, birthDate: `202${index + 1}-03-03`, answers })) },
-      answers: { ...input.answers, p1: { ...input.answers.p1, careBenefitsOverPlan: false } },
+      answers: { ...input.answers, p1: { ...input.answers.p1, careBenefitsOverPlanOrInWages: false } },
       slips: input.slips.map((slip) => (slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "10": "1000" } } : slip)),
     };
     const { pages } = await drawn(two);

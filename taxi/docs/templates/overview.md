@@ -748,10 +748,10 @@ the credits on lines 19 and 28 of Form 1040, and the refund or amount owed can c
 California returns, which count your federal dependents. Answers saved before keep the months you entered, and the new
 questions don't change them: if a dependant died in 2025, check their months, counting only the part of 2025 they were
 alive (12 if your home was theirs all of that time, 7 if it was theirs more than half of that time, and otherwise the
-months they lived with you, or 0 for a child also born in 2025). A grandparent or stepparent who lived with you until
-they died makes you head of household only when their months say so. If you already mailed it and the amounts differ, a
-return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or California's Form 540 with Schedule
-X), which Taxi doesn't prepare.
+months they lived with you, or 0 for a child also born in 2025). A grandparent or stepparent who didn't legally adopt
+you and lived with you until they died makes you head of household only when their months say so. If you already mailed
+it and the amounts differ, a return already filed is corrected with Form 1040-X (and New York's Form IT-201-X, or
+California's Form 540 with Schedule X), which Taxi doesn't prepare.
 
 **A 2025 US return with income from abroad, printed earlier.** Taxi used to take foreign tax on Forms 1099-DIV and
 1099-INT of $300 or less ($600 jointly) as a credit without Form 1116 even when you, or your spouse filing jointly, had

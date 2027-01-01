@@ -811,7 +811,8 @@ describe("the in-app Docs", () => {
     const text = screen.getByRole("article").textContent;
     expect(text).toMatch(/a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an unrelated dependant/);
     expect(text).toMatch(/if a dependant died in 2025, check their months, counting only the part of 2025 they were alive \(12 if your home was theirs all of that time, 7 if it was theirs more than half of that time/);
-    expect(text).toMatch(/A grandparent or stepparent who lived with you until they died makes you head of household only when their months say so/);
+    // Reg. §1.2-2(c)(2): one who legally adopted you passes Test 1 whatever their months (tax check SUG-14251 T3).
+    expect(text).toMatch(/A grandparent or stepparent who didn't legally adopt you and lived with you until they died makes you head of household only when their months say so/);
     expect(text).toMatch(/A grandparent or stepparent who didn't legally adopt you qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
     expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
   });

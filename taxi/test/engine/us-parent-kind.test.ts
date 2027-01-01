@@ -91,6 +91,10 @@ describe("a parent, grandparent or stepparent", () => {
       expect(rules[each].questions.get("parentKind")!.help, String(each)).toContain(
         "choose one of the first three that fits, your father or mother before the others (anyone who legally adopted you is your father or mother, even a grandparent or stepparent)",
       );
+      // An in-law who is also your own father or mother keeps Test 1 (tax check SUG-14251 T1).
+      expect(rules[each].questions.get("parentKind")!.help, String(each)).toContain(
+        "if they are your in-law but not your own father or mother, choose Another relative for their relationship to you instead",
+      );
     }
     const adoptive = golden("us-2026/adoptive-parent-elsewhere");
     expect(lines(adoptive, ["US.hoh", "F1040.34"])).toEqual(["1", "1912"]);

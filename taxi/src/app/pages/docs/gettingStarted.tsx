@@ -71,11 +71,11 @@ export const gettingStarted: DocTopic = {
             (New York's amounts with a minus sign for a loss and no commas, as New York asks). California's Franchise Tax Board and New York's
             Department of Taxation and Finance haven't confirmed whether a return printed this way (their own forms, filled in by Taxi) needs
             their approval: Finish and the worksheet say so.
-            For 2026, it also prepares {stateList("app.filledReturnForms")} for their full-year residents,{" "}
+            For 2026, it also prepares {stateList("app.filledReturnForms")} for their full-year residents (and a state's part-year resident or nonresident return where its section in US tax basics says so),{" "}
             {stateList("app.getting-started.printedOn")}. {capitalized(stateText("approvalAgencies"))} haven't confirmed
             whether a return printed this way needs their approval either: Finish and the worksheet say so once every 2026 form of the return,
             the state's and the IRS's, is out and Taxi prints them. {stateRun("app.getting-started.listedSentences")}{" "}
-            For another state, it prepares the federal return only. A state's return is a full-year resident's: it says so, and isn't printed,
+            For another state, it prepares the federal return only. A state's return is a full-year resident's unless its section in US tax basics says Taxi prepares more: otherwise it says so, and isn't printed,
             for a part-year resident or nonresident, state tax withheld for another state, or a couple filing jointly who lived in two states. For a
             Washington resident (from 2026), it works out Washington's capital gains excise tax return when the long-term capital gains are
             more than its deduction, and Finish lists each entry to type into the Department of Revenue's My DOR. It says on the return when something it doesn't handle yet applies. See{" "}

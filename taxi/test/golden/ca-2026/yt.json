@@ -125,7 +125,9 @@
 "otherDependantIncome":"10000",
 "northernDays":"365",
 "maritalChangeInYear":false,
-"childTuitionStudentResided":"yes"
+"childTuitionStudentResided":"yes",
+"northernSpouseHome":"same",
+"northernHome":"alone"
 },
 "absent":["hasPensionIncome","hasEiBenefits"]
 },
@@ -135,7 +137,8 @@
 "fertilityExpenses":"1000",
 "hasDisability":true,
 "northernDays":"365",
-"maritalChangeInYear":false
+"maritalChangeInYear":false,
+"northernHome":"alone"
 },
 "absent":["hasPensionIncome","hasEiBenefits"]
 }
@@ -483,10 +486,20 @@
 "foreignInvestmentTax":"450",
 "foreignEmploymentIncome":"0",
 "foreignEmploymentTax":"0",
-"northernDays":"365"
+"northernDays":"365",
+"northernSpouseHome":"same",
+"northernHome":"alone"
 }
 },
-"p2":{"differ":{"medicalExpenses":"3000","hasPensionIncome":true,"hasOasPension":true,"northernDays":"365"}}
+"p2":{
+"differ":{
+"medicalExpenses":"3000",
+"hasPensionIncome":true,
+"hasOasPension":true,
+"northernDays":"365",
+"northernHome":"alone"
+}
+}
 },
 "slips":[
 {"id":"s1","person":"p1","type":"T4A","issuer":"Northern Pension Plan","boxes":{"016":"32000","022":"4000"}},

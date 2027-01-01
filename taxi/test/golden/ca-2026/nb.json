@@ -581,7 +581,8 @@
 "donations":"300",
 "dependantNetIncome":"0",
 "childCareExpenses":"3000",
-"eligibleDependantInYear":true
+"eligibleDependantInYear":true,
+"childCareOtherSupporter":"no"
 }
 }
 },

@@ -549,7 +549,8 @@
 "careDisabledMonths":"0",
 "careStudentMonths":"0",
 "priorDisallowedCtc":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"careBenefitsOverPlan":false
 }
 },
 "p2":{

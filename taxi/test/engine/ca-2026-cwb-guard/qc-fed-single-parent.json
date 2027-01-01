@@ -100,7 +100,8 @@
         "cryptoDisposed": false,
         "sinStatus": "sin",
         "cryptoHeld": false,
-        "qcForestProducer": false
+        "qcForestProducer": false,
+        "childCareOtherSupporter": "no"
       }
     },
     "slips": [

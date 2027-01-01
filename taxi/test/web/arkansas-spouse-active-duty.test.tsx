@@ -45,7 +45,7 @@ async function seed(server: TestServer): Promise<void> {
   }
   const answers = {
     ...input.answers.p1,
-    ...{ paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, priorDisallowedCtc: false },
+    ...{ paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", careBenefitsOverPlan: false, householdEmployer: false, priorYearCare: false, priorDisallowedCtc: false },
     ...{ livedApartLastSixMonths: false, spouseNonresidentAlien: false, qualifiedOvertime: "0", careSpouseEarned: "30000", separateSpouseBoxes: false, arSpouseItemizes: false },
   };
   year = await call<TaxYear>("PUT", "/api/years/2026-us/answers", { revision: year.revision, personId: sam.id, answers });

@@ -274,6 +274,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // mb-couple-infirm-child-turned-18-named-for-58200.json.
       "MBD.named",
       "MBX.named",
+      // Quebec's work premium, a full-time student (SUG-11606): ca-2026's qc-work-premium-full-time-student.json,
+      // qc-work-premium-student-parent.json, qc-adapted-work-premium-full-time-student.json and
+      // qc-work-premium-couple-student-spouse.json; 2025's cases carry the new answers.
+      "QCP.student",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

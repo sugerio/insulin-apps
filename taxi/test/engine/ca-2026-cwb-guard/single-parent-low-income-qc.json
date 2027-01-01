@@ -105,7 +105,10 @@
         "sinStatus": "sin",
         "cryptoHeld": false,
         "qcForestProducer": false,
-        "childCareOtherSupporter": "no"
+        "childCareOtherSupporter": "no",
+        "qcWorkPremiumChild": true,
+        "qcWorkPremiumStudent": "no",
+        "qcWorkPremiumStatus": "yes"
       }
     },
     "slips": [

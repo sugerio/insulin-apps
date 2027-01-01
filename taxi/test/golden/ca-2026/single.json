@@ -194,7 +194,8 @@
 "qcGroupDrugPlan":true,
 "childProvincialTuitionTransfer":"0",
 "cryptoHeld":false,
-"qcForestProducer":false
+"qcForestProducer":false,
+"qcScheduleDLivedAlone":true
 }
 }
 },

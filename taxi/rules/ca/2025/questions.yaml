@@ -1351,11 +1351,31 @@ questions:
     default: 0
 
   # Quebec: what the Quebec return (TP-1) needs besides the federal answers. Only a Quebec return reads them.
+  # Schedule B line 20 (qc-credits.yaml QCB.20), asked of everyone on a Quebec return, a person with a spouse too: spouses
+  # who lived apart all year for a reason other than a breakdown may each have it (guide, line 361; figures, SUG-11527 §K).
   qcLivedAlone:
     type: boolean
     module: credits
     ask: Lived alone all year (Quebec)
-    help: All of {year} in a home you kept, alone or only with people under 18 or your children who were full-time students. It gives the amount for a person living alone (Schedule B) and counts for the solidarity tax credit (Schedule D).
+    help: >-
+      All of {year} in a home you kept, alone or only with people under 18 or your children, grandchildren or
+      great-grandchildren 18 or older who were full-time students with an RL-8. With a spouse, only if you lived apart all
+      year for a reason other than a breakdown of your relationship (such as care in a CHSLD). It gives the amount for a
+      person living alone (Schedule B, line 20).
+    default: false
+  # Schedule D line 12's own question, word for word (qc-credits.yaml QCD.12): its test isn't Schedule B's (everyone you
+  # lived with under 18, in any dwelling). Asked on each Quebec return, which completes Schedule D (forms.yaml QCD), and
+  # read only there. Its default is No, as qcLivedAlone's and Schedule D's other questions: an estimate until answered,
+  # which never claims the single-person part. A yes or a no only, on the return of the person asked, kept with the
+  # year, never in logs or usage counts (Taxi Lead's decision on SUG-11579; figures, SUG-11527 §K).
+  qcScheduleDLivedAlone:
+    type: boolean
+    module: credits
+    ask: You lived alone in a dwelling throughout {year} (you are considered to have lived alone if everyone you lived with was under 18)
+    help: >-
+      Line 12 of Schedule D, for the solidarity tax credit, which Revenu Québec works out: tick Yes or No there as you
+      answer here. A child or grandchild 18 or older who lived with you, even a student, means No here, though Schedule B
+      may still count you as living alone.
     default: false
   hasRl31:
     type: boolean
@@ -1562,6 +1582,28 @@ questions:
       yes: "Yes"
       no: "No"
       unsure: Not sure
+  # A spouse resident in Quebec whose return isn't prepared here, under the most family income a couple gets the work
+  # premium at (qc-credits.yaml QCP.49): whether they had work income, and only after a No whether they were entitled to
+  # line 376, the adapted work premium's test. A Yes to either refuses the line, as the premium would need their return.
+  # Each stores a yes or a no on the return of the person asked, kept with the year, never in logs or usage counts;
+  # qcSpouseImpairment is health information (Taxi Lead's decision on SUG-11579, from SUG-11581's figures, Also found 1).
+  qcSpouseWorkIncome:
+    type: boolean
+    module: credits
+    ask: "Your spouse or partner had work income in {year}: employment income or business income (Schedule P, line 49)"
+    help: >-
+      For Quebec's work premium (TP-1 line 456), which a couple gets on both spouses' work income. Work income is
+      employment income (less any amount in box 211 of the RL-1) and net business income, as Work Chart 201 counts it;
+      pensions, benefits, investment income and support payments aren't work income. Answer Yes and your work premium
+      can't be worked out without their return: prepare it here too.
+  qcSpouseImpairment:
+    type: boolean
+    module: credits
+    ask: Your spouse or partner was entitled to the amount for a severe and prolonged impairment in mental or physical functions on their Quebec return (TP-1 line 376)
+    help: >-
+      For Quebec's adapted work premium (Schedule P, column 2), which applies when you or your spouse has that
+      impairment, certified as for the disability tax credit. Answer Yes and this app can't work out your work premium
+      without their return yet: prepare it here too.
   qcInstalmentsPaid:
     type: money
     module: credits
@@ -1579,6 +1621,19 @@ questions:
       return, plus any income from outside Canada while they didn't live here). Their return isn't prepared here, but
       some of your credits depend on it. For Ontario's childcare access and relief from expenses (CARE) credit, they are
       taken as resident in Ontario: if they lived elsewhere on December 31, {year}, your CARE credit may be too low.
+  # The work premium's spouse is resident in Quebec at the end of December 31 (Taxation Act 1029.8.116.1; guide, line
+  # 456): asked only on a Quebec return whose spouse's return isn't prepared here, and only where a work premium could be
+  # payable (qc-credits.yaml QCP.couple, QCP.possible). No default. A yes or a no only, on the return of the person asked,
+  # kept with the year, never in logs or usage counts (Taxi Lead's decision on SUG-11579; figures, SUG-11527 §+).
+  qcSpouseInQuebec:
+    type: boolean
+    module: about
+    ask: Your spouse or partner was resident in Quebec on December 31, {year}
+    help: >-
+      For Quebec's work premium (TP-1 line 456), which counts a spouse only if they were resident in Quebec at the end of
+      December 31, {year}. Resident means for income tax purposes: where their home and their ties were, such as their
+      dwelling, their belongings and their family, not only where they were that day. If they weren't, your work premium
+      is worked out as for someone without a spouse, on your own income (TP-1 guide, line 456).
   # When you moved to or from Canada in 2025: asked if both spouses moved and both returns are prepared here.
   spouseSameDays:
     type: boolean

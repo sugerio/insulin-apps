@@ -232,8 +232,8 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             Personal info asks someone who can be claimed, and doesn't file jointly, whether the person who can claim them needn't file and
-            files none, or one only to get back tax withheld or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a
-            dependant's own questions. Taxi used to let no one who can be claimed claim a dependant. If you printed a 2025 or 2026 US return
+            files none, or one only to get back tax withheld or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too;
+            in Minnesota, also without one, where it decides the working family credit), before a dependant's own questions. Taxi used to let no one who can be claimed claim a dependant. If you printed a 2025 or 2026 US return
             before this changed and someone can claim you, answer the new question on Personal info and print it again: the child tax credit,
             the credit for other dependents, the filing status, the care and education credits, the refund and your state return can change.
             If you already mailed it, a return already filed is corrected with Form 1040-X, which Taxi doesn't prepare.

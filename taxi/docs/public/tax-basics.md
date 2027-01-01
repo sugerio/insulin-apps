@@ -433,7 +433,7 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   claimed (line 12a stays checked). Filing
   jointly, a couple someone can claim claims no one. In Taxi, Personal info asks someone who can be claimed, and doesn't
   file jointly, whether the person who can claim them needn't file and files none, or one only to get back tax withheld
-  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too), before a dependant's own questions.
+  or estimated tax paid, when their return has a dependant (in Georgia, an unborn dependent too; in Minnesota, also without one, where it decides the working family credit), before a dependant's own questions.
   Your unmarried qualifying child makes you head of household even when they aren't your dependent (because someone can
   claim you, they don't meet the citizen test, or they have no number), and a married one when you can claim them, or
   can't only because someone can claim you; such a child is named on page 1 of Form 1040. A qualifying relative or a

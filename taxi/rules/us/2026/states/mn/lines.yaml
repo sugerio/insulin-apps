@@ -319,11 +319,21 @@ lines:
     label: Itemized deductions or standard deduction
     formula: "if(line.MN.itemizes == 1, line.MNSA.29, line.MN.standard)"
 
-  # Line 5: the dependent exemptions (SUG-9743 §4.5): none for someone who can be claimed.
+  # Line 5: the dependent exemptions (SUG-9743 §4.5), for the dependents the federal return claims: none for someone who
+  # can be claimed, unless every person who can claim them needn't file and files none or only for a refund (incident
+  # SUG-9532; Taxi Lead, SUG-13866 (A); figures SUG-13881).
   MN.exemptionBase:
     label: Dependent exemptions before the reduction (Worksheet for Line 5, step 3)
-    formula: "if(line.MN.return == 1 and line.US.claimable == 0, sum(dependants.DEP.dependent) * param.mnExemption, 0)"
-    source: "[M1-I] p. 14, Worksheet for Line 5: the dependents on Schedule M1DQC, as on the federal return, times $5,300; \"do not complete the Worksheet for Line 5\" if someone can claim you"
+    formula: "if(line.MN.return == 0, 0, if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent) * param.mnExemption, 0))"
+    source: >-
+      Minn. Stat. 290.0121, subd. 1(a)(1): the exemption amount times "the number of individuals who are dependents, as
+      defined in sections 151 and 152 of the Internal Revenue Code, of the taxpayer"; [M1-I] p. 14, Worksheet for Line 5,
+      steps 1 to 3: the dependents claimed on Schedule M1DQC, as on the federal return ([M1DQC] p. 2), times $5,300.
+      Someone who can be claimed has no dependents (IRC 152(b)(1)), unless every person who can claim them isn't required
+      to file and files none or only to get back tax withheld or estimated tax paid (Instructions for Form 1040 ({year}),
+      Dependents, Step 2, question 4 and Step 4, question 5; Pub. 501, Dependent Taxpayer Test, Exception), so line 5
+      takes that exception though [M1-I] p. 14 says "If you can be claimed as a dependent on another individual's return,
+      do not complete the Worksheet for Line 5" (Taxi Lead, SUG-13866 (A))
   MN.exemptionStart:
     label: AGI over which the dependent exemptions are reduced (step 5)
     formula: >-
@@ -1035,16 +1045,42 @@ lines:
     formula: >-
       if(person.age >= param.mnCwfcAgeMin and person.age <= param.mnCwfcAgeMax, 1,
       if(line.MN.joint == 1, if(spouse.person.age >= param.mnCwfcAgeMin and spouse.person.age <= param.mnCwfcAgeMax, 1, 0), 0))
+  # Schedule M1CWFC follows the federal earned income credit (Minn. Stat. 290.0661, subd. 2; 290.0671, subd. 1(a)), so
+  # someone who can be claimed takes it when every person who can claim them needn't file and files none or only for a
+  # refund (incident SUG-9532; figures SUG-13881 §3.1, Taxi Lead's TQ1). claimerRefundOnly is read only for a claimable
+  # filer not filing jointly, after the tests that read no dependant and before MN.cwfcChildren and MN.cwfcOlder, so the
+  # credit reads none of a dependant's own tests while it is unanswered.
+  MN.cwfcNotDependent:
+    label: Not someone else's dependent for Schedule M1CWFC, or only of people who needn't file and file none or only for a refund (1 for yes)
+    formula: "if(line.US.claimable == 0, 1, if(line.MN.joint == 1, 0, if(answer.claimerRefundOnly, 1, 0)))"
+    source: >-
+      Minn. Stat. 290.0671, subd. 1(a) (and 290.0661, subd. 2): eligible for a credit under IRC 32, whose
+      32(c)(1)(A)(ii)(III) bars a dependent "for whom a deduction is allowable under section 151 to another taxpayer".
+      [M1CWFC] p. 3's "You are not a dependent of another person" and "the dependent or qualifying child of another
+      person" paraphrase the titles of Pub. 596 (2026), Rule 12, "You Cannot Be the Dependent of Another Person" (pp. 17-18), and
+      Rule 10, "You Cannot Be a Qualifying Child of Another Taxpayer" (p. 16). Their text keeps the exception: someone
+      whose every claimer isn't required to file, and files none or only to get back tax withheld or estimated tax paid,
+      isn't barred (p. 18; p. 16, "Child of person not required to file a return"; Instructions for Form 1040 ({year}),
+      line 27a, Step 3, question 6 and Step 4, questions 5 and 6; Taxi Lead, SUG-13881 TQ1). Otherwise 0, as [M1CWFC]
+      p. 3 says for every filer, also with a qualifying child, where IRC 32(c)(1)(A)(i) has no such test (Chengjun Yuan's
+      rule for state returns, SUG-12036; MN.cwfcLawNote names the statute's reading; Taxi Lead, SUG-13881 TQ2). A joint
+      return where someone can be claimed: none, Taxi's position for the federal return too (SUG-9533 Q1 (a)); for
+      Minnesota, [M1CWFC] p. 3's same bullet, which applies to every filer; and Pub. 596 (2026), Rule 12, Joint returns
+      (p. 18, in Chapter 3, without a qualifying child)
   MN.cwfc:
     label: The return can take the child tax credit and working family credit (1 for yes)
     formula: >-
-      if(line.MN.return == 0 or line.US.claimable == 1, 0, if(line.US.eicInvestment > param.mnCwfcInvestment, 0,
+      if(line.MN.return == 0 or (line.US.claimable == 1 and line.MN.joint == 1), 0, if(line.US.eicInvestment > param.mnCwfcInvestment, 0,
       if(answer.qualifyingChildOfOther == "taxpayer", 0,
+      if(count(dependants.DEP.inYear) == 0 and (line.MN.cwfcAge == 0 or line.US.eicMarriedNotJoint == 1), 0,
+      if(line.MN.cwfcNotDependent == 0, 0,
       if(line.MN.cwfcChildren + line.MN.cwfcOlder == 0 and line.MN.cwfcAge == 0, 0,
       if(line.US.eicMarriedNotJoint == 1, if(line.MN.cwfcChildren + line.MN.cwfcOlder > 0 and line.US.eicSeparated == 1,
-      if(line.US.eicNraSpouse == 1, 0, 1), 0), 1)))))
+      if(line.US.eicNraSpouse == 1, 0, 1), 0), 1)))))))
     source: >-
-      [M1CWFC] p. 3: not someone else's dependent or qualifying child (the federal earned income credit's question); investment income of $12,200 or less (the federal earned income
+      [M1CWFC] p. 3: not someone else's dependent (MN.cwfcNotDependent) or qualifying child (the federal earned income
+      credit's question: Pub. 596 (2026), Rules 10 and 13, pp. 16 and 18, with the exception for someone whose claimer
+      needn't file and files none or only for a refund); investment income of $12,200 or less (the federal earned income
       credit's Step 2); with no qualifying child or older child, you or your spouse 19 to 64 (a full-year resident has a
       main home in the United States); married filing separately, only with a qualifying child who lived with you and
       no shared home for the last six months of {year}, or a legal separation
@@ -1202,13 +1238,43 @@ lines:
   MN.amtNote:
     label: The return owes Minnesota's alternative minimum tax (1 for yes)
     formula: "if(line.MN1.11 > 0, 1, 0)"
+  # Taxi's entries for someone who can be claimed, under the federal exception, go against the words of [M1-I] p. 14 and
+  # [M1CWFC] p. 3, which don't name it; the worksheet says why (figures SUG-13881 §2.2).
+  MN.exemptionNote:
+    label: Line 5 counts dependents of someone who can be claimed, under the federal exception (1 for yes)
+    formula: "if(line.MN.return == 1 and line.US.claimable == 1 and line.MN1.5 > 0, 1, 0)"
+  MN.cwfcNote:
+    label: Schedule M1CWFC's credits go to someone who can be claimed, under the federal exception (1 for yes)
+    formula: "if(line.MN.return == 1 and line.US.claimable == 1 and line.MNCW.15 > 0, 1, 0)"
+  # Chengjun Yuan's rule for state returns (SUG-12036; Minnesota, SUG-11882): follow Schedule M1CWFC, with a note naming
+  # the statute's reading (Taxi Lead, SUG-13881 TQ2). MN.cwfc's tests in its order, with the dependency test reversed and
+  # a qualifying child or older child required: of MN.cwfc's tests, only the dependency test fails; it asks nothing new.
+  MN.cwfcLawNote:
+    label: The worksheet names the statute's reading of Schedule M1CWFC for a dependent with a qualifying child (1 for yes)
+    formula: >-
+      if(line.MN.return == 0 or line.US.claimable == 0 or line.MN.joint == 1, 0,
+      if(line.US.eicInvestment > param.mnCwfcInvestment, 0,
+      if(answer.qualifyingChildOfOther == "taxpayer", 0,
+      if(count(dependants.DEP.inYear) == 0, 0,
+      if(line.MN.cwfcNotDependent == 1, 0,
+      if(line.MN.cwfcChildren + line.MN.cwfcOlder == 0, 0,
+      if(line.US.eicMarriedNotJoint == 1, if(line.US.eicSeparated == 1, if(line.US.eicNraSpouse == 1, 0, 1), 0), 1)))))))
+    source: >-
+      [M1CWFC] p. 3: "You are not a dependent of another person", among the requirements every filer "must meet" (two
+      bullets beside it are only for those with no qualifying children; this one isn't); Minn. Stat. 290.0671, subd. 1(a)
+      and 290.0661, subd. 2, through IRC 32(c)(1)(A)(i), which has no dependency test for someone with a qualifying child;
+      Chengjun Yuan's rule for state returns (SUG-12036): follow the instructions, with a note naming the statute's reading
+      (Taxi Lead, SUG-13881 TQ2)
 
   # Schedule M1DQC (SUG-9743 §9): the dependents claimed, and the qualifying children and older children of the credits.
   DEP.mnOnDqc:
     each: dependant
     label: Listed on Schedule M1DQC (1 for yes)
-    formula: "if(line.DEP.dependent == 1 or line.DEP.mnQualifyingChild == 1 or line.DEP.mnOlderChild == 1, 1, 0)"
-    source: "[M1DQC] p. 1: your dependents and qualifying children, for the credits and subtractions that read them"
+    formula: "if(line.DEP.mnQualifyingChild == 1 or line.DEP.mnOlderChild == 1, 1, if(return.line.US.claimsDependants == 1, line.DEP.dependent, 0))"
+    source: >-
+      [M1DQC] p. 1: your dependents and qualifying children, for the credits and subtractions that read them; p. 2: "the
+      same dependents on your Minnesota individual income tax return that you claimed on your federal Form 1040", so a
+      dependent only where the federal return claims dependants (US.claimsDependants; figures SUG-13881 §4)
   MN.dqcChildren:
     label: Dependents and qualifying children on Schedule M1DQC
     formula: "if(line.MN.return == 1, sum(dependants.DEP.mnOnDqc), 0)"

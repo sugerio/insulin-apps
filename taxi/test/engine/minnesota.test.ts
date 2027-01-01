@@ -515,13 +515,73 @@ describe("Minnesota's 2026 Form M1", () => {
       expect(line(separate, "MN.cwfc", "p2")).toBe("0");
     });
 
-    it("4: someone who can be claimed as a dependent takes the dependent's standard deduction, no exemptions and no renter's or working family credit, claimed or not", () => {
+    it("4: someone who can be claimed as a dependent takes the dependent's standard deduction, and no exemptions or renter's or working family credit when the person who can claim them must file, claimed or not", () => {
       for (const claimed of [true, false]) {
         const student = changed("mn-dependent-student", { answers: { p1: { claimedAsDependent: claimed, mnCrpRent: "6000" } } });
         expect(line(student, "MN.standard")).toBe("3350");
         expect(line(student, "MN1.5")).toBe("0");
         expect(line(student, "MNRENT.13")).toBe("0");
         expect(line(student, "MNREF.2")).toBe("0");
+      }
+    });
+  });
+
+  // Incident SUG-9532, figures SUG-13881 (Taxi Lead's decision (A) on SUG-13866): someone who can be claimed, whose every
+  // claimer needn't file and files none or only for a refund, claims their dependents federally (#282), so Minnesota's
+  // line 5 counts them (Minn. Stat. 290.0121, subd. 1(a)(1)) and Schedule M1CWFC follows the federal earned income credit
+  // (290.0671, subd. 1(a)). The amounts are the golden cases' (us-2026/mn-claimable-*).
+  describe("someone who can be claimed, whose every claimer needn't file and files none or only for a refund", () => {
+    const missing = (input: EngineInput) =>
+      new Evaluation(rules, input).result().people.find((each) => each.personId === "p1")!.missing.map((each) => each.question);
+
+    it("counts their dependents on line 5, as the federal return claims them, and not when a claimer must file", () => {
+      expect([line(golden("mn-claimable-hoh-refund-only"), "US.claimsDependants"), line(golden("mn-claimable-hoh-refund-only"), "MN1.5")]).toEqual(["1", "5300"]);
+      expect([line(golden("mn-claimable-hoh"), "US.claimsDependants"), line(golden("mn-claimable-hoh"), "MN1.5")]).toEqual(["0", "0"]);
+      // Line 4 stays the Worksheet for Line 4 - Dependent Standard Deduction either way (290.0123, subd. 3; SUG-8967 (A)).
+      for (const name of ["mn-claimable-hoh-refund-only", "mn-claimable-hoh"]) expect(line(golden(name), "MN1.4")).toBe(line(golden(name), "MN.standardDependent"));
+    });
+
+    it("says on the worksheet why line 5 and Schedule M1CWFC differ from the instructions, and names the statute's reading where Taxi follows the schedule", () => {
+      const minnesota = rules.states.find((state) => state.code === "MN")!;
+      const notes = (name: string) => {
+        const evaluation = new Evaluation(rules, golden(name));
+        return stateNotes(minnesota, (id) => evaluation.line("p1", id).value);
+      };
+      const exemption = /^Someone can claim you as a dependent, but each person who can needn't file a 2026 return .* line 5 counts them, because Minnesota's exemption counts your dependents as sections 151 and 152 of the Internal Revenue Code define them \(Minn\. Stat\. 290\.0121, subd\. 1\)\./;
+      const credit = /^Taxi includes Schedule M1CWFC's credit though someone can claim you as a dependent: each person who can needn't file a 2026 return/;
+      const law = /^Schedule M1CWFC says a dependent of another person isn't eligible for the child tax credit and working family credit, and Taxi follows it: .* Ask the Minnesota Department of Revenue or a tax professional before claiming them\.$/;
+      const said = (name: string) => notes(name).filter((text) => [exemption, credit, law].some((each) => each.test(text)));
+      expect(said("mn-claimable-hoh-refund-only")).toEqual([expect.stringMatching(exemption), expect.stringMatching(credit)]);
+      expect(said("mn-claimable-wfc-refund-only")).toEqual([expect.stringMatching(credit)]);
+      expect(said("mn-claimable-child-claimer-files")).toEqual([expect.stringMatching(law)]);
+      for (const name of ["mn-claimable-hoh", "mn-claimable-wfc", "mn-dependent-student"]) expect(said(name)).toEqual([]);
+    });
+
+    it("asks whether the claimer files only for a refund of someone with no dependant only where it decides Schedule M1CWFC", () => {
+      // At 21 with no dependant the federal return doesn't ask it (no earned income credit before 25): Minnesota does.
+      const unanswered = (change: (input: EngineInput) => void = () => {}) => {
+        const input = golden("mn-claimable-wfc-refund-only");
+        delete input.answers.p1!.claimerRefundOnly;
+        change(input);
+        return input;
+      };
+      expect(missing(unanswered())).toContain("claimerRefundOnly");
+      expect(line(unanswered(), "MN.cwfc")).toBeUndefined();
+      // Not at 65 or over, nor of someone else's qualifying child: the credit's other tests rule it out first.
+      expect(missing(unanswered((input) => { input.people[0]!.birthDate = "1958-06-06"; }))).not.toContain("claimerRefundOnly");
+      expect(missing(unanswered((input) => { input.answers.p1!.qualifyingChildOfOther = "taxpayer"; }))).not.toContain("claimerRefundOnly");
+      // Nor of someone who can't be claimed.
+      expect(missing(unanswered((input) => { input.answers.p1!.canBeClaimed = false; }))).not.toContain("claimerRefundOnly");
+    });
+
+    it("gives a joint return where a spouse can be claimed no line 5 and no Schedule M1CWFC, and doesn't ask", () => {
+      // A couple someone can claim claims no one (SUG-9533 Q1 (a)), and [M1CWFC] p. 3's dependency bullet applies to every
+      // filer; Pub. 596 (2026), Rule 12, Joint returns.
+      for (const claimerRefundOnly of [true, undefined]) {
+        const input = changed("mn-joint-children-k12-529", { answers: { p1: { canBeClaimed: true } } });
+        if (claimerRefundOnly !== undefined) input.answers.p1!.claimerRefundOnly = claimerRefundOnly;
+        expect(missing(input)).not.toContain("claimerRefundOnly");
+        expect(["US.claimsDependants", "MN1.5", "MN.cwfc", "MNCW.15", "MN.exemptionNote", "MN.cwfcNote", "MN.cwfcLawNote"].map((id) => line(input, id))).toEqual(["0", "0", "0", "0", "0", "0", "0"]);
       }
     });
   });
@@ -769,6 +829,41 @@ describe("Minnesota's 2026 Form M1", () => {
       expect(rowsOf(taxed, "MNR")).toEqual(expect.arrayContaining([["Page 1, line 5a", "4000"], ["Page 1, line 5b", "500"], ["Page 1, line 5", "3500"]]));
       const rent = rowsOf(retiree, "MNRENT");
       expect(rent).toContainEqual(["Page 1, line 3", rent.find(([where]) => where === "Page 1, line 1")![1]]);
+    });
+
+    it("ticks Schedule M1DQC's row 6 only for a dependent the federal return claims, as line 5 counts them (figures SUG-13881 §4)", () => {
+      // Each case's one child, a qualifying child (row 11) listed either way; row 6 only where someone who can be claimed
+      // claims him, as their every claimer needn't file and files none or only for a refund ([M1DQC] p. 2, row 6).
+      const boxes = (name: string) => {
+        const rows = rowsOf(golden(name), "MNDQC").map(([where]) => where!);
+        return ["Page 1, Check the box if you are claiming them as a dependent", "Page 1, Check the box if they are a qualifying child"].map(
+          (box) => rows.filter((where) => where.startsWith(box)).length,
+        );
+      };
+      expect(boxes("mn-claimable-hoh-refund-only")).toEqual([1, 1]);
+      expect(boxes("mn-claimable-hoh")).toEqual([0, 1]);
+      expect(boxes("mn-claimable-child-claimer-files")).toEqual([0, 1]);
+    });
+
+    it("lists a dependent who is no qualifying child on Schedule M1DQC only where the federal return claims them", () => {
+      // mn-claimable-hoh-refund-only with her father or mother, a qualifying relative living with her all year: listed,
+      // row 6 checked and counted on line 5 with the exception; left off M1DQC when her claimer must file, as the federal
+      // return claims neither (M1DQC p. 2).
+      const withParent = (claimerRefundOnly: boolean) => {
+        const input = changed("mn-claimable-hoh-refund-only", { answers: { p1: { claimerRefundOnly } } });
+        input.family.dependants.push({
+          id: "d3", name: "Iris Vang", birthDate: "1962-09-09",
+          answers: { relationship: "parent", monthsWithYou: "12", grossIncome: "0", supportedByYou: true, filedJointReturn: false, citizenOrResident: true, hasSSN: true },
+        });
+        return input;
+      };
+      const count = (input: EngineInput, box: string) => rowsOf(input, "MNDQC").filter(([where]) => where!.startsWith(box)).length;
+      for (const [claimerRefundOnly, listed, dependents, exemptions] of [[true, 2, 2, "10600"], [false, 1, 0, "0"]] as const) {
+        const input = withParent(claimerRefundOnly);
+        expect(count(input, "Page 1, First name and middle initial")).toBe(listed);
+        expect(count(input, "Page 1, Check the box if you are claiming them as a dependent")).toBe(dependents);
+        expect(line(input, "MN1.5")).toBe(exemptions);
+      }
     });
 
     it("lists Schedule M1PSC with what to type for each stillborn child, and no line 8, a part-year resident's", () => {

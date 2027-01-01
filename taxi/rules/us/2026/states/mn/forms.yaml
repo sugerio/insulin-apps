@@ -568,7 +568,8 @@ forms:
       fields:
         firstName: { text: firstName }
         lastName: { text: lastName }
-        dependent: { tick: "line.DEP.dependent == 1" }
+        # Row 6, "if you claimed the individual as a dependent on your federal return" (figures SUG-13881 §4).
+        dependent: { tick: "if(return.line.US.claimsDependants == 1, line.DEP.dependent == 1, false)" }
         months: { count: "dependant.answer.monthsWithYou" }
         qualifying: { tick: "line.DEP.mnQualifyingChild == 1" }
         older: { tick: "line.DEP.mnOlderChild == 1" }

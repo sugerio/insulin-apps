@@ -361,8 +361,11 @@ describe("the in-app Docs", () => {
     const flat = (text: string) => text.replace(/\s+/g, " ").replace(/\*\*/g, "");
     const listed = "your father or mother, a grandparent or other ancestor (by birth or adoption), your stepfather or stepmother,";
     const earlier = /Taxi used to count a step-grandparent or a foster parent, answered as a parent, grandparent or stepparent, as a relative who doesn't have to live with you: .*answer the new question on their card where Personal info asks it \(how they are related to you\) and print it again/;
+    // Reg. §1.2-2(b)(4): a grandparent or stepparent who legally adopted you is your father or mother for Test 1.
+    const adopted = "A grandparent or stepparent who didn't legally adopt you qualifies you only by living with you more than half the year";
     const publicPage = (name: string) => flat(readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8"));
     expect(publicPage("tax-basics")).toContain(listed);
+    expect(publicPage("tax-basics")).toContain(adopted);
     expect(publicPage("overview")).toMatch(earlier);
     expect(publicPage("profile")).toContain("for a parent, grandparent or stepparent, another relative or a descendant, how they are related, where it decides");
     expect(publicPage("profile")).not.toContain("whether they are your father or mother");
@@ -370,6 +373,7 @@ describe("the in-app Docs", () => {
     await screen.findByRole("heading", { level: 1 });
     const page = flat(screen.getByRole("article").textContent ?? "");
     expect(page).toContain(listed);
+    expect(page).toContain(adopted);
     expect(page).toMatch(earlier);
     expect(page).toContain("Personal info asks how a parent, grandparent or stepparent is related to you, where it decides");
   });
@@ -808,7 +812,7 @@ describe("the in-app Docs", () => {
     expect(text).toMatch(/a dependant who lived with you half the year or less, an aunt, uncle, cousin, in-law or other relative, or an unrelated dependant/);
     expect(text).toMatch(/if a dependant died in 2025, check their months, counting only the part of 2025 they were alive \(12 if your home was theirs all of that time, 7 if it was theirs more than half of that time/);
     expect(text).toMatch(/A grandparent or stepparent who lived with you until they died makes you head of household only when their months say so/);
-    expect(text).toMatch(/A grandparent or stepparent qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
+    expect(text).toMatch(/A grandparent or stepparent who didn't legally adopt you qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were alive/);
     expect(text).toMatch(/proof that you or your spouse paid at least \$600 of the child's support/);
   });
 

@@ -159,9 +159,9 @@ export const usTaxBasics: DocTopic = {
           <p>
             Head of household needs, besides being unmarried, either a qualifying person who lived with you more than half the year in a home whose
             cost you paid over half of, or your father or mother (by birth or adoption), your dependent, whose own home (or rest home) you paid over
-            half the cost of for the whole year: they don't have to live with you. A grandparent or stepparent qualifies you only by living with you
-            more than half the year, or, if they died during it, more than half of the part of it they were alive. Medical bills you pay for a
-            parent count toward their support, not toward the cost of their home.
+            half the cost of for the whole year: they don't have to live with you. A grandparent or stepparent who didn't legally adopt you
+            qualifies you only by living with you more than half the year, or, if they died during it, more than half of the part of it they were
+            alive. Medical bills you pay for a parent count toward their support, not toward the cost of their home.
           </p>
           <p>
             When a child's parents are divorced or separated, or lived apart all of the last 6 months of the year, the parent the child lived

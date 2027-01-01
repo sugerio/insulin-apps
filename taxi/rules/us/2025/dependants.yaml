@@ -247,14 +247,15 @@ questions:
       mother; a foster parent is someone you were placed with as a foster child by an authorized placement agency or a
       court. Filing jointly, they can be related this way to your spouse instead; on any other return only how they are
       related to you counts, so your spouse's grandparent or stepparent is another relationship. If more than one
-      relationship applies, choose one of the first three that fits; if they are your in-law, choose Another relative
-      for their relationship to you instead. If none of the first three fits, they are your dependent only if they lived
-      with you all of {year} as a member of your household, and they can't let you file as head of household. Head of
-      household through someone who lived with you half of {year} or less is only for your father or mother; anyone
-      else must have lived with you more than half of {year} (time away at school, in hospital or on vacation counts as
-      time with you). For someone who died in {year}, these halves are of the part of {year} they were alive: if your
-      home was theirs more than half of that time, change the months they lived with you to 7, or to 12 if it was theirs
-      all of that time.
+      relationship applies, choose one of the first three that fits, your father or mother before the others (anyone
+      who legally adopted you is your father or mother, even a grandparent or stepparent); if they are your in-law,
+      choose Another relative for their relationship to you instead. If none of the first three fits, they are your
+      dependent only if they lived with you all of {year} as a member of your household, and they can't let you file as
+      head of household. Head of household through someone who lived with you half of {year} or less is only for your
+      father or mother; anyone else must have lived with you more than half of {year} (time away at school, in hospital
+      or on vacation counts as time with you). For someone who died in {year}, these halves are of the part of {year}
+      they were alive: if your home was theirs more than half of that time, change the months they lived with you to 7,
+      or to 12 if it was theirs all of that time.
     options: [fatherMother, ancestor, stepparent, other]
     optionLabels:
       fatherMother: Your father or mother, by birth or adoption
@@ -903,11 +904,12 @@ lines:
       that rule. Pub. 501, Table 4: an unmarried qualifying child whether or not they meet the citizen or resident test,
       and never a relative who is your qualifying relative only because they lived with you all year as a member of your
       household. 26 USC §2(b)(1)(A), §2(b)(3)(B)(i), §151(e)
-  # Test 1: your father or mother (parentKind `fatherMother`, by birth or adoption; not a grandparent or stepparent,
-  # who must live with you: figures, SUG-13924 §3.3), your qualifying relative, who lived with you 6 months or less in a
-  # home that was their main home all year, whose cost you paid over half of (figures, SUG-8915 §A4.3; a home that
-  # moved counts as one, over the year). They must be your dependent, with a number (decision O4), so not when someone
-  # can claim you (figures, SUG-8917 §4.1).
+  # Test 1: your father or mother (parentKind `fatherMother`, by birth or adoption, so a grandparent or stepparent who
+  # legally adopted you too: Reg. §1.2-2(b)(4); any other grandparent or stepparent must live with you: figures,
+  # SUG-13924 §3.3), your qualifying relative, who lived with you 6 months or less in a home that was their main home
+  # all year, whose cost you paid over half of (figures, SUG-8915 §A4.3; a home that moved counts as one, over the
+  # year). They must be your dependent, with a number (decision O4), so not when someone can claim you (figures,
+  # SUG-8917 §4.1).
   DEP.hohParent:
     each: dependant
     label: Your father or mother who lets you file as head of household without living with you (1 for yes)

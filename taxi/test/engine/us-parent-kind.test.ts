@@ -83,4 +83,17 @@ describe("a parent, grandparent or stepparent", () => {
     // The yes/no it replaces is asked no more.
     for (const each of [2025, 2026] as const) expect(rules[each].questions.has("fatherOrMother"), String(each)).toBe(false);
   });
+
+  it("asks someone who legally adopted you, a grandparent or stepparent included, to be answered as your father or mother", () => {
+    // Reg. §1.2-2(b)(4): only that answer passes Test 1, so an adoptive grandmother living elsewhere answered as a
+    // grandparent would lose head of household.
+    for (const each of [2025, 2026] as const) {
+      expect(rules[each].questions.get("parentKind")!.help, String(each)).toContain(
+        "choose one of the first three that fits, your father or mother before the others (anyone who legally adopted you is your father or mother, even a grandparent or stepparent)",
+      );
+    }
+    const adoptive = golden("us-2026/adoptive-parent-elsewhere");
+    expect(lines(adoptive, ["US.hoh", "F1040.34"])).toEqual(["1", "1912"]);
+    expect(lines(withDependant(adoptive, { parentKind: "ancestor" }), ["US.hoh", "F1040.34"])).toEqual(["0", "877"]);
+  });
 });

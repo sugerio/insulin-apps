@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { api } from "#shared";
 import { Button } from "@/components/ui/button.tsx";
 import { Checkbox } from "@/components/ui/checkbox.tsx";
@@ -51,6 +51,28 @@ const CHECK_LABELS: Record<api.LedgerVerification["checks"][number]["name"], str
   documents: "Stored documents",
 };
 
+/**
+ * Which of a card's dialogs is open, and what it starts from: `read`, what the card last read. A dialog that refuses a
+ * stale write reads it again only for itself, so the card reads it again whenever one closes (`closed`, then the
+ * card's reload). A dialog asked for after that, or while the card is being read again, opens only from a newer answer;
+ * once open, it stays open whatever is read meanwhile.
+ */
+function useDialogOnFreshRead<T>(read: unknown, reading: boolean): [T | null, (dialog: T) => void, () => void] {
+  const [asked, setAsked] = useState<{ dialog: T; open: boolean } | null>(null);
+  // What the card showed when a dialog last closed: perhaps older than the server's answer, so nothing opens from it.
+  const [left, setLeft] = useState<{ read: unknown } | null>(null);
+  const fresh = !reading && (left === null || left.read !== read);
+  useEffect(() => {
+    if (asked && !asked.open && fresh) setAsked({ dialog: asked.dialog, open: true });
+  }, [asked, fresh]);
+  const ask = (dialog: T) => setAsked({ dialog, open: false });
+  const closed = () => {
+    setAsked(null);
+    setLeft({ read });
+  };
+  return [asked?.open ? asked.dialog : null, ask, closed];
+}
+
 function StatusBadge({ status }: { status: api.JobStatus | null }) {
   if (!status) return <>{DASH}</>;
   const [label, tone] = STATUS_BADGES[status];
@@ -68,14 +90,19 @@ export function SystemPage() {
 }
 
 function SystemBody() {
-  const { orgId, org, format, reloadOrg } = useWorkspace();
+  const { orgId, org, format, reloadOrg, reloadingOrg } = useWorkspace();
   const toast = useToast();
   const status = useResource((signal) => apiRequest(api.routes.getSystemStatus, { params: { orgId }, signal }), [orgId]);
-  const [freezeOpen, setFreezeOpen] = useState(false);
-  const [holdOpen, setHoldOpen] = useState(false);
-  const [holderViewOpen, setHolderViewOpen] = useState(false);
+  // The freeze, the holder view and the holder-mail hold: each switch's dialog starts from the company. It waits for the
+  // page's status too, which the hold's button reads, so the dialog never opens the other way from the button.
+  const [switching, setSwitching, switchClosed] = useDialogOnFreshRead<"freeze" | "holderView" | "hold">(org, reloadingOrg || status.loading);
   const [verifying, setVerifying] = useState(false);
   const incident = org.settings.incident.readOnly;
+  const closeSwitch = () => {
+    switchClosed();
+    reloadOrg();
+    status.reload();
+  };
   const verify = async () => {
     setVerifying(true);
     try {
@@ -95,7 +122,7 @@ function SystemBody() {
           <Card
             id="freeze"
             title="Incident freeze"
-            right={<Button type="button" size="sm" variant={incident ? "default" : "outline"} onClick={() => setFreezeOpen(true)}>{incident ? "Lift the freeze" : "Freeze the records"}</Button>}
+            right={<Button type="button" size="sm" variant={incident ? "default" : "outline"} onClick={() => setSwitching("freeze")}>{incident ? "Lift the freeze" : "Freeze the records"}</Button>}
           >
             <p className="text-sm">
               {incident
@@ -108,7 +135,7 @@ function SystemBody() {
           <Card
             id="holder-view"
             title="Holder view"
-            right={<Button type="button" size="sm" variant={org.settings.holderView.off ? "default" : "outline"} aria-label={org.settings.holderView.off ? "Turn on the holder view" : "Turn off the holder view"} onClick={() => setHolderViewOpen(true)}>{org.settings.holderView.off ? "Turn on" : "Turn off"}</Button>}
+            right={<Button type="button" size="sm" variant={org.settings.holderView.off ? "default" : "outline"} aria-label={org.settings.holderView.off ? "Turn on the holder view" : "Turn off the holder view"} onClick={() => setSwitching("holderView")}>{org.settings.holderView.off ? "Turn on" : "Turn off"}</Button>}
           >
             <p className="text-sm">
               {org.settings.holderView.off
@@ -116,7 +143,7 @@ function SystemBody() {
                 : "On: holders see their holdings as the company's rules allow. Turning it off shows every holder No access until it's turned on."}
             </p>
           </Card>
-          <MailCard outbox={data.outbox} digest={data.deliveryDigest} onHold={() => setHoldOpen(true)} onChanged={status.reload} />
+          <MailCard outbox={data.outbox} digest={data.deliveryDigest} onHold={() => setSwitching("hold")} onChanged={status.reload} />
           <StaffCard />
           <Card
             id="checks"
@@ -171,15 +198,9 @@ function SystemBody() {
               </TableBody>
             </Table>
           </Card>
-          {holdOpen ? (
-            <HolderMailHoldDialog org={org} onClose={() => setHoldOpen(false)} onDone={() => { setHoldOpen(false); reloadOrg(); status.reload(); }} />
-          ) : null}
-          {holderViewOpen ? (
-            <HolderViewDialog org={org} onClose={() => setHolderViewOpen(false)} onDone={() => { setHolderViewOpen(false); reloadOrg(); }} />
-          ) : null}
-          {freezeOpen ? (
-            <IncidentFreezeDialog org={org} onClose={() => setFreezeOpen(false)} onDone={() => { setFreezeOpen(false); reloadOrg(); status.reload(); }} />
-          ) : null}
+          {switching === "hold" ? <HolderMailHoldDialog org={org} onClose={closeSwitch} onDone={closeSwitch} /> : null}
+          {switching === "holderView" ? <HolderViewDialog org={org} onClose={closeSwitch} onDone={closeSwitch} /> : null}
+          {switching === "freeze" ? <IncidentFreezeDialog org={org} onClose={closeSwitch} onDone={closeSwitch} /> : null}
         </div>
       )}
     </ResourceView>
@@ -348,6 +369,12 @@ function heldAccess(person: api.SeenPerson): string {
   return `${api.STAFF_APP_ROLE_LABELS[person.appRole]}${person.orgRole && person.orgRole !== "APPS" ? ` · organization ${api.ORG_ROLE_LABELS[person.orgRole]}` : ""}`;
 }
 
+/** The entry Approve… adds for someone seen: what they hold, while the list allows them less; otherwise null. */
+function approvalOf(person: api.SeenPerson | undefined): api.ApprovedStaffEntry | null {
+  if (!person?.email || (person.check !== "not_listed" && person.check !== "above_level")) return null;
+  return { email: person.email, appRole: person.appRole, orgRole: person.orgRole === "APPS" ? null : person.orgRole };
+}
+
 /**
  * The approved staff list (`GET …/approved-staff`): whether the check is on, the people seen with staff access with how
  * each compares with the list, and the list itself, edited in a dialog.
@@ -355,12 +382,17 @@ function heldAccess(person: api.SeenPerson): string {
 function StaffCard() {
   const { orgId, format } = useWorkspace();
   const list = useResource((signal) => apiRequest(api.routes.getApprovedStaff, { params: { orgId }, signal }), [orgId]);
-  const [editing, setEditing] = useState<{ adding: api.ApprovedStaffEntry | null } | null>(null);
+  // Approve… names the person by their user id: what they hold is taken from the list as the dialog opens.
+  const [editing, setEditing, editingClosed] = useDialogOnFreshRead<{ approving: string | null }>(list.data, list.loading);
+  const close = () => {
+    editingClosed();
+    list.reload();
+  };
   return (
     <Card
       id="staff"
       title="Approved staff"
-      right={<Button type="button" size="sm" variant="outline" disabled={!list.data} onClick={() => setEditing({ adding: null })}>{list.data?.enabled ? "Edit the list" : "Set up the list"}</Button>}
+      right={<Button type="button" size="sm" variant="outline" disabled={!list.data} onClick={() => setEditing({ approving: null })}>{list.data?.enabled ? "Edit the list" : "Set up the list"}</Button>}
     >
       <ResourceView resource={list}>
         {(data) => (
@@ -399,10 +431,8 @@ function StaffCard() {
                         <TableCell>{format.dateTime(person.lastSeenAt)}</TableCell>
                         <TableCell>{badge ? <Badge tone={badge[1]}>{badge[0]}</Badge> : DASH}</TableCell>
                         <TableCell className="text-right">
-                          {person.email !== null && (person.check === "not_listed" || person.check === "above_level") ? (
-                            <Button type="button" size="sm" variant="outline" onClick={() => setEditing({
-                              adding: { email: person.email!, appRole: person.appRole, orgRole: person.orgRole === "APPS" ? null : person.orgRole },
-                            })}>Approve…</Button>
+                          {approvalOf(person) ? (
+                            <Button type="button" size="sm" variant="outline" onClick={() => setEditing({ approving: person.userId })}>Approve…</Button>
                           ) : null}
                         </TableCell>
                       </TableRow>
@@ -412,7 +442,12 @@ function StaffCard() {
               </Table>
             )}
             {editing ? (
-              <ApprovedStaffDialog list={data} adding={editing.adding} onClose={() => setEditing(null)} onDone={() => { setEditing(null); list.reload(); }} />
+              <ApprovedStaffDialog
+                list={data}
+                adding={approvalOf(data.people.find((person) => person.userId === editing.approving))}
+                onClose={close}
+                onDone={close}
+              />
             ) : null}
           </>
         )}

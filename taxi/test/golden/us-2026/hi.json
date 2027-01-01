@@ -8073,8 +8073,8 @@
 "filedJointReturn":false,
 "citizenOrResident":true,
 "hasSSN":true,
-"fatherOrMother":true,
-"paidHalfOfParentHome":false
+"paidHalfOfParentHome":false,
+"parentKind":"fatherMother"
 }
 }
 ]

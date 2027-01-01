@@ -274,12 +274,19 @@ describe("Quebec: the amount for a severe and prolonged impairment in the year o
       expect(value("p1", "TP1.376")).toBe(year === 2025 ? "0.04" : "0");
       expect(value("p1", "QCP.adapted")).toBe("1");
       expect(value("p1", "QCP.87")).toBe(value("p1", "QCP.84_2"));
-      if (year === 2026) expect(value("p1", "TP1.456")).toBe("1196.8");
+      // But the supplement is part of the Family Allowance, received for them for December, the month they turned 18: not
+      // an eligible individual (Taxation Act 1029.8.116.1, paragraph a; qcCountedAsChild, SUG-11606), so no premium.
+      if (year === 2026) expect(value("p1", "QCP.87")).toBe("1196.8");
+      expect(value("p1", "QCP.eligible")).toBe("0");
+      expect(value("p1", "TP1.456")).toBe("0");
       // The spouse with the impairment turned 18 in December, and the one who works claims the premium.
       const couple = inputOf("qc-couple-adapted-work-premium", year);
       const before = evaluate(couple).value("p1", "QCP.84_2");
       couple.people[1]!.birthDate = `${year - 18}-12-10`;
       couple.answers.p2![SUPPLEMENT] = "untilBirthday";
+      // The Family Allowance received for the spouse for December counts them as a parent's child, so the one who works
+      // claims it whatever their work incomes (SUG-11606).
+      couple.answers.p2!.qcCountedAsChild = true;
       const turned18 = evaluate(couple);
       expect(turned18.value("p2", "TP1.376")).toBe(year === 2025 ? "0.04" : "0");
       expect(turned18.value("p1", "QCP.adapted")).toBe("1");

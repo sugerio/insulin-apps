@@ -92,7 +92,9 @@
 "dependants":[{"id":"d1","name":"Émile Bouchard","birthDate":"2019-03-15","answers":{"qcDrugDependentChild":true}}]
 },
 "answers":{
-"p1":{"differ":{"maritalChangeInYear":false}},
+"p1":{
+"differ":{"maritalChangeInYear":false,"qcWorkPremiumChild":true,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}
+},
 "p2":{
 "differ":{
 "hasSelfEmployment":true,
@@ -105,7 +107,8 @@
 "loggingTax":false,
 "maritalChangeInYear":false,
 "childCareLivedTogether":"yes",
-"childCareOtherSupporter":"no"
+"childCareOtherSupporter":"no",
+"qcWorkPremiumStudent":"no"
 }
 }
 },
@@ -1035,7 +1038,10 @@
 "childCareExpenses":"4000",
 "dependantNetIncome":"0",
 "eligibleDependantInYear":true,
-"childCareOtherSupporter":"no"
+"childCareOtherSupporter":"no",
+"qcWorkPremiumChild":true,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes"
 }
 }
 },

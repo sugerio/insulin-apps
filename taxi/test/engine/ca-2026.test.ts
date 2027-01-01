@@ -61,12 +61,15 @@ describe("the Canada workers benefit in Quebec, Alberta and Nunavut for 2026 (th
 
   /**
    * A single employee with every question answered (single-employee-qc's answers), in `province`, earning `wages`. In
-   * Nunavut, over $60,000, that includes not being a single parent at any time in the year (NU479, SUG-11376).
+   * Nunavut, over $60,000, that includes not being a single parent at any time in the year (NU479, SUG-11376). In Quebec,
+   * that includes the work premium's questions (no designated child, not a student, the status condition met; SUG-11606),
+   * which a child's rate or the adapted premium reaches at these incomes.
    */
   const single = (province: string, wages: number, answers: Record<string, string | boolean> = {}) => {
     const input = structuredClone(golden("single-employee-qc"));
     input.people[0]!.province = province;
-    input.answers.p1 = { ...input.answers.p1, ...(province === "NU" ? { nuSingleParent: false } : {}), ...answers };
+    const quebec: Record<string, string | boolean> = province === "QC" ? { qcWorkPremiumChild: false, qcWorkPremiumStudent: "no", qcWorkPremiumStatus: "yes" } : {};
+    input.answers.p1 = { ...input.answers.p1, ...(province === "NU" ? { nuSingleParent: false } : {}), ...quebec, ...answers };
     const amount = String(wages);
     input.slips = [
       { id: "s1", person: "p1", type: "T4", issuer: "Example Employer", boxes: { 14: amount, 24: amount, 26: amount, ...(province === "QC" ? { 56: amount } : {}) } },

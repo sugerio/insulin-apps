@@ -88,7 +88,7 @@ describe("2025 forms", () => {
     // A resident of Quebec: the T1 for residents of Quebec and its federal forms, then the TP-1 and its schedules.
     ["couple-kids-qc", "T1QC,T777,TP1,QCK,QCU", "T1QC,T778,TP1,QCC,QCK,QCU"],
     ["high-income-couple-qc", "T1QC,S9,TP1,QCK,QCU", "T1QC,S3,S11,TP1,QCG,QCK,QCT,QCU"],
-    ["one-earner-couple-student-qc", "T1QC,S2,S5,TP1,QCU", "T1QC,TP1"],
+    ["one-earner-couple-student-qc", "T1QC,S2,S5,TP1,QCP,QCU", "T1QC,TP1"],
     ["self-employed-qc", "T1QC,T2125,TP1,QCF,QCK,QCL,QCR,QCU"],
     ["senior-couple-qc", "T1QC,TP1,QCB,QCF,QCJ,QCK,QCQ", "T1QC,TP1,QCF,QCK"],
     ["single-employee-qc", "T1QC,S9,TP1,QCU"],

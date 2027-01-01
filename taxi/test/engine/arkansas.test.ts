@@ -444,6 +444,92 @@ describe("Arkansas's 2026 return (Form AR1000F)", () => {
     expect(unhandled(couple("4000")).join("\n")).toContain("adds what it doesn't exclude to line 8 (Form AR2441, Part III)");
   });
 
+  it("refuses dependent care benefits on separate returns (Filing Status 5) not treated as unmarried when the spouse had active-duty pay (R-AR10), asking about a spouse whose Arkansas return isn't here", () => {
+    // AR2441 line 18 takes the spouse's earned income from their own Form AR1000F line 8, which on Filing Status 5 leaves
+    // active-duty pay out: with $2,000 of benefits, a spouse whose pay is all active-duty pay makes AR2441 line 25 more than
+    // 0, while federal Form 2441 line 26 is 0 (tax check SUG-13588, L2).
+    const refusal = "Arkansas excludes at most $5,000";
+    const care = { paidForCare: true, careBenefitsForfeited: "0", careBenefitsCarriedOver: "0", householdEmployer: false, priorYearCare: false, priorDisallowedCtc: false, livedApartLastSixMonths: false };
+    const child = { id: "d1", name: "Leo Vega", birthDate: "2021-02-02", answers: { relationship: "child", monthsWithYou: "12", hasSSN: true, paidOwnSupport: false, filedJointReturn: false, citizenOrResident: true, careExpenses: "4000", careAccountPaid: "2000", cantCareForSelf: false, releasedToOther: false } };
+    /** The input with a child in care on `person`'s return, `amount` of it paid from their dependent care account (W-2 box 10). */
+    const withBenefits = (input: EngineInput, amount: string, person = "p1") => {
+      const changed = withBoxes(input, person, "W2", { "10": amount });
+      const claimed = { ...child, ...(person === "p1" ? {} : { claimedBy: person }), answers: { ...child.answers, careAccountPaid: amount } };
+      return { ...changed, family: { ...changed.family, dependants: [claimed] } };
+    };
+    /** ar-married-filing-separately's returns, living together, with $2,000 of benefits on the person preparing's. */
+    const separate = (p1: Answers = {}, p2: Answers = {}) => withBenefits(golden("ar-married-filing-separately", { p1: { ...care, ...p1 }, p2 }), "2000");
+    // Both returns here: the spouse's own active-duty pay, $30,000 of their $50,000 of wages.
+    const dutySpouse = separate({}, { arActiveDutyPay: "30000" });
+    expect([lineOf(dutySpouse, "AR.baseStatus"), lineOf(dutySpouse, "US.careUnmarried"), lineOf(dutySpouse, "F2441.15"), lineOf(dutySpouse, "F2441.26")]).toEqual(["5", "0", "2000", "0"]);
+    expect(lineOf(dutySpouse, "AR.ownActiveDuty", "p2")).toBe("30000");
+    expect(unhandled(dutySpouse).join("\n")).toContain(refusal);
+    expect(blockers(dutySpouse).p1!.join("\n")).toContain(refusal);
+    expect(lineOf(dutySpouse, "AR1000F.38")).toBeNull();
+    // The spouse's own return has no benefits, so it isn't refused; neither return asks about the spouse.
+    expect(unhandled(dutySpouse, "p2").join("\n")).not.toContain(refusal);
+    expect(asked(dutySpouse)).not.toContain("arSpouseActiveDuty");
+    expect(asked(dutySpouse, "p2")).not.toContain("arSpouseActiveDuty");
+    // Without it, as before.
+    expect(unhandled(separate())).toEqual([]);
+    expect(lineOf(separate(), "AR1000F.38")).toBe("4905");
+    // The other way round: the benefits on the spouse's return, the active-duty pay the person preparing's.
+    const reversed = withBenefits(golden("ar-married-filing-separately", { p1: { arActiveDutyPay: "30000" }, p2: care }), "2000", "p2");
+    expect([lineOf(reversed, "F2441.15", "p2"), lineOf(reversed, "F2441.26", "p2"), lineOf(reversed, "AR.ownActiveDuty")]).toEqual(["2000", "0", "30000"]);
+    expect(unhandled(reversed, "p2").join("\n")).toContain(refusal);
+    expect(unhandled(reversed).join("\n")).not.toContain(refusal);
+    expect(asked(reversed, "p2")).not.toContain("arSpouseActiveDuty");
+    // The spouse's Arkansas return not here, their return not in the year or none filed in Arkansas: whether they had
+    // active-duty pay is asked. Yes refuses; No works the return out as before.
+    const elsewhere = { spouseNonresidentAlien: false, qualifiedOvertime: "0", careSpouseEarned: "30000", separateSpouseBoxes: false, arSpouseItemizes: false };
+    const alone = (answers: Answers = {}) => {
+      const input = separate({ ...elsewhere, ...answers });
+      return { ...input, people: input.people.filter((person) => person.id === "p1"), answers: { p1: input.answers.p1! }, slips: input.slips.filter((slip) => slip.person === "p1") };
+    };
+    const inFlorida = (answers: Answers = {}) => {
+      const input = separate({ arSpouseItemizes: false, ...answers });
+      input.people = input.people.map((person) => (person.id === "p2" ? { ...person, province: "FL" } : person));
+      input.slips = input.slips.map((slip) => (slip.person === "p2" && slip.type === "W2" ? { ...slip, boxes: { ...slip.boxes, "15": "FL", "16": "0", "17": "0" } } : slip));
+      return input;
+    };
+    for (const spouseElsewhere of [alone, inFlorida]) {
+      expect(asked(spouseElsewhere())).toContain("arSpouseActiveDuty");
+      expect(lineOf(spouseElsewhere(), "AR1000F.38")).toBeNull();
+      expect(unhandled(spouseElsewhere({ arSpouseActiveDuty: true })).join("\n")).toContain(refusal);
+      expect(blockers(spouseElsewhere({ arSpouseActiveDuty: true })).p1!.join("\n")).toContain(refusal);
+      expect(lineOf(spouseElsewhere({ arSpouseActiveDuty: true }), "AR1000F.38")).toBeNull();
+      expect(unhandled(spouseElsewhere({ arSpouseActiveDuty: false }))).toEqual([]);
+      expect(lineOf(spouseElsewhere({ arSpouseActiveDuty: false }), "AR1000F.38")).toBe("4905");
+    }
+    expect(lineOf(inFlorida(), "AR.return", "p2")).toBe("0");
+    // Up to $2,500 it is asked; over it, or where R-AR10 refuses already (the person's own active-duty pay, or benefits
+    // the federal return taxes), it isn't.
+    expect(asked(withBenefits(alone(), "2500"))).toContain("arSpouseActiveDuty");
+    const over = withBenefits(alone(), "2501");
+    expect(unhandled(over).join("\n")).toContain(refusal);
+    expect(asked(over)).not.toContain("arSpouseActiveDuty");
+    const ownDuty = alone({ arActiveDutyPay: "10000" });
+    expect(unhandled(ownDuty).join("\n")).toContain(refusal);
+    expect(asked(ownDuty)).not.toContain("arSpouseActiveDuty");
+    const taxed = alone();
+    taxed.family = { ...taxed.family, dependants: taxed.family.dependants.map((each) => ({ ...each, answers: { ...each.answers, careExpenses: "1500" } })) };
+    expect(lineOf(taxed, "F2441.26")).toBe("500");
+    expect(unhandled(taxed).join("\n")).toContain(refusal);
+    expect(asked(taxed)).not.toContain("arSpouseActiveDuty");
+    // Living apart and treated as unmarried (line 18 is then the person's own earned income), no benefits, or a joint
+    // return: not asked, and as before.
+    const apart = alone({ livedApartLastSixMonths: true, paidHalfOfHome: true });
+    expect(lineOf(apart, "US.careUnmarried")).toBe("1");
+    expect(asked(apart)).not.toContain("arSpouseActiveDuty");
+    expect(unhandled(apart).join("\n")).not.toContain(refusal);
+    expect(asked(withBenefits(alone(), "0"))).not.toContain("arSpouseActiveDuty");
+    const joint = withBenefits(golden("ar-joint-separately-same-return", { p1: { ...care, spouseNeedsCare: false, careDisabledMonths: "0", careStudentMonths: "0" }, p2: { careDisabledMonths: "0", careStudentMonths: "0" } }), "2000");
+    expect(lineOf(joint, "F2441.15")).toBe("2000");
+    expect(asked(joint)).not.toContain("arSpouseActiveDuty");
+    expect(asked(joint, "p2")).not.toContain("arSpouseActiveDuty");
+    expect(unhandled(joint)).toEqual([]);
+  });
+
   it("refuses what every state's return refuses, in Arkansas's words", () => {
     const partYear = golden("ar-single-wages", { p1: { livedInStateAllYear: false } });
     expect(unhandled(partYear)).toEqual(["You didn't live in Arkansas all of 2026: you file Form AR1000NR, which Taxi doesn't prepare"]);

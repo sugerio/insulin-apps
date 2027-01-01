@@ -2560,8 +2560,9 @@ line 12f) come off your U.S. income only: gifts larger than what is left of it a
 such a loss, even with no U.S. income at all. Finish names Form 1116's statements: the deductions on lines 3a and 3b,
 how the Canadian amounts were converted into US dollars and, when the general category has a loss (part of your
 deductions goes with the wages you excluded on Form 2555), the foreign loss accounts that loss creates, with their
-balances. Canadian tax Form 1116 doesn't credit in the year is unused: it carries back one year and forward ten, and
-Finish names Schedule B (Form 1116) for each category with some, with its amount. With Form 1116, Credits also asks
+balances. Canadian tax Form 1116 doesn't credit in the year, other than the tax on wages you excluded on Form 2555
+(Form 1116, line 12), is unused: it carries back one year and forward ten, and Finish names Schedule B (Form 1116) for
+each category with some, with its amount. With Form 1116, Credits also asks
 each adult whether they have unused foreign tax from the 10 years before: Taxi doesn't put it on line 10 or work out
 what the year uses of it, so Finish names Schedule B (Form 1116) for it too, with the room in each category's limit,
 which uses it up whether or not you claim it. Canada's tax on U.S. interest and dividends isn't

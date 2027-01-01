@@ -1028,7 +1028,7 @@ describe("the in-app Docs", () => {
     const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
     for (const words of [text, publicDocs]) {
       expect(words).toMatch(/when the general category has a loss \(part of your deductions goes with the wages you excluded on Form 2555\), the foreign loss accounts that loss creates, with their balances/);
-      expect(words).toMatch(/Canadian tax Form 1116 doesn't credit in the year is unused: it carries back one year and forward ten, and Finish names Schedule B \(Form 1116\) for each category with some, with its amount/);
+      expect(words).toMatch(/Canadian tax Form 1116 doesn't credit in the year, other than the tax on wages you excluded on Form 2555 \(Form 1116, line 12\), is unused: it carries back one year and forward ten, and Finish names Schedule B \(Form 1116\) for each category with some, with its amount/);
       expect(words).toMatch(/With Form 1116, Credits also asks each adult whether they have unused foreign tax from the 10 years before: Taxi doesn't put it on line 10 or work out what the year uses of it, so Finish names Schedule B \(Form 1116\) for it too, with the room in each category's limit, which uses it up whether or not you claim it/);
     }
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");

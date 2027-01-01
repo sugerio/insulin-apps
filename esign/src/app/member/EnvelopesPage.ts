@@ -56,7 +56,9 @@ function Progress({ envelope }: { envelope: EnvelopeSummary }) {
   return h('div', { className: 'flex w-48 flex-col gap-1.5' },
     h('div', { role: 'progressbar', 'aria-label': 'Signed', 'aria-valuemin': 0, 'aria-valuemax': total, 'aria-valuenow': finishing ? total : signed, className: 'h-1.5 w-full overflow-hidden rounded-full bg-muted' },
       h('div', { className: 'h-full rounded-full bg-primary', style: { width: `${percent}%` } })),
-    h('span', { title: order, className: 'w-fit cursor-help text-sm underline decoration-dotted underline-offset-4' },
+    // A long name is cut short with an ellipsis inside the box; the text stays whole for screen readers, and the title
+    // lists every signer in full.
+    h('span', { title: order, className: 'w-fit max-w-full cursor-help truncate text-sm underline decoration-dotted underline-offset-4' },
       finishing ? 'Finishing' : envelope.current ? `Waiting for ${envelope.current.name}` : statusLabel(envelope.status)),
     h('span', { className: 'text-xs text-muted-foreground' }, `${finishing ? total : signed} of ${total} signed`))
 }
@@ -216,7 +218,8 @@ export function EnvelopesPage({ me, status = '' }: { me: Me; status?: string }) 
                 e.signers?.length ? h('div', { className: 'text-sm text-muted-foreground' }, `To: ${e.signers.map((s) => s.name).join(', ')}`) : null,
                 h(TagList, { tags: e.tags })),
               h(TableCell, null, h(Progress, { envelope: e })),
-              h(TableCell, { className: 'text-muted-foreground' }, ownerName(e.owner, me)),
+              // A long owner name is cut short too, whole in its title, so the row's other columns stay in view.
+              h(TableCell, { className: 'text-muted-foreground' }, h('span', { title: ownerName(e.owner, me), className: 'block max-w-48 truncate' }, ownerName(e.owner, me))),
               h(TableCell, { className: 'text-muted-foreground' }, dateTime(e.lastChangeAt ?? e.createdAt)),
               h(TableCell, { className: 'pr-6 text-right' }, h('div', { className: 'flex items-center justify-end gap-2' },
                 primary(e),

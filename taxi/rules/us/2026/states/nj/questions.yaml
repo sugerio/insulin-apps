@@ -160,7 +160,8 @@ questions:
     help: >-
       As federal Schedule A counts them, for you, your spouse and your dependents; a child's health insurance only if the
       child is your dependent. New Jersey deducts the part over 2% of your New Jersey gross income (NJ-1040 line 31). On
-      a joint return, both of yours.
+      a joint return, both of yours. If you lived in New Jersey for only part of {year}, only those you paid while you
+      lived there.
   njHomeStatus:
     type: choice
     module: deductions
@@ -186,7 +187,8 @@ questions:
     help: >-
       If you share ownership with someone other than your spouse, or the property has more than one unit, enter only
       your share, as Worksheet G works it out. Don't subtract ANCHOR or Stay NJ benefits. Filing separately from a spouse
-      in the same home, enter the home's whole tax: Taxi counts half.
+      in the same home, enter the home's whole tax: Taxi counts half. If you lived in New Jersey for only part of {year},
+      only the property taxes due and paid for the time you lived there.
   njRent:
     type: money
     module: deductions
@@ -194,7 +196,8 @@ questions:
     ask: Rent you paid for your main home for {year} (your share)
     help: >-
       Taxi counts 18% of it as property taxes. If you shared the rent with someone other than your spouse, enter your
-      share. Filing separately from a spouse in the same home, enter the whole rent: Taxi counts half.
+      share. Filing separately from a spouse in the same home, enter the whole rent: Taxi counts half. If you lived in New
+      Jersey for only part of {year}, only the rent for the months you lived there.
   njSameHomeSeparate:
     type: boolean
     module: deductions
@@ -259,7 +262,10 @@ questions:
     module: credits
     default: 0
     ask: New Jersey estimated tax you paid for {year}, with an extension, or credited from your {lastYear} return
-    help: NJ-1040 line 57. On a joint return, both of yours.
+    help: >-
+      NJ-1040 line 57. On a joint return, both of yours. If you lived in New Jersey for only part of {year} and Taxi also
+      prepares your NJ-1040NR (it then asks for the payments you made as a nonresident), only the payments you made while
+      you lived in New Jersey: the rest go on the NJ-1040NR's line 51.
   njHealthCoverage:
     type: boolean
     module: about

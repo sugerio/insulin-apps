@@ -1395,11 +1395,11 @@ export const usTaxBasics: DocTopic = {
             shows New York wages and your home is elsewhere, <b>Finish</b> says so beside New York's nonresident return.
           </p>
           <InApp>
-            a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year: its result
+            a state's return is prepared beside the federal one for a full-year resident of a state whose rules Taxi has for the year (and for a part-year resident or nonresident where the state's section says so): its result
             and its refund or amount owed are on the summary and on <b>Finish</b>, and its forms print after the federal ones
             ({stateList("listedPossessive")} are listed instead, to type in, and {stateList("listedByHandPossessive")} to write by hand), with where to mail them. The state tax withheld on your W-2s (boxes 15 to 17) and the state boxes of your 1099s goes to the state you lived in on
             December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC: no New York form takes it, so the New York return
-            says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and the return says what it doesn't prepare, and isn't printed,
+            says so instead, and isn't printed (check with the payer whether it was paid to New York). Taxi asks whether you lived in that state all year, and, unless the state's section says Taxi prepares it, the return says what it doesn't prepare, and isn't printed,
             when you or your spouse didn't (the state's part-year or nonresident return). From 2026, a No on <b>Personal info</b> also asks where
             you lived during the year: the state you lived in on January 1, then each state you moved to, in order, up to the one you lived in on
             December 31 (three states at most), and the day you started living in each. A move from or to another country is asked apart, as
@@ -1436,12 +1436,13 @@ export const usTaxBasics: DocTopic = {
           </p>
           <InApp>
             for a W-2 reported to another state than yours on December 31, Finish and the worksheet name that state's nonresident return as one you
-            may need, or say what an agreement between the two states means and which form gets its tax withheld back. On a joint return, each
-            spouse's own state counts. Once Taxi prepares a state's nonresident return (none yet), you may get more than one state return:
-            Finish lists each with its own refund or amount owed, its form and what Taxi leaves out of it, the worksheet each one's lines, notes
-            and where to mail it, and the download prints each, in place of the note that you may need it. One state's filing can hold two
-            returns as well (New Jersey's resident return for the months you lived there, with its nonresident return for the rest), each then
-            with its own refund or amount owed, form and mailing address, once Taxi prepares them.
+            may need, or say what an agreement between the two states means and which form gets its tax withheld back; for a state you lived in
+            for part of the year, they name its part-year resident return instead. On a joint return, each spouse's own state counts. Where Taxi
+            prepares a state's nonresident return (New Jersey's NJ-1040NR), you may get more than one state return: Finish lists each with its
+            own refund or amount owed, its form and what Taxi leaves out of it, the worksheet each one's lines, notes and where to mail it, and
+            the download prints each, in place of the note that you may need it. One state's filing can hold two returns as well (New Jersey's
+            NJ-1040 for the months you lived there, with its NJ-1040NR for the New Jersey wages of the rest), each with its own refund or amount
+            owed, form and mailing address.
           </InApp>
         </>
       ),

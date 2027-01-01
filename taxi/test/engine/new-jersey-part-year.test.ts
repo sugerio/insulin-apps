@@ -94,6 +94,13 @@ describe("New Jersey's months of residence and of nonresidence (15 days or more)
     // NJBEST $6,000 for 4 months: $2,000 on line 37a ([I-26] p.25), the year's income deciding it ($73,200, under $200,000).
     const best = changed("nj-py-nr-to-texas", { answers: { p1: { njBest: "6000" } } });
     expect(lines(best, ["NJ.college37a", "NJ1040.37a"])).toEqual(["6000", "2000"]);
+    // The NJEITC: $12,000 of wages for the year, $6,000 of them from New Jersey, and a federal earned income credit of $575
+    // without a qualifying child: 40% × $575 × 4/12 = $76.67, $77 on line 58 ([I-26] p.42; $230 for a full year).
+    const earned = changed("nj-py-nr-to-texas", {
+      answers: { p1: { hasInterest: false, njResidentWages: "4000", njResidentInterest: null, njYearWages: "12000", njNonresidentWages: "2000", njResidentWithheld: "60", njRent: "0", njHomeStatus: "neither", qualifyingChildOfOther: "no" } },
+      slips: [w2("nj", { "1": "6000", "3": "6000", "4": "372", "5": "6000", "6": "87", "15": "NJ", "16": "6000", "17": "90" }, "Trenton Tile Works"), w2("tx", { "1": "6000", "3": "6000", "4": "372", "5": "6000", "6": "87", "15": "TX", "16": "6000" }, "Hill Country Instruments")],
+    });
+    expect(lines(earned, ["F1040.27a", "NJ.months", "NJ1040.58"])).toEqual(["575", "4", "77"]);
   });
 });
 
@@ -394,5 +401,97 @@ describe("what the part-year NJ-1040 and the NJ-1040NR refuse, each stopping the
     const over = changed("nj-py-ctc-differs-refused", { answers: { p1: { njYearWages: "90000" } } });
     expect(lines(over, ["NJ.ctcEligible", "NJ1040.65"])).toEqual(["0", "0"]);
     expect(unhandled(over).filter((each) => each.includes("line 65"))).toEqual([]);
+  });
+});
+
+describe("what a part-year resident and a nonresident are asked, and what each return takes from it", () => {
+  it("leaves out of a nonresident's column A the interest and dividends New Jersey doesn't tax, as the NJ-1040 does", () => {
+    // $1,500 of tax-exempt interest (box 8), $1,000 of it from New Jersey bonds, and $400 of dividends, $300 of them a New
+    // Jersey qualified investment fund's: column A takes $300 + $500 of interest and $100 of dividends ([NRI-26] p.6).
+    const input = changed("nj-nr-florida-resident-nj-wages", {
+      answers: { p1: { njExemptInterestNJ: "1000", njExemptDividends: "300" } },
+      add: [
+        { id: "p1-int-8", person: "p1", type: "INT", issuer: "Example Municipal Fund", boxes: { "8": "1500" } },
+        { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Garden State Fund", boxes: { "1A": "400" } },
+      ],
+    });
+    expect(lines(input, ["NJ.files", "NJNR.files", "NJ.ownExemptInterest", "NJ.ownExemptDividends", "NJNR.16A", "NJNR.17A", "NJNR.29A"])).toEqual([
+      "0", "1", "1000", "300", "800", "100", "65900",
+    ]);
+    expect(person(input).questions).toEqual(expect.arrayContaining(["njExemptInterestNJ", "njExemptDividends"]));
+  });
+
+  it("asks a part-year resident only the resident period's medical expenses, property taxes or rent, estimated payments and Schedule NJ-COJ amounts", () => {
+    // The part-year NJ-1040 takes only what was paid, or taxed elsewhere, while a resident (SUG-13783 §2.3, §2.4, §2.6,
+    // §4): the NJ-1040's questions, asked of the full-year resident too, say so.
+    for (const id of ["njMedicalExpenses", "njPropertyTax", "njRent", "njEstimatedPayments", "njCojIncome", "njCojTax"]) {
+      expect(rules.questions.get(id)!.help, id).toMatch(/If you lived in New Jersey for only part of (\{year\}|2026)/);
+    }
+    // Only when the NJ-1040NR is prepared, which asks for the rest: without it, no payment is left off both returns.
+    expect(rules.questions.get("njEstimatedPayments")!.help).toContain("and Taxi also prepares your NJ-1040NR");
+    // On a joint part-year NJ-1040, the spouse's wages count for Schedule NJ-COJ too.
+    expect(rules.questions.get("njPyOtherStateWages")!.ask).toContain("or your spouse, on a joint return");
+  });
+
+  it("refuses a Pennsylvania mover's New Jersey wages of the months in Pennsylvania, which the agreement leaves untaxed", () => {
+    const message =
+      "You lived in Pennsylvania for part of 2026 and earned New Jersey wages then: under the agreement between New Jersey and Pennsylvania, New Jersey doesn't tax a Pennsylvania resident's wages, and the New Jersey tax withheld from them comes back on an NJ-1040NR with the Statement of NJ Nonresidency, which Taxi doesn't prepare for someone who also lived in New Jersey in 2026";
+    const fromPennsylvania = moved("PA", "NJ", "2026-07-01");
+    expect(unhandled(fromPennsylvania)).toContain(message);
+    expect(blockers(fromPennsylvania)).toContain(message);
+    // None of those wages: the NJ-1040 alone, with no refusal. From Delaware, the NJ-1040NR takes them.
+    const none = moved("PA", "NJ", "2026-07-01");
+    none.answers.p1 = { ...none.answers.p1, njNonresidentWages: "0" };
+    expect(unhandled(none)).not.toContain(message);
+    expect(line(none, "NJNR.files")).toBe("0");
+    expect(unhandled(moved("DE", "NJ", "2026-07-01"))).not.toContain(message);
+  });
+
+  it("leaves a joint couple with a spouse outside the United States refused as before, not asking which New Jersey return they file", () => {
+    const abroad = changed("nj-joint-spouses-nj-fl", { people: { p2: { province: "ABROAD" } }, answers: { p1: { njSpouseReturn: null }, p2: { livedInStateAllYear: null } } });
+    expect(line(abroad, "NJ.spousesApart")).toBe("0");
+    expect(person(abroad).questions).not.toContain("njSpouseReturn");
+    expect(unhandled(abroad)).toContain(
+      "One of you lived in another state on December 31: with a joint federal return, your New Jersey return is then the NJ-1040 for the part of the year you were a resident, with the NJ-1040NR for the rest, or a return apart from your spouse's, which Taxi doesn't prepare",
+    );
+  });
+
+  it("gives a part-year resident 65 or older the property tax deduction or credit though line 29 is at or under the threshold", () => {
+    // Out of New Jersey on May 1 with $5,400 of New Jersey income (line 29) and $73,200 for the year: required, and 65 or
+    // older, so eligible ([I-26] p.25: line 29 over the threshold, or 65 or older, blind or disabled). $6,000 of rent is
+    // $1,080 (line 40a); the deduction saves $15 (1.4% of $4,725 less 1.4% of $3,625, rounded), under the credit of $50 × 4
+    // / 12 = $16.67, so line 56 takes the credit, $17.
+    const senior = changed("nj-py-nr-to-texas", { people: { p1: { birthDate: "1958-03-03" } }, answers: { p1: { njResidentWages: "5000" } } });
+    expect(lines(senior, ["NJ1040.29", "NJ.required", "NJ1040.40a", "NJ.worksheetH", "NJ1040.41", "NJ1040.56"])).toEqual(["5400", "1", "1080", "1", "0", "17"]);
+    // Under 65, neither.
+    const younger = changed("nj-py-nr-to-texas", { answers: { p1: { njResidentWages: "5000" } } });
+    expect(lines(younger, ["NJ.worksheetH", "NJ1040.41", "NJ1040.56"])).toEqual(["0", "0", "0"]);
+  });
+
+  it("names the part-year resident return of a state the person lived in, not its nonresident return or an agreement's refund", () => {
+    // From New York to New Jersey on June 15, with a New York W-2 of the months before.
+    const fromNewYork = new Evaluation(rules, golden("nj-py-from-ny-june-nj-job"));
+    const forms = formsToAdd(rules, fromNewYork, "p1");
+    expect(forms.map((each) => each.form)).toContain("New York's part-year resident return");
+    expect(forms.map((each) => each.form)).not.toContain("New York's nonresident return");
+    expect(forms.find((each) => each.form === "New York's part-year resident return")!.why).toContain("Your New Jersey return takes only what you received while you lived in New Jersey");
+    // From Pennsylvania, with a Pennsylvania W-2 and its tax withheld: no Form PA-40 refund of it.
+    const fromPennsylvania = moved("PA", "NJ", "2026-07-01");
+    fromPennsylvania.answers.p1 = { ...fromPennsylvania.answers.p1, njNonresidentWages: "0" };
+    fromPennsylvania.slips = fromPennsylvania.slips.map((slip) => (slip.boxes["15"] === "TX" ? { ...slip, boxes: { ...slip.boxes, "15": "PA", "17": "1290" } } : slip));
+    const evaluation = new Evaluation(rules, fromPennsylvania);
+    expect(notesOf(rules, evaluation, "p1", "finish").join("\n")).not.toContain("PA-40");
+    expect(formsToAdd(rules, evaluation, "p1").map((each) => each.form)).toContain("Pennsylvania's part-year resident return");
+    // From New York to Florida, which has no income tax return, with a New Jersey W-2 (its NJ-1040NR) and a New York
+    // one; a third state left from an earlier answer after the move to Florida isn't one they lived in.
+    const toFlorida = changed("nj-py-to-florida", {
+      answers: { p1: { residence1State: "NY", residence2State: "FL", residence2From: "2026-06-01", residence3State: "CT", residence3From: "2026-09-01" } },
+      add: [w2("p1-w2-ny", { "1": "20000", "3": "20000", "5": "20000", "15": "NY", "16": "20000", "17": "900" }, "Empire Example Co"), w2("p1-w2-ct", { "1": "1000", "3": "1000", "5": "1000", "15": "CT", "16": "1000", "17": "30" }, "Nutmeg Example Co")],
+    });
+    const floridaForms = formsToAdd(rules, new Evaluation(rules, toFlorida), "p1");
+    const newYork = floridaForms.find((each) => each.form === "New York's part-year resident return");
+    expect(newYork).toBeDefined();
+    expect(newYork!.why).not.toContain("Florida return");
+    expect(floridaForms.map((each) => each.form)).not.toContain("Connecticut's part-year resident return");
   });
 });

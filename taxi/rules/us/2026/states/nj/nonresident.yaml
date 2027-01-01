@@ -201,7 +201,8 @@ lines:
     label: Situations Taxi's NJ-1040NR doesn't handle
     formula: >-
       if(line.NJNR.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
-      + line.NJSCOPE.nr1 + line.NJSCOPE.nr2 + line.NJSCOPE.nr3 + line.NJSCOPE.nr4 + line.NJSCOPE.nr6 + line.NJSCOPE.nrCollegeSeparate, 0)
+      + line.NJSCOPE.nr1 + line.NJSCOPE.nr2 + line.NJSCOPE.nr3 + line.NJSCOPE.nr4 + line.NJSCOPE.nr6 + line.NJSCOPE.nrCollegeSeparate
+      + line.NJSCOPE.nrPennsylvania, 0)
   NJSCOPE.nr1:
     label: Telecommuting for a New Jersey employer outside New Jersey (the NJ-1040NR's question)
     formula: >-
@@ -227,6 +228,19 @@ lines:
       + sumWhere(spouse.W2.box5, spouse.W2.box15, "") + sumWhere(spouse.W2.box16, spouse.W2.box15, "") + sumWhere(spouse.W2.box17, spouse.W2.box15, ""), 0) > 0,
       unsupported("A W-2 doesn't show New Jersey's state wages (box 16): New Jersey taxes State wages, which can differ from box 1, so Taxi doesn't work out your New Jersey return"), 0)
     source: "[NRI-26] p.9, line 15: \"Take the amount from box 16 of your W-2\"; SUG-13783 §11, R-NR3"
+  # A part-year resident whose other months were in Pennsylvania: New Jersey doesn't tax a Pennsylvania resident's
+  # compensation (the agreement, other-states.yaml's NJ reciprocity), so column B of those months is 0 and the NJ-1040NR
+  # only gets back the New Jersey tax withheld, with the Statement of NJ Nonresidency ([NRI-26] p.33; SUG-13783 §3.1, §6),
+  # which Taxi prepares for no part-year resident. A part-year resident lived in two states (NJSCOPE.py1), New Jersey one.
+  NJNR.ownPennsylvania:
+    label: This person's New Jersey wages of the months they lived in Pennsylvania (1 for some)
+    formula: 'if(line.NJ.partYear == 1 and line.NJNR.ownSourceWages > 0 and (answer.residence1State == "PA" or answer.residence2State == "PA"), 1, 0)'
+  NJSCOPE.nrPennsylvania:
+    label: A part-year resident's New Jersey wages of the months they lived in Pennsylvania
+    formula: >-
+      if(line.NJNR.files == 1 and (line.NJNR.ownPennsylvania == 1 or (line.NJ.joint == 1 and spouse.line.NJNR.ownPennsylvania == 1)),
+      unsupported("You lived in Pennsylvania for part of {year} and earned New Jersey wages then: under the agreement between New Jersey and Pennsylvania, New Jersey doesn't tax a Pennsylvania resident's wages, and the New Jersey tax withheld from them comes back on an NJ-1040NR with the Statement of NJ Nonresidency, which Taxi doesn't prepare for someone who also lived in New Jersey in {year}"), 0)
+    source: "[NRI-26] p.33, Pennsylvania Residents: compensation isn't taxable; SUG-13783 §3.1 (column B 0) and §6"
   # R-NR4: a dwelling in New Jersey (the NJ-1040NR's own question), asked of a nonresident all year; a part-year
   # nonresident's answer is Yes (the New Jersey home they lived in), printed.
   NJSCOPE.nr4:

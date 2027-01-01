@@ -128,9 +128,10 @@ lines:
     label: Filing jointly, one of you lived in New Jersey all of {year} and the other in another state all of it (1 for yes)
     formula: >-
       if(line.US.joint == 1 and family.partnerInYear, if(spouse.person.province != person.province
-      and (person.province == "NJ" or spouse.person.province == "NJ") and answer.livedInStateAllYear
+      and (person.province == "NJ" or spouse.person.province == "NJ") and person.province != "ABROAD"
+      and spouse.person.province != "ABROAD" and answer.livedInStateAllYear
       and spouse.answer.livedInStateAllYear, 1, 0), 0)
-    source: "[I-26] p.6, Married/Civil Union Couples"
+    source: "[I-26] p.6, Married/Civil Union Couples; SUG-13783 §7: spouses in two states on December 31 (one outside the United States stays refused, ST.scopeSpouse)"
   NJ.separateApart:
     label: The New Jersey resident files the separate NJ-1040 their spouse in another state allows (1 for yes)
     formula: >-
@@ -293,12 +294,12 @@ questions:
   njPyOtherStateWages:
     type: choice
     module: credits
-    ask: Another state taxed wages you earned while you lived in New Jersey in {year}
+    ask: Another state taxed wages you (or your spouse, on a joint return) earned while you lived in New Jersey in {year}
     options: [yes, no]
     optionLabels:
       yes: "Yes"
       no: "No"
     help: >-
-      Yes if you kept working for an employer in another state after you moved to New Jersey (or before you moved away),
-      and that state taxed those wages: New Jersey then credits its tax on them (Schedule NJ-COJ). No if the other
-      state's wages on your W-2s were all earned while you lived elsewhere.
+      Yes if you (or your spouse, on a joint return) kept working for an employer in another state after you moved to New
+      Jersey (or before you moved away), and that state taxed those wages: New Jersey then credits its tax on them
+      (Schedule NJ-COJ). No if the other state's wages on the W-2s were all earned while you lived elsewhere.

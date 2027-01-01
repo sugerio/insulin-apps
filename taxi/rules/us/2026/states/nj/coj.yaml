@@ -244,7 +244,8 @@ questions:
       York, the New York State amount of your wages on Form IT-203, not the federal amount column. Leave out what the
       other state didn't tax (amounts it excluded or deducted). Taxi works out Schedule NJ-COJ only for wages: if the
       other state also taxed other income of yours (a business, a sale or rent there), answer Yes where Taxi asks
-      whether it taxed income other than wages.
+      whether it taxed income other than wages. If you lived in New Jersey for only part of {year}, only the wages the
+      other state taxed that you earned while you lived in New Jersey.
   njCojTax:
     type: money
     module: credits
@@ -254,7 +255,9 @@ questions:
       The total tax on the other state's nonresident return, after all of that state's credits and before its payments:
       not the tax withheld (box 17 of the W-2), any estimated payment, the refund or the balance due. If the other state
       taxed more than this income, enter only the tax on this income. For Yonkers and New York State on the same wages,
-      add the two taxes. If that state doesn't require you to file a return, enter the tax withheld for it instead.
+      add the two taxes. If that state doesn't require you to file a return, enter the tax withheld for it instead. If
+      you lived in New Jersey for only part of {year}, its tax on the wages of line 1: when its return taxed more, that
+      return's tax times line 1, divided by the income it taxed.
   # R-COJ3 (SUG-13783 §11): Taxi Lead's approval under taxi-routine §4 (card ff5778f2 on SUG-12312), a yes/no that gates
   # unsupported() (NJSCOPE.cojOtherIncome) and stores no number. A choice, with no default: on the step while the return
   # asks it, and a blank waits, never taken as No (a yes/no of a step is a card to add, which saving the step leaves No).

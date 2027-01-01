@@ -61,6 +61,8 @@ export default {
     "NJSCOPE.nr4": "a nonresident's dwelling in New Jersey (the NJ-1040NR's Part IV): zero, or says so",
     "NJSCOPE.nr6": "an NJ-1040NR filer 62 or older with $3,000 or less of wages (line 28b): zero, or says so",
     "NJSCOPE.nrCollegeSeparate": "a married person filing apart with college deductions on the NJ-1040NR: zero, or says so",
+    "NJSCOPE.nrPennsylvania": "a part-year resident's New Jersey wages of the months they lived in Pennsylvania (test/engine/new-jersey-part-year.test.ts): zero, or says so",
+    "NJNR.ownPennsylvania": "a part-year resident with New Jersey wages of the months they lived in Pennsylvania, whom NJSCOPE.nrPennsylvania refuses: zero in every case that prints",
     // Column B of interest and dividends is 0 on every NJ-1040NR: a nonresident's are New Jersey income only from a New
     // Jersey business, which it refuses (NJSCOPE.nr2).
     "NJNR.16B": "a nonresident's interest from New Jersey sources, which is always 0 here ([NRI-26] p.11)",

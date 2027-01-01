@@ -884,8 +884,8 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   elsewhere: if you kept a permanent place of abode in New York State for substantially all of the year and spent 184
   days or more there, you may be a New York resident for the year (a statutory resident) unless you were in active
   military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another
-  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's:
-  it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
+  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's unless the state's section says Taxi prepares more:
+  otherwise it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
   another state, or a couple filing jointly who lived in two states. From 2026, someone who didn't live all year in the state
   they lived in on December 31 is asked on Personal info where they lived during the year: the state they lived in on
   January 1, then each state they moved to, in order, up to the December 31 one (three states at most), and the day they

@@ -146,10 +146,11 @@ lines:
     label: "Total exemption amount"
     formula: "line.NJ1040.6 + line.NJ1040.7 + line.NJ1040.8 + line.NJ1040.9 + line.NJ1040.10 + line.NJ1040.11 + line.NJ1040.12"
 
-  # A person's own income, by category (SUG-9736 §3.1, A.1). Asked only on a New Jersey return.
+  # A person's own income, by category (SUG-9736 §3.1, A.1). Asked only on a New Jersey return: the NJ-1040, or the
+  # NJ-1040NR, whose column A takes income from everywhere as New Jersey would tax a resident's ([NRI-26] p.6).
   NJ.ownExemptInterest:
     label: This person's tax-exempt interest (Form 1099-INT, box 8) from New Jersey or U.S. territory obligations
-    formula: "if(line.NJ.files == 1 and sum(INT.box8) > 0, min(answer.njExemptInterestNJ, sum(INT.box8)), 0)"
+    formula: "if((line.NJ.files == 1 or line.NJNR.files == 1) and sum(INT.box8) > 0, min(answer.njExemptInterestNJ, sum(INT.box8)), 0)"
     source: >-
       [I-26] p.10, line 16a: interest on obligations of states and their political subdivisions, other than New Jersey, is
       taxable; N.J.S.A. 54A:6-14(2): gross income doesn't include interest on obligations statutorily free from State
@@ -160,7 +161,7 @@ lines:
   NJ.ownExemptDividends:
     label: This person's dividends (Form 1099-DIV, boxes 1a and 12) New Jersey doesn't tax
     formula: >-
-      if(line.NJ.files == 1 and sum(DIV.box1A) + sum(DIV.box12) > 0,
+      if((line.NJ.files == 1 or line.NJNR.files == 1) and sum(DIV.box1A) + sum(DIV.box12) > 0,
       min(answer.njExemptDividends, sum(DIV.box1A) + sum(DIV.box12)), 0)
     source: >-
       [GIT-5] p.3, Mutual Funds: distributions of a New Jersey qualified investment fund from its exempt obligations, and
@@ -512,11 +513,12 @@ lines:
     label: The property tax credit, and the least saving for the deduction, for this return (a part-year resident's prorated)
     formula: "if(line.NJ.sameHome == 1, param.njPropertyTaxCreditSeparate, param.njPropertyTaxCredit) * line.NJ.months / 12"
     source: "[I-26] p.30 and p.41, Line 56: \"Compare the prorated amount to line 7\"; GIT-6 p.13: $37.50 for 9 months"
-  # Eligible when line 29 is over the filing threshold ([I-26] p.25): a part-year resident's line 29 is the resident
-  # period's, read literally (SUG-13783 §2.3), besides the year's income the filing requirement reads.
+  # Eligible when line 29 is over the filing threshold, or for someone 65 or older, blind or disabled ([I-26] p.25): a
+  # part-year resident's line 29 is the resident period's, read literally (SUG-13783 §2.3), besides the year's income the
+  # filing requirement reads. A full-year resident required to file has line 29 over it.
   NJ.worksheetH:
     label: The return completes Worksheet H (1 for yes)
-    formula: "if(line.NJ.required == 1 and line.NJ1040.29 > line.NJ.threshold and line.NJ1040.40a > 0, 1, 0)"
+    formula: "if(line.NJ.required == 1 and (line.NJ1040.29 > line.NJ.threshold or line.NJ1040.7 + line.NJ1040.8 > 0) and line.NJ1040.40a > 0, 1, 0)"
   NJWSH.1:
     label: "Worksheet H, line 1: property taxes (line 40a)"
     formula: "if(line.NJ.worksheetH == 1, line.NJ1040.40a, 0)"

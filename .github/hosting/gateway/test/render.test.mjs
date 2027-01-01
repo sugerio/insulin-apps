@@ -7,6 +7,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gatewayDir } from './helpers/bundle.mjs'
 import { NAVIGATE, TOKENS, startGateway, uniqueEmail } from './helpers/harness.mjs'
+import { classesOf, linkIn, mediaRules, stylesheet, tagIn } from './helpers/styles.mjs'
 
 let h
 let owner
@@ -116,6 +117,71 @@ test('the auth forms render signed out; signed in, sign-in and sign-up send the 
   }
   for (const [path, title] of [['/forgot-password', 'Forgot your password'], ['/resend-verification', 'Resend confirmation']]) {
     assertPage(await owner.client.get(h.url('auth', path)), { title, state: 'none' })
+  }
+})
+
+// Whether the widget then fits is measured in a browser (the PR's e2e test): these are the markup and the stylesheet
+// rules it rests on. With a 16px root font, the card's content is 320px - 2 x 0.5rem = 304px at 320px, with the page's
+// gutter and the card's side borders gone; the framed card, at 24rem, leaves 24rem - 2 x (1rem + 1px + 1.5rem) = 302px.
+test('each form\'s Turnstile widget (flexible, 300px at the least) is in an AuthCard whose classes and rules span the screen below 24rem', async () => {
+  const pending = uniqueEmail('narrow')
+  await h.signUp(h.client(), { email: pending })
+  // The action, the form's path, its page and status, and the link below the card (the "Confirm your email first" page has none).
+  const forms = [
+    ['signup', '/signup', await h.client().get(h.url('auth', '/signup')), 200, 'Sign in'],
+    ['login', '/login', await h.client().get(h.url('auth', '/login')), 200, 'Create an account'],
+    ['resend', '/resend-verification', await h.signIn(h.client(), { email: pending }), 403, null],
+    ['resend', '/resend-verification', await h.client().get(h.url('auth', '/resend-verification')), 200, 'Back to sign in'],
+    ['forgot', '/forgot-password', await h.client().get(h.url('auth', '/forgot-password')), 200, 'Back to sign in'],
+  ]
+  const NARROW = {
+    container: ['px-4', 'max-[24rem]:px-0'],
+    card: ['border', 'rounded-xl', 'max-[24rem]:border-x-0', 'max-[24rem]:rounded-none'],
+    'card-header': ['px-6', 'max-[24rem]:px-2'],
+    'card-content': ['px-6', 'max-[24rem]:px-2'],
+    below: ['max-[24rem]:px-2'],
+  }
+  for (const [action, path, page, status, belowLink] of forms) {
+    const where = `${action} (${status})`
+    assert.equal(page.status, status, where)
+    const widgets = page.text.match(/<div class="cf-turnstile"[^>]*>/g)
+    assert.deepEqual(widgets, [`<div class="cf-turnstile" data-sitekey="test-site-key" data-action="${action}" data-theme="auto" data-size="flexible">`], where)
+    const widget = tagIn(page.text, /^<div class="cf-turnstile"/)
+    const form = widget.ancestors.findLast((element) => element.name === 'form')
+    assert.deepEqual([form?.attrs.method, form?.attrs.action], ['post', path], `${where}: inside its own form, so its token is posted with it`)
+    const at = widget.ancestors.findIndex((element) => element.attrs['data-slot'] === 'card')
+    assert.ok(at > 0, `${where}: in AuthCard`)
+    const content = widget.ancestors.find((element) => element.attrs['data-slot'] === 'card-content')
+    assert.ok(content, `${where}: in the card's content`)
+    const header = tagIn(page.text, /^<div data-slot="card-header"/)
+    assert.equal(header?.ancestors.at(-1).attrs['data-slot'], 'card', `${where}: the card's header`)
+    const container = widget.ancestors[at - 1].attrs
+    const parts = { container, card: widget.ancestors[at].attrs, 'card-header': header.attrs, 'card-content': content.attrs }
+    if (belowLink) {
+      const link = linkIn(page.text, belowLink)
+      assert.ok(link, `${where}: the link ${belowLink} below the card`)
+      const inContainer = link.ancestors.findIndex((attrs) => attrs.class === container.class)
+      assert.ok(inContainer >= 0, `${where}: ${belowLink} is in AuthCard`)
+      parts.below = link.ancestors[inContainer + 1]
+    }
+    for (const [part, names] of Object.entries(NARROW)) {
+      if (parts[part]) for (const name of names) assert.ok(classesOf(parts[part]).includes(name), `${where}: ${part} has ${name}`)
+    }
+  }
+
+  // The narrow rules are written below 24rem only, and after the utilities they replace: they are as specific, so the
+  // later rule wins.
+  const css = await stylesheet(h)
+  const narrow = mediaRules(css, ['not all and (min-width:24rem)', '(width<24rem)'])
+  assert.equal(narrow.length, 1, 'one block for below 24rem')
+  for (const rule of [
+    '.max-\\[24rem\\]\\:rounded-none{border-radius:0}',
+    '.max-\\[24rem\\]\\:border-x-0{border-inline-style:var(--tw-border-style);border-inline-width:0}',
+    '.max-\\[24rem\\]\\:px-0{padding-inline:0}',
+    '.max-\\[24rem\\]\\:px-2{padding-inline:calc(var(--spacing) * 2)}',
+  ]) assert.ok(narrow[0].rules.includes(rule), rule)
+  for (const rule of ['.px-4{', '.px-6{', '.rounded-xl{', '.border{']) {
+    assert.ok(css.indexOf(rule) >= 0 && css.indexOf(rule) < narrow[0].at, `${rule} comes before the narrow rules`)
   }
 })
 

@@ -24,6 +24,40 @@ function attributes(source) {
   return attrs
 }
 
+/**
+ * The first tag that `pattern` matches (its whole opening tag): its attributes, and every element it is in, outermost
+ * first, each as `{ name, attrs }` (`linkIn` gives the attributes alone).
+ */
+export function tagIn(html, pattern) {
+  const matches = new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''))
+  const open = []
+  for (const tag of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
+    const [whole, closing, name, rest] = tag
+    if (closing) {
+      const at = open.findLastIndex((element) => element.name === name)
+      if (at >= 0) open.length = at
+      continue
+    }
+    const attrs = attributes(rest)
+    if (matches.test(whole)) return { attrs, ancestors: open }
+    if (!VOID.has(name) && !rest.endsWith('/')) open.push({ name, attrs })
+  }
+  return null
+}
+
+/**
+ * The media blocks of the stylesheet whose condition is exactly one of `conditions`, with where each starts and its
+ * rules. For the minified utilities Tailwind writes: a block of plain rules, with no nested block, comment or brace in
+ * a string.
+ */
+export function mediaRules(css, conditions) {
+  return [...css.matchAll(/@media\s*([^{]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g)]
+    .filter(([, condition]) => conditions.includes(condition.trim()))
+    .map((block) => ({ at: block.index, rules: block[2] }))
+}
+
+export { classesOf }
+
 /** The link whose text is `label`: its attributes, and those of every element it is in, outermost first. */
 export function linkIn(html, label) {
   const open = []

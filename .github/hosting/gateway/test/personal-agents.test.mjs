@@ -360,6 +360,14 @@ test('T-TOK-4, T-TOK-5: no kind confusion: a personal token works only at its pe
   assert.equal(credentials.status, 401)
   assert.equal(credentials.json.error, 'invalid_client')
   assert.equal(await count('SELECT COUNT(*) AS n FROM oauth_tokens WHERE service_account_id = ?1', accountId), 0, 'issued nothing')
+  // One it was issued before the app became personal: refused at use, on /api/* and at /mcp alike, before anything is noted.
+  const earlier = secret('ia_at_')
+  await h.sql("INSERT INTO oauth_tokens (token_hash, kind, service_account_id, created_at, expires_at) VALUES (?1, 'access', ?2, ?3, ?4)", sha256(earlier), accountId, Date.now(), Date.now() + DAY)
+  const api = await h.client().request(h.url('journal', '/api/echo'), { headers: { Authorization: `Bearer ${earlier}` } })
+  assert.equal(api.status, 403)
+  assert.equal(JSON.parse(api.text).error, 'no_app_access')
+  assert.equal((await mcp(earlier)).json.error, 'no_app_access')
+  assert.deepEqual(await h.sql('SELECT last_used_at FROM service_accounts WHERE id = ?1', accountId), [{ last_used_at: null }])
 
   // A token row pointing at another person's grant acts for that grant's person, never a column of its own.
   const other = await h.user({ name: 'Otto Other' })

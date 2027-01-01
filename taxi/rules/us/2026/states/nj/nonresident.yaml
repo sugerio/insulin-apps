@@ -58,6 +58,13 @@ lines:
   NJNR.files:
     label: An NJ-1040NR is filed with this one (1 for yes)
     formula: "if(line.NJNR.has == 1 or (line.NJ.joint == 1 and spouse.line.NJNR.has == 1), 1, 0)"
+  # Such a couple's answers to the NJ-1040NR's page 1 questions (njDwelling, njNrTelecommute) and to New Jersey's own it
+  # asks too (njPartner, njOtherItems) are the New Jersey earner's, whichever the choice: the joint NJ-1040NR on the other
+  # spouse's record reads them there, so both returns, and the hints' what-ifs of either, read the same answers (Taxi
+  # Lead's answer on SUG-14627, card caba19f0, earnerAnswers). The earner first, so their own return never waits on it.
+  NJNR.earnerAnswers:
+    label: This NJ-1040NR takes its page 1 answers from the spouse's record, the New Jersey earner of a nonresident couple offered the separate return (1 for yes)
+    formula: "if(line.NJNR.has == 0 and line.NJ.nrSpousesApart == 1, 1, 0)"
   # This person's income on the NJ-1040NR: on a joint one, both spouses' column A, even if only one had New Jersey income
   # ([NRI-26] p.6); a part-year nonresident's of the months they lived elsewhere: the year's less the NJ-1040's.
   NJNR.own15A:
@@ -249,12 +256,16 @@ lines:
     formula: 'if(line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJNR.required == 0 and line.NJNR.50 + line.NJNR.51 > 0, 1, 0)'
 
   # What Taxi's NJ-1040NR refuses (SUG-13783 §11), with the shared refusals (line.ST.scope: spouses in two states, and a
-  # nonresident who moved in the year) and New Jersey's own that the NJ-1040NR asks too: each stops the printing.
+  # nonresident who moved in the year) and New Jersey's own that the NJ-1040NR asks too: each stops the printing. Those of
+  # its page 1 questions and of njPartner and njOtherItems are the New Jersey earner's for a couple offered the separate
+  # return (NJNR.earnerAnswers).
   NJNR.scope:
     label: Situations Taxi's NJ-1040NR doesn't handle
     formula: >-
-      if(line.NJNR.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
-      + line.NJSCOPE.nr1 + line.NJSCOPE.nr2 + line.NJSCOPE.nr3 + line.NJSCOPE.nr4 + line.NJSCOPE.nr6 + line.NJSCOPE.nrCollegeSeparate
+      if(line.NJNR.files == 1, line.ST.scope + if(line.NJNR.earnerAnswers == 1,
+      spouse.line.NJSCOPE.partner + spouse.line.NJSCOPE.other + spouse.line.NJSCOPE.nr1 + spouse.line.NJSCOPE.nr4,
+      line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.nr1 + line.NJSCOPE.nr4) + line.NJSCOPE.hsa
+      + line.NJSCOPE.nr2 + line.NJSCOPE.nr3 + line.NJSCOPE.nr6 + line.NJSCOPE.nrCollegeSeparate
       + line.NJSCOPE.nrPennsylvania + line.NJSCOPE.sp4 + line.NJSCOPE.sp5 + line.NJSCOPE.sp6 + line.NJSCOPE.sp7, 0)
   NJSCOPE.nr1:
     label: Telecommuting for a New Jersey employer outside New Jersey (the NJ-1040NR's question)
@@ -377,7 +388,10 @@ questions:
       income from New Jersey sources. Either can cost less, and Taxi prepares the one you choose. If your spouse also had
       income from New Jersey sources (for example New Jersey lottery winnings, rent from property in New Jersey, or a
       business there), the separate return isn't allowed: choose the joint one. Once you answer, Taxi tells you if the
-      other one would cost you less, when it can work that out.
+      other one would cost you less, when it can work that out. The spouse with New Jersey income answers the
+      NJ-1040NR's questions about a home in New Jersey, telecommuting, a civil union or domestic partner and New Jersey's
+      other items, for either return: if you change this answer, check those, as on the joint return each is about both
+      of you, and on the separate one only that spouse.
   # R-SP7, asked only on the separate NJ-1040NR with interest or dividends (Taxi Lead, taxi-routine §4; SUG-14469 §7, card
   # f188adfc Q3). A what-if of the separate return counts it Yes (refused) while it has no answer.
   njNrJointAccounts:
@@ -475,7 +489,12 @@ formsToAdd:
 # are 0 on both spouses' records: a what-if that kept them would count them wrong. A joint what-if counts the other
 # spouse's njDisabled and njVeteran, never asked for the separate return, as No; a separate what-if counts
 # njNrJointAccounts, never asked for the joint one, as Yes (refused): where only the other answer would save, the hint
-# says so with no amount (questions' whatIf). Line 48's interest on underpayment isn't worked out on either return.
+# says so with no amount (questions' whatIf). Line 48's interest on underpayment isn't worked out on either return. The
+# page 1 answers are the earner's for both returns (NJNR.earnerAnswers), so each what-if reads them, the earner being
+# either spouse; "yours" on the separate return, they mean "yours or your spouse's" on the joint one, so the joint hint
+# asks the person to check them (the tax check on SUG-14628; Taxi Lead's answer on SUG-14627, card caba19f0). The
+# joint what-if also reads the other spouse's njHsaEarned, never asked for the separate return: with their HSA, the joint
+# hint doesn't show (Taxi Lead's answer there, leave).
 hints:
   njNrJointSaves:
     kind: info
@@ -483,7 +502,9 @@ hints:
     text: >-
       You chose the separate NJ-1040NR. Filed jointly, with both of your incomes in column A, both of your exemptions and
       the joint rates, New Jersey would tax the two of you less, as worked out from what you entered. The NJ-1040NR
-      instructions allow either. To file jointly, change your answer to "Which New Jersey return do you file?"
+      instructions allow either. To file jointly, change your answer to "Which New Jersey return do you file?", then
+      check your answers about a home in New Jersey, telecommuting, a civil union or domestic partner and New Jersey's
+      other items: on the joint return each is about both of you.
     when: >-
       line.NJNR.has == 1 and line.NJ.nrSpousesApart == 1 and answer.njNrSpouseReturn == "separate"
       and answer.njMedicalExpenses + answer.njBest + answer.njClass + answer.njTuition + answer.njNrEstimatedPayments
@@ -500,7 +521,9 @@ hints:
         permanently disabled: the joint NJ-1040NR takes both of your exemptions, with one for each veteran and each
         disabled person on it. Until your spouse answers those questions for a joint return, Taxi doesn't count them, so
         it doesn't say how much filing jointly would save. Taxi asks about them if you switch: to file jointly, change
-        your answer to "Which New Jersey return do you file?"
+        your answer to "Which New Jersey return do you file?", then check your answers about a home in New Jersey,
+        telecommuting, a civil union or domestic partner and New Jersey's other items: on the joint return each is about
+        both of you.
       questions: [njDisabled, njVeteran]
 
   njNrSeparateSaves:

@@ -242,16 +242,24 @@ const R_SP7 =
   "Some of your or your spouse's interest or dividends are from accounts you hold together: on separate federal returns each of you reports your own share, as the law of your state sets it (IRS Publication 550). Your separate NJ-1040NR takes income as if you had filed separate federal returns, and Taxi doesn't divide that income, so it doesn't prepare it. The joint NJ-1040NR doesn't need this";
 const SEPARATE_CASES = ["nj-nr-spouses-separate-cheaper", "nj-nr-spouses-separate-under-threshold", "nj-nr-spouses-separate-dependants-refused", "nj-nr-spouses-separate-community-refused"];
 
-/** Case 1's couple with the New Jersey earner as the spouse (p2) and the person preparing the Florida one. */
-function earnerAsSpouse(): EngineInput {
-  const input = golden("nj-nr-spouses-separate-cheaper");
-  const earner = ["njVeteran", "njDisabled", "njOtherItems", "njPartner", "njMedicalExpenses", "njBest", "njClass", "njTuition", "njDwelling", "njNrTelecommute", "njNrEstimatedPayments", "njNrSpouseReturn"];
+/**
+ * A case's couple with the New Jersey earner as the spouse (p2) and the person preparing the other one: every answer and
+ * slip of the two swapped, but the answers only the person preparing is asked (those the earner alone has, but New
+ * Jersey's), which p1 keeps too; then some answers changed (by person; null removes one).
+ */
+function earnerAsSpouse(name = "nj-nr-spouses-separate-cheaper", answers: Record<string, Answers> = {}): EngineInput {
+  const input = golden(name);
   const { p1, p2 } = input.answers as Record<string, Record<string, string | boolean>>;
-  input.answers = {
-    p1: { ...Object.fromEntries(Object.entries(p1!).filter(([id]) => !earner.includes(id))), njYearWages: p2!.njYearWages! },
-    p2: { ...p2, ...Object.fromEntries(earner.map((id) => [id, p1![id]!])), njYearWages: p1!.njYearWages! },
-  };
+  const household = Object.keys(p1!).filter((id) => !(id in p2!) && !id.startsWith("nj"));
+  input.answers = { p1: { ...p2, ...Object.fromEntries(household.map((id) => [id, p1![id]!])) }, p2: { ...p1 } };
   input.slips = input.slips.map((slip) => ({ ...slip, id: `${slip.id}-moved`, person: slip.person === "p1" ? "p2" : "p1" }));
+  for (const [personId, changes] of Object.entries(answers)) {
+    const next = input.answers[personId] as Record<string, string | boolean>;
+    for (const [id, value] of Object.entries(changes)) {
+      if (value === null) delete next[id];
+      else next[id] = value;
+    }
+  }
   return input;
 }
 
@@ -367,6 +375,34 @@ describe("the separate NJ-1040NR of a nonresident couple with one New Jersey ear
     expect(line(input, "NJNR.files")).toBe("0");
     expect(findHints(rules, input).filter((hint) => hint.id.startsWith("njNr"))).toEqual([]);
   });
+
+  it("asks the NJ-1040NR's page 1 questions of the New Jersey earner whichever the choice, and the joint one reads them there", () => {
+    // Taxi Lead's answer on SUG-14627 (card caba19f0, earnerAnswers): the earner's record answers them for both returns,
+    // also when the joint one is on the person preparing's record, the earner being the spouse.
+    const pageOne = ["njDwelling", "njNrTelecommute", "njOtherItems", "njPartner"];
+    const asked = (input: EngineInput, personId: string) => person(input, personId).questions.filter((id) => pageOne.includes(id)).sort();
+    for (const name of ["nj-nr-spouses-separate-cheaper", "nj-nr-joint-one-earner"]) {
+      const input = earnerAsSpouse(name, { p1: { njDisabled: false, njVeteran: false } });
+      expect(missing(input), name).toEqual([]);
+      expect(missing(input, "p2"), name).toEqual([]);
+      expect(asked(input, "p1"), name).toEqual([]);
+      expect(asked(input, "p2"), name).toEqual([...pageOne].sort());
+      // Nothing changes with the earner as the person preparing.
+      expect(asked(golden(name), "p1"), name).toEqual([...pageOne].sort());
+      expect(asked(golden(name), "p2"), name).toEqual([]);
+    }
+    // The joint one: the earner's Yes refuses it, the person preparing's own answer isn't read, and its No ticks print.
+    for (const id of pageOne) {
+      const yes = earnerAsSpouse("nj-nr-joint-one-earner", { p2: { [id]: true } });
+      expect(line(yes, "NJNR.scope"), id).toBeNull();
+      expect(unhandled(yes, "p2"), id).toHaveLength(1);
+      expect(line(earnerAsSpouse("nj-nr-joint-one-earner", { p1: { [id]: true } }), "NJNR.scope"), id).toBe("0");
+    }
+    const joint = earnerAsSpouse("nj-nr-joint-one-earner");
+    expect(lines(joint, ["NJ.joint", "NJNR.29A", "NJNR.42", "NJNR.scope"])).toEqual(["1", "125000", "804", "0"]);
+    const nr = fillForms(rules, new Evaluation(rules, joint), "p1", personalFacts(joint, "p1")).find((each) => each.form.id === "NJ1040NR")!;
+    expect(nr.marks.filter((each) => each.kind === "tick").map((each) => each.key)).toEqual(expect.arrayContaining(["joint", "dwellingNo", "telecommuteNo"]));
+  });
 });
 
 describe("the hints that compare the two NJ-1040NRs (SUG-14469 §3 and §6.7)", () => {
@@ -381,6 +417,31 @@ describe("the hints that compare the two NJ-1040NRs (SUG-14469 §3 and §6.7)", 
     // Case 2 chosen separate, no joint accounts: the separate return owes $1,545, the joint one $151.
     const separate = changed("nj-nr-spouses-joint-cheaper", { answers: { p1: { njNrSpouseReturn: "separate", njNrJointAccounts: false } } });
     expect(nj(separate)).toEqual([{ id: "njNrJointSaves", personId: "p1", title: "A joint NJ-1040NR would cost you less", effect: "1394" }]);
+  });
+
+  it("says the same with the New Jersey earner as the spouse, whichever the choice (§6.7)", () => {
+    expect(nj(earnerAsSpouse("nj-nr-joint-one-earner"))).toEqual([{ id: "njNrSeparateSaves", personId: "p2", title: "A separate NJ-1040NR would cost you less", effect: "454" }]);
+    const separate = earnerAsSpouse("nj-nr-spouses-joint-cheaper", { p2: { njNrSpouseReturn: "separate", njNrJointAccounts: false } });
+    expect(nj(separate)).toEqual([{ id: "njNrJointSaves", personId: "p2", title: "A joint NJ-1040NR would cost you less", effect: "1394" }]);
+  });
+
+  it("shows no joint one while the other spouse, on a separate choice, has an HSA, whose earnings the joint return asks", () => {
+    // Taxi Lead's answer on SUG-14627 (card caba19f0, leave): the joint what-if reads the other spouse's njHsaEarned,
+    // which the separate choice never asks, so the hint doesn't show; it changes no amount.
+    const separate = { njNrSpouseReturn: "separate", njNrJointAccounts: false };
+    const account = { hasHsa: true, hsaArcherMsa: "no", hsaContributions: "0" };
+    const hsa = changed("nj-nr-spouses-joint-cheaper", { answers: { p1: separate, p2: account } });
+    expect(missing(hsa, "p2")).toEqual([]);
+    expect(person(hsa, "p2").questions).not.toContain("njHsaEarned");
+    expect(nj(hsa)).toEqual([]);
+    const saves = (personId: string) => [{ id: "njNrJointSaves", personId, title: "A joint NJ-1040NR would cost you less", effect: "1394" }];
+    expect(nj(changed("nj-nr-spouses-joint-cheaper", { answers: { p1: separate, p2: { ...account, njHsaEarned: false } } }))).toEqual(saves("p1"));
+    // The same with the New Jersey earner as the spouse, the person preparing having the HSA.
+    const spouse = earnerAsSpouse("nj-nr-spouses-joint-cheaper", { p1: account, p2: separate });
+    expect(missing(spouse)).toEqual([]);
+    expect(person(spouse).questions).not.toContain("njHsaEarned");
+    expect(nj(spouse)).toEqual([]);
+    expect(nj(earnerAsSpouse("nj-nr-spouses-joint-cheaper", { p1: { ...account, njHsaEarned: false }, p2: separate }))).toEqual(saves("p2"));
   });
 
   it("shows neither for the figures' cases as chosen", () => {

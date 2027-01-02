@@ -20,8 +20,8 @@
 #
 # The other state's tax and the income it taxed come through the hook (otherStateTax, otherStateIncome; rules.ts
 # StateReturn.creditHook): the lines that state's entry names, on the person's return there, when Taxi prepares it, and
-# otherwise the two amounts Schedule NJ-COJ asks (njCojIncome for line 1, njCojTax for box 9a), required answers. No state
-# names its lines yet (New York's IT-203 build, SUG-12313, does), so today they are asked of everyone with an NJ-COJ.
+# otherwise the two amounts Schedule NJ-COJ asks (njCojIncome for line 1, njCojTax for box 9a), required answers. New York
+# names its Form IT-203's lines (SUG-12313); for another state they are asked of everyone with an NJ-COJ.
 # A joint NJ-1040's schedule is on the person preparing's return, with both spouses' W-2s.
 lines:
   NJCOJ.states:

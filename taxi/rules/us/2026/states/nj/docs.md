@@ -29,8 +29,9 @@ For 2026, Taxi prepares New Jersey's return (the NJ-1040) for a New Jersey resid
 New Jersey's own income categories, the pension and retirement income exclusions, the exemptions, medical expenses, the
 property tax deduction or credit, the college deductions, and the earned income tax credit, the child and dependent
 care credit and the Child Tax Credit. A resident whose wages another state taxed (a part-year resident's, of the months lived in New Jersey) gets Schedule NJ-COJ, New Jersey's
-credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
-for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
+Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
+and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
 agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
 income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
 those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New
@@ -111,8 +112,9 @@ New Jersey
   the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
   the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
   Credit, printed on the Division of Taxation's own forms. A resident whose wages another state taxed (a part-year resident's, of the months lived in New Jersey) gets Schedule NJ-COJ, New Jersey's
-  credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
-  for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+  credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
+  Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
+  and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
   agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
   income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
   those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New
@@ -177,8 +179,9 @@ it on the Division of Taxation's own forms, one digit to a box with the cents in
 doesn't take; on its schedules it prints the totals, and leaves each business's row on NJ-BUS-1 and each sale on NJ-DOP's
 line 1 for you to write, as it does on the NJ-1040 a qualifying widow(er)'s year of their spouse's death (line 5) and, filing
 separately, your spouse's social security number (line 3). A resident whose wages another state taxed (a part-year resident's, of the months lived in New Jersey) gets Schedule NJ-COJ, New Jersey's
-credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
-for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
+Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
+and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
 agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
 income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
 those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New

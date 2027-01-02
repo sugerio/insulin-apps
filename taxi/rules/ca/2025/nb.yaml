@@ -314,21 +314,36 @@ lines:
   # The low-income tax reduction is the family's: one spouse claims it, and the other claims what it leaves unused
   # (line 68). The spouse with more New Brunswick tax claims it, so the least of it goes unused; a tie goes to the
   # higher net income, then the older spouse, then the person preparing. A spouse who lives in another province can't
-  # claim it, and a spouse whose return isn't prepared here is taken not to.
+  # claim it, and a spouse whose return isn't prepared here is taken not to. It is only for someone resident in New
+  # Brunswick on December 31 (NB ITA 49.1(1); 5004-PC): someone who left Canada in {year} gets none, so their spouse
+  # claims it if eligible, and doesn't take what is left of it (49.1(4): only a qualified relation who is also an
+  # eligible individual; figures, SUG-11565 §5). Taxi's province is the one lived in on December 31, or on the day of
+  # leaving, so a part-year resident is asked whether they were resident in Canada on December 31 (residentDec31), only
+  # where the family's reduction, before this test and before choosing who claims it, is more than $0, and their answer
+  # changes who claims it (the spouse with less tax, only when the other isn't eligible) or whether they take what is
+  # left of it (line 68, only when some is left).
+  # The income stays line 23600, as NB428 and 5004-PC give it (Taxi Lead's decision on SUG-11940): the Act borrows
+  # "adjusted income as defined in section 122.5" of the federal Act, and whether its deeming of a part-year resident's
+  # income as if resident all year (122.5(6.2)) comes with it is open (figures, SUG-11565 §4).
+  NB.eligible:
+    label: Resident in New Brunswick on December 31, {year}, for the low-income tax reduction (1 for yes)
+    formula: "if(person.residentAllYear or line.NB.familyReduction == 0, 1, if(answer.residentDec31, 1, 0))"
+    source: "NB ITA 49.1(1): an eligible individual is resident in New Brunswick on December 31. Asked only of someone who moved to or from Canada in {year}, where the reduction would be more than $0"
   NB.claimsReduction:
     label: This return claims the family's New Brunswick low-income tax reduction (1 for yes)
     formula: >-
       if(line.HH.partner == 0 or not family.partnerInYear, 1,
       if(spouse.person.province != "NB", 1,
-      if(line.NB428.67 != spouse.line.NB428.67, if(line.NB428.67 > spouse.line.NB428.67, 1, 0),
+      if(if(line.NB428.67 != spouse.line.NB428.67, if(line.NB428.67 > spouse.line.NB428.67, 1, 0),
       if(line.T1.23600 != spouse.line.T1.23600, if(line.T1.23600 > spouse.line.T1.23600, 1, 0),
       if(person.age != spouse.person.age, if(person.age > spouse.person.age, 1, 0),
-      if(person.role == "self", 1, 0))))))
-    source: "NB428 lines 68 to 90: you and your spouse decide who claims the reduction for your family"
+      if(person.role == "self", 1, 0)))) == 1,
+      line.NB.eligible, if(spouse.line.NB.eligible == 1, 0, line.NB.eligible))))
+    source: "NB428 lines 68 to 90: you and your spouse decide who claims the reduction for your family; only someone resident in New Brunswick on December 31 can (NB ITA 49.1(1))"
   NB428.68:
     label: Unused low-income tax reduction from your spouse or common-law partner
-    formula: "if(line.NB.claimsReduction == 1, 0, spouse.line.NB428.90)"
-    source: "NB428 line 68: line 90 of their NB428"
+    formula: "if(line.NB.claimsReduction == 1 or spouse.line.NB428.90 == 0 or line.NB.eligible == 0, 0, spouse.line.NB428.90)"
+    source: "NB428 line 68: line 90 of their NB428, for someone resident in New Brunswick on December 31 (NB ITA 49.1(4))"
   NB428.69:
     label: New Brunswick tax after your spouse's unused reduction
     formula: "max(0, line.NB428.67 - line.NB428.68)"
@@ -355,10 +370,14 @@ lines:
     label: Adjusted family income over the base, at 3%
     formula: "round(max(0, line.NB428.75 - param.nbLowIncomeBase) * param.nbLowIncomeRate, 2)"
     source: "NB428 lines 81 to 85"
+  NB.familyReduction:
+    label: The family's New Brunswick low-income tax reduction, before the December 31 test and the choice of who claims it
+    formula: "max(0, line.NB428.80 - line.NB428.85)"
+    source: "NB428 line 80 less line 85"
   NB428.86:
     label: New Brunswick low-income tax reduction
-    formula: "if(line.NB.claimsReduction == 1, max(0, line.NB428.80 - line.NB428.85), 0)"
-    source: "NB428 line 86. Below $48,653 of net income single, or $75,387 of adjusted family income otherwise, it is more than zero"
+    formula: "if(line.NB.claimsReduction == 1 and line.NB.eligible == 1, line.NB.familyReduction, 0)"
+    source: "NB428 line 86, on the return that claims it, for someone resident in New Brunswick on December 31 (NB ITA 49.1(1)). Below $48,653 of net income single, or $75,387 of adjusted family income otherwise, it is more than zero"
   NB428.87:
     label: New Brunswick tax after the low-income tax reduction
     formula: "max(0, line.NB428.69 - line.NB428.86)"

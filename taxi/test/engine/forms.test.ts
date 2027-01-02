@@ -4,7 +4,7 @@ import { compileRules } from "../../src/app/shared/engine/compile.ts";
 import { Dec } from "../../src/app/shared/engine/decimal.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
 import { fillForms, formAmount, formNumber, personalFacts, splitName, type AmountStyle } from "../../src/app/shared/engine/forms.ts";
-import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
+import { formatDate, loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
 import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
@@ -595,6 +595,79 @@ describe("form rules", () => {
     expect(() => compile({ fields: { "5": { count: "answer.moved" } } })).toThrow(/A count on a form must be a number/);
     expect(() => compile({ fields: { name: { text: "sin" } } })).toThrow();
     expect(() => compile({ fields: { surname: { text: "lastName" } } })).toThrow(/no text box or date boxes surname/);
+  });
+
+  describe("a date (a part-year resident's From and To: New Jersey's NJ-1040 and NJ-1040NR)", () => {
+    // The day of the year a formula gives (here an amount answered: 121 is May 1, 2025), in a comb one character per cell
+    // (the NJ-1040's MM and DD) or in a box (the NJ-1040NR's From, MM/DD/YY).
+    const dated = (fields: object, combs: object = {}) => compile({ fields }, { combs: { born: [1, 333, 531, 12], ...combs } });
+    const fill = (compiled: ReturnType<typeof compile>, amount: string | undefined) => {
+      const rules = loadRuleSet(compiled);
+      const input: EngineInput = {
+        year: 2025,
+        people: [{ id: "a", name: "Alex Ray", role: "self", birthDate: "1980-01-01", province: null }],
+        family: { maritalStatus: "single", dependants: [] },
+        answers: { a: amount === undefined ? {} : { amount } },
+        slips: [],
+      };
+      const evaluation = new Evaluation(rules, input);
+      return fillForms(rules, evaluation, "a", personalFacts(evaluation.input, "a"))[0]!.marks;
+    };
+
+    it("places a date in a comb or a box with its format, and loads it as a date", () => {
+      const compiled = dated({ born: { date: "answer.amount", format: "MM" }, name: { date: "answer.amount", format: "MM/DD/YY", when: "answer.moved" } });
+      expect(compiled.forms.F1!.fields).toEqual([
+        { key: "born", kind: "date", page: 1, x: 333, y: 531, value: "answer.amount", format: "MM", cell: 12 },
+        { key: "name", kind: "date", page: 1, x: 32, y: 591, value: "answer.amount", format: "MM/DD/YY", width: 128, when: "answer.moved" },
+      ]);
+      expect(loadRuleSet(compiled).forms.get("F1")!.fields[0]).toMatchObject({ kind: "date", format: "MM", cell: 12 });
+    });
+
+    it("refuses a format that isn't MM, DD, YY or YYYY with separators, a date that isn't a number, and a comb too small for it", () => {
+      expect(() => dated({ name: { date: "answer.amount", format: "MM/DD/26" } })).toThrow(/A date's format is its MM, DD, YY or YYYY/);
+      expect(() => dated({ name: { date: "answer.amount", format: "Month DD" } })).toThrow(/A date's format/);
+      expect(() => dated({ name: { date: "answer.amount", format: "MM//DD" } })).toThrow(/A date's format/);
+      // With no separator, for a comb of one cell a digit (a date of birth's eight boxes).
+      expect(dated({ name: { date: "answer.amount", format: "MMDDYYYY" } }).forms.F1!.fields[0]).toMatchObject({ kind: "date", format: "MMDDYYYY" });
+      expect(() => dated({ name: { date: "answer.moved", format: "MM" } })).toThrow(/A date on a form must be a number: its day of the year/);
+      expect(() => dated({ day: { date: "answer.amount", format: "MM/DD" } }, { day: [1, 500, 600, 15, 2] })).toThrow("day is a comb of 2 cells, and a date written MM/DD has 5 characters");
+      expect(dated({ day: { date: "answer.amount", format: "DD" } }, { day: [1, 500, 600, 15, 2] }).forms.F1!.fields[0]).toMatchObject({ kind: "date", format: "DD", cell: 15 });
+      expect(() => dated({ moved: { date: "answer.amount", format: "MM" } })).toThrow(/no text box or date boxes moved/);
+    });
+
+    it("writes the day of the year as the form asks, nothing for 0 or an answer not given, and refuses a day the year doesn't have", () => {
+      const compiled = dated({ born: { date: "answer.amount", format: "DD" }, name: { date: "answer.amount", format: "MM/DD/YY" } });
+      expect(fill(compiled, "121")).toEqual([
+        { kind: "text", key: "born", page: 1, x: 333, y: 531, text: "01", cell: 12 },
+        { kind: "text", key: "name", page: 1, x: 32, y: 591, text: "05/01/25", width: 128 },
+      ]);
+      // December 31 is the 365th day of 2025; a four-digit year, a month first and a space between.
+      expect(fill(dated({ name: { date: "answer.amount", format: "YYYY-MM-DD" } }), "365")[0]).toMatchObject({ text: "2025-12-31" });
+      expect(fill(dated({ name: { date: "answer.amount", format: "DD MM YY" } }), "1")[0]).toMatchObject({ text: "01 01 25" });
+      expect(fill(compiled, "0")).toEqual([]);
+      // A date says something about the person, so it is written only from what they said: the question's usual answer
+      // (0) standing in for one not given writes nothing, though the formula makes it a day.
+      expect(fill(dated({ name: { date: "answer.amount + 121", format: "MM/DD/YY" } }), undefined)).toEqual([]);
+      expect(fill(dated({ name: { date: "answer.amount + 121", format: "MM/DD/YY" } }), "0")[0]).toMatchObject({ text: "05/01/25" });
+      expect(() => fill(compiled, "366")).toThrow("F1, born: 366 isn't a day of 2025");
+      expect(() => fill(compiled, "40.5")).toThrow("F1, born: 40.5 isn't a day of 2025");
+      expect(() => fill(compiled, "-1")).toThrow("F1, born: -1 isn't a day of 2025");
+    });
+
+    it("counts a leap year's February 29 and its 366th day", () => {
+      expect(formatDate(2028, 60, "MM/DD/YY")).toBe("02/29/28");
+      expect(formatDate(2028, 61, "MM/DD/YYYY")).toBe("03/01/2028");
+      expect(formatDate(2028, 366, "YYYY-MM-DD")).toBe("2028-12-31");
+      expect(formatDate(2026, 60, "MMDD")).toBe("0301");
+    });
+
+    it("places a date on a French version at that version's own place", () => {
+      const french = { title: "F (fr)", url: "https://example.com/f-fr.pdf" };
+      const layout = { sha256: "b".repeat(64), pages: 1, rows: {}, text: { name: [1, 40, 590, 120] } };
+      const compiled = compile({ french, fields: { name: { date: "answer.amount", format: "DD/MM/YY" } } }, {}, { "F1-fr": layout });
+      expect(compiled.forms.F1!.french!.places).toEqual([{ page: 1, x: 40, y: 590, width: 120 }]);
+      expect(loadRuleSet(compiled).forms.get("F1")!.french!.fields[0]).toMatchObject({ kind: "date", format: "DD/MM/YY", x: 40, width: 120 });
+    });
   });
 
   describe("a count in a comb (FTB 3506's decimals)", () => {

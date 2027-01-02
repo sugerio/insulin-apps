@@ -171,11 +171,82 @@ describe("a mover with both New Jersey returns (SUG-13783 §9.3: nj-py-nr-to-tex
     expect(ticks).not.toContain("dwellingNo");
   });
 
-  it("says on the worksheet what the person writes by hand: the residency dates, and the NJ-1040NR's Part IV", () => {
+  it("says on the worksheet what the person writes by hand: the NJ-1040NR's Part IV, and no residency dates, which Taxi prints", () => {
     const notes = njNotes(input);
-    expect(notes).toContain("New Jersey: at the top of the NJ-1040, under Part-Year Residents, write the dates you lived in New Jersey in 2026 (From and To)");
-    expect(notes).toContain("New Jersey: on the NJ-1040NR, under NJ Residency Status, write the dates you lived in New Jersey in 2026 (From and To), and in Part IV");
+    expect(notes).toContain("New Jersey: on the NJ-1040NR, in Part IV, write the address of the New Jersey home you lived in");
+    expect(notes).not.toContain("write the dates you lived in New Jersey");
     expect(njNotes(golden("nj-single"))).not.toContain("Part-Year Residents");
+  });
+});
+
+describe("the residency dates at the top of both New Jersey returns (Build SUG-14471)", () => {
+  /** The dates a person's New Jersey forms print: each form's From and To boxes, as written. */
+  const dates = (input: EngineInput, personId = "p1") =>
+    Object.fromEntries(
+      fillForms(rules, new Evaluation(rules, input), personId, personalFacts(input, personId))
+        .filter((each) => each.form.id === "NJ1040" || each.form.id === "NJ1040NR")
+        .map((each) => [each.form.id, Object.fromEntries(each.marks.flatMap((mark) => (mark.kind === "text" && /^(from|to)/.test(mark.key) ? [[mark.key, mark.text]] : [])))]),
+    );
+
+  it("prints a mover out's period of New Jersey residency on the NJ-1040 and on the NJ-1040NR, as each form asks for it", () => {
+    // In New Jersey from January 1 to April 30 (days 1 to 120 of 2026), in Texas from May 1. The NJ-1040: "provide
+    // months/days you were a New Jersey resident", MM and DD in their boxes (the year, 26, is printed). The NJ-1040NR: "give
+    // the period of New Jersey residency", the same period, with its year.
+    const input = golden("nj-py-nr-to-texas");
+    expect(lines(input, ["NJ.residentFrom", "NJ.residentTo"])).toEqual(["1", "120"]);
+    expect(dates(input)).toEqual({
+      NJ1040: { fromMonth: "01", fromDay: "01", toMonth: "04", toDay: "30" },
+      NJ1040NR: { from: "01/01/26", to: "04/30/26" },
+    });
+    // Out on August 31 instead, to Florida: January 1 to August 31 on the NJ-1040 alone.
+    expect(dates(golden("nj-py-to-florida"))).toEqual({ NJ1040: { fromMonth: "01", fromDay: "01", toMonth: "08", toDay: "31" } });
+  });
+
+  it("prints a mover in's period from the day they moved to December 31, the NJ-1040NR's too ([NRI-26] p.4: 8/4/26 to 12/31/26)", () => {
+    expect(dates(golden("nj-py-from-ny-june-nj-job"))).toEqual({ NJ1040: { fromMonth: "06", fromDay: "01", toMonth: "12", toDay: "31" } });
+    // Into New Jersey from Delaware on June 16, with New Jersey wages before the move: both returns, each with the period
+    // of residency.
+    const input = moved("DE", "NJ", "2026-06-16");
+    expect(dates(input)).toEqual({
+      NJ1040: { fromMonth: "06", fromDay: "16", toMonth: "12", toDay: "31" },
+      NJ1040NR: { from: "06/16/26", to: "12/31/26" },
+    });
+  });
+
+  it("prints none for a nonresident all year or a full-year resident, whom the forms ask for none", () => {
+    expect(dates(golden("nj-nr-florida-resident-nj-wages"))).toEqual({ NJ1040NR: {} });
+    expect(dates(golden("nj-single"))).toEqual({ NJ1040: {} });
+    expect(lines(golden("nj-single"), ["NJ.residentFrom", "NJ.residentTo"])).toEqual(["0", "0"]);
+  });
+
+  it("prints a joint return's dates only for spouses who lived in New Jersey on the same days, refusing as many days at other times (R-SP2)", () => {
+    // Both in Texas on December 31, filing jointly: the person preparing in New Jersey from January 1 to April 30, the
+    // spouse from the same day or, in New York first, from February 1 to May 31, as many days (120).
+    const couple = (spouse: Answers) => {
+      const input = golden("nj-py-nr-to-texas");
+      input.family = { ...input.family, maritalStatus: "married", filingStatus: "joint" };
+      input.people.push({ id: "p2", name: "Jordan Brennan", role: "spouse", birthDate: "1988-02-02", province: "TX", residentAllYear: true });
+      input.answers.p1 = { ...input.answers.p1, hasSaverContributions: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasForeignAssets8938JointUs: false };
+      input.answers.p2 = { ...input.answers.p1, hasWages: false, hasInterest: false, ...spouse } as EngineInput["answers"][string];
+      return input;
+    };
+    const same = couple({});
+    expect(lines(same, ["NJ.joint", "NJ.samePeriod", "NJSCOPE.sp2"])).toEqual(["1", "1", "0"]);
+    expect(dates(same)).toEqual({ NJ1040: { fromMonth: "01", fromDay: "01", toMonth: "04", toDay: "30" }, NJ1040NR: { from: "01/01/26", to: "04/30/26" } });
+    const apart = couple({ residence1State: "NY", residence2State: "NJ", residence2From: "2026-02-01", residence3State: "TX", residence3From: "2026-06-01" });
+    expect(lines(apart, ["NJ.joint", "NJ.samePeriod"])).toEqual(["1", "0"]);
+    const message =
+      "You and your spouse didn't live in New Jersey for the same part of 2026: with a joint federal return, your New Jersey return is then the NJ-1040 for the part of the year each of you was a resident, with the NJ-1040NR for the rest, or a return apart from your spouse's, which Taxi doesn't prepare";
+    expect(unhandled(apart)).toContain(message);
+    expect(blockers(apart)).toContain(message);
+  });
+
+  it("gives no dates for two New Jersey periods, which one From and To can't hold, and which the NJ-1040 refuses (R-PY1)", () => {
+    // New Jersey to April 30, Texas from May 1, New Jersey again from October 1.
+    const input = changed("nj-py-nr-to-texas", { answers: { p1: { residence3State: "NJ", residence3From: "2026-10-01" } }, people: { p1: { province: "NJ" } } });
+    expect(lines(input, ["NJ.partYear", "NJ.residentFrom", "NJ.residentTo"])).toEqual(["1", "0", "0"]);
+    expect(dates(input)).toEqual({ NJ1040: {}, NJ1040NR: {} });
+    expect(unhandled(input).join(" ")).toContain("You lived in New Jersey for two separate parts of 2026");
   });
 });
 

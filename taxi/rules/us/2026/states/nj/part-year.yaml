@@ -114,11 +114,24 @@ lines:
   NJ.ctc65B:
     label: "Line 65, the amount for each child read on line 42, prorated"
     formula: "round(line.NJ.youngChildren * line.NJ.childTaxCredit * line.NJ.months / 12, 0)"
-  # The worksheet's note that the person writes the residency dates at the top of the NJ-1040 (Taxi Lead's answer on
-  # SUG-12316, card 077ec1ec, residencyDates).
-  NJ.partYearFiler:
-    label: The NJ-1040 is a part-year resident's, for the months of New Jersey residence (1 for yes)
-    formula: 'if(line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.partYear == 1, 1, 0)'
+  # The residency dates at the top of the NJ-1040 ("Part-year residents, provide months/days you were a New Jersey
+  # resident") and under the NJ-1040NR's NJ Residency Status ("the period of New Jersey residency"), forms.yaml: the first
+  # and last day of the person's New Jersey residence, from where they lived (state.from, state.to; Build SUG-14471). Both
+  # forms ask for the same period, the NJ-1040NR's too, whose own months are the others ([NRI-26] p.4: "if you moved to New
+  # Jersey August 4, 2026, enter 8/4/26 to 12/31/26"). None for a full-year resident or a nonresident (nor for two New
+  # Jersey periods, which the forms' one From and To don't hold, refused anyway: NJSCOPE.py1). A joint return's are the
+  # person preparing's: spouses on one return share their New Jersey period (R-SP2, NJ.samePeriod).
+  NJ.residentFrom:
+    label: The day this person's New Jersey residence began in {year}, as a day of the year (0 when the forms print no dates)
+    formula: "if(line.NJ.partYear == 1, state.from, 0)"
+    source: &njDates >-
+      NJ-1040 (2026), page 1: "Part-year residents, provide months/days you were a New Jersey resident during 2026: From
+      MM/DD/26 To MM/DD/26"; [I-26] p.5, Part-Year Residents; NJ-1040NR (2026), page 1, NJ Residency Status: "If you were a
+      New Jersey resident for ANY part of the tax year, give the period of New Jersey residency"; [NRI-26] p.4
+  NJ.residentTo:
+    label: The day this person's New Jersey residence ended in {year}, as a day of the year (0 when the forms print no dates)
+    formula: "if(line.NJ.partYear == 1, state.to, 0)"
+    source: *njDates
 
   # Spouses in two states (§7, Decision 3): a joint federal return where one spouse lived in New Jersey all year and the
   # other lived all year in another state. The resident can file a separate NJ-1040 "as if a federal married, filing
@@ -143,11 +156,13 @@ lines:
       if(line.NJ.spousesApart == 1, if(person.province == "NJ", if(answer.njSpouseReturn == "joint", 1, 0),
       if(spouse.answer.njSpouseReturn == "joint", 1, 0)), 0)
   # Spouses on one New Jersey return, in one state on December 31, lived in New Jersey for the same part of the year when
-  # they lived there as many days: both all year, or both from the same day to December 31, or from January 1 to the same
-  # day (a New Jersey period between two others is NJSCOPE.py1's).
+  # they lived there as many days, from the same first day to the same last (state.from, state.to), so the return's one
+  # From and To are both of theirs (NJ.residentFrom). As many days alone isn't enough: a spouse's New Jersey period
+  # between two other states can be as long as the other's, and the spouse's NJSCOPE.py1 doesn't refuse it on a joint
+  # return.
   NJ.samePeriod:
     label: You and your spouse lived in New Jersey for the same part of {year} (1 for yes)
-    formula: "if(state.days == spouse.state.days, 1, 0)"
+    formula: "if(state.days == spouse.state.days and state.from == spouse.state.from and state.to == spouse.state.to, 1, 0)"
 
   # What the part-year NJ-1040 and a couple in two states don't take (SUG-13783 §11): each says so, and stops the printing
   # (scope.yaml adds them).

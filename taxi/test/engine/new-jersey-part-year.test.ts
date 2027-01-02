@@ -219,6 +219,28 @@ describe("the residency dates at the top of both New Jersey returns (Build SUG-1
     expect(lines(golden("nj-single"), ["NJ.residentFrom", "NJ.residentTo"])).toEqual(["0", "0"]);
   });
 
+  it("prints a joint return's dates only for spouses who lived in New Jersey on the same days, refusing as many days at other times (R-SP2)", () => {
+    // Both in Texas on December 31, filing jointly: the person preparing in New Jersey from January 1 to April 30, the
+    // spouse from the same day or, in New York first, from February 1 to May 31, as many days (120).
+    const couple = (spouse: Answers) => {
+      const input = golden("nj-py-nr-to-texas");
+      input.family = { ...input.family, maritalStatus: "married", filingStatus: "joint" };
+      input.people.push({ id: "p2", name: "Jordan Brennan", role: "spouse", birthDate: "1988-02-02", province: "TX", residentAllYear: true });
+      input.answers.p1 = { ...input.answers.p1, hasSaverContributions: false, partnerNotMarried: false, earlierMarriageInCommunityState: false, hasForeignAssets8938JointUs: false };
+      input.answers.p2 = { ...input.answers.p1, hasWages: false, hasInterest: false, ...spouse } as EngineInput["answers"][string];
+      return input;
+    };
+    const same = couple({});
+    expect(lines(same, ["NJ.joint", "NJ.samePeriod", "NJSCOPE.sp2"])).toEqual(["1", "1", "0"]);
+    expect(dates(same)).toEqual({ NJ1040: { fromMonth: "01", fromDay: "01", toMonth: "04", toDay: "30" }, NJ1040NR: { from: "01/01/26", to: "04/30/26" } });
+    const apart = couple({ residence1State: "NY", residence2State: "NJ", residence2From: "2026-02-01", residence3State: "TX", residence3From: "2026-06-01" });
+    expect(lines(apart, ["NJ.joint", "NJ.samePeriod"])).toEqual(["1", "0"]);
+    const message =
+      "You and your spouse didn't live in New Jersey for the same part of 2026: with a joint federal return, your New Jersey return is then the NJ-1040 for the part of the year each of you was a resident, with the NJ-1040NR for the rest, or a return apart from your spouse's, which Taxi doesn't prepare";
+    expect(unhandled(apart)).toContain(message);
+    expect(blockers(apart)).toContain(message);
+  });
+
   it("gives no dates for two New Jersey periods, which one From and To can't hold, and which the NJ-1040 refuses (R-PY1)", () => {
     // New Jersey to April 30, Texas from May 1, New Jersey again from October 1.
     const input = changed("nj-py-nr-to-texas", { answers: { p1: { residence3State: "NJ", residence3From: "2026-10-01" } }, people: { p1: { province: "NJ" } } });

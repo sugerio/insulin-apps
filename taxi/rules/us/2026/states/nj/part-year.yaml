@@ -156,11 +156,13 @@ lines:
       if(line.NJ.spousesApart == 1, if(person.province == "NJ", if(answer.njSpouseReturn == "joint", 1, 0),
       if(spouse.answer.njSpouseReturn == "joint", 1, 0)), 0)
   # Spouses on one New Jersey return, in one state on December 31, lived in New Jersey for the same part of the year when
-  # they lived there as many days: both all year, or both from the same day to December 31, or from January 1 to the same
-  # day (a New Jersey period between two others is NJSCOPE.py1's).
+  # they lived there as many days, from the same first day to the same last (state.from, state.to), so the return's one
+  # From and To are both of theirs (NJ.residentFrom). As many days alone isn't enough: a spouse's New Jersey period
+  # between two other states can be as long as the other's, and the spouse's NJSCOPE.py1 doesn't refuse it on a joint
+  # return.
   NJ.samePeriod:
     label: You and your spouse lived in New Jersey for the same part of {year} (1 for yes)
-    formula: "if(state.days == spouse.state.days, 1, 0)"
+    formula: "if(state.days == spouse.state.days and state.from == spouse.state.from and state.to == spouse.state.to, 1, 0)"
 
   # What the part-year NJ-1040 and a couple in two states don't take (SUG-13783 §11): each says so, and stops the printing
   # (scope.yaml adds them).

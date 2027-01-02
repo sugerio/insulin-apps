@@ -287,6 +287,14 @@ describe("the separate NJ-1040NR of a nonresident couple with one New Jersey ear
     }
   });
 
+  it("names each return in a few words, whole in the closed select at phone width", () => {
+    // A choice shows its chosen option on one line of a native select, about 38 characters at 390px (36 leaves a margin), so
+    // a longer label was cut to "A separate NJ-1040NR for the spouse wi…". The question's own words explain each return.
+    const question = rules.questions.get("njNrSpouseReturn")!;
+    expect(question.optionLabels).toEqual({ separate: "A separate NJ-1040NR", joint: "A joint NJ-1040NR" });
+    for (const label of Object.values(question.optionLabels!)) expect(label.length, label).toBeLessThanOrEqual(36);
+  });
+
   it("prints the separate one with status 3 and the earner alone, and the note for the spouse's number on line 3", () => {
     const input = golden("nj-nr-spouses-separate-cheaper");
     const nr = fillForms(rules, new Evaluation(rules, input), "p1", personalFacts(input, "p1")).find((each) => each.form.id === "NJ1040NR")!;

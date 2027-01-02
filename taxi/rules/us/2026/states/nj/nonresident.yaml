@@ -394,9 +394,10 @@ questions:
       filing separate return had been filed, even though you filed a joint federal return. Or you can file a joint
       NJ-1040NR, with your joint income reported in column A. Which New Jersey return do you file?
     options: [separate, joint]
+    # Short, as the select shows the chosen one on a single line (at 390px, 38 characters); the ask explains each return.
     optionLabels:
-      separate: A separate NJ-1040NR for the spouse with New Jersey income, as if you had filed separate federal returns
-      joint: A joint NJ-1040NR, with both of your incomes from everywhere in column A
+      separate: A separate NJ-1040NR
+      joint: A joint NJ-1040NR
     help: >-
       The NJ-1040NR's instructions give you this choice (Filing Status). Filed separately, the NJ-1040NR has only the
       income, exemptions, deductions and New Jersey tax withheld of the spouse with New Jersey income, at the rates and

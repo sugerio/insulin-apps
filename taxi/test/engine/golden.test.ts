@@ -147,6 +147,9 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // SUG-13755 M1): non-zero in us-2026's form-8938-abroad-all-year-test-met.json.
     // A net loss from U.S. sources on Form 1116 (the audit's foreign-G7, item 3, SUG-8971): non-zero in us-2026's
     // abroad-ftc-us-loss-refused.json.
+    // Form 1116's attachments (SUG-4261, Figures SUG-11765): the overall foreign loss account and a foreign tax carryover
+    // from earlier years with each category's room: non-zero in us-2026's ftc-attachments-feie-hoh-*.json and
+    // ftc-prior-carryover-*.json. 2025's cases make the unused tax, the separate limitation loss and U.S. income non-zero.
     // The amount paid with an extension request, Schedule 3 line 10 (SUG-8973): non-zero in us-2026's
     // extension-payment-*.json; 2025's printed row of it is checked in test/server/us.test.ts.
     // New York's line 29 for a beneficiary (Form 1099-R code 4; SUG-9141, Figures SUG-9138 §B1): non-zero in us-2026's
@@ -209,6 +212,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.ownLivesAbroad8938",
       "US.livesAbroad8938",
       "F1116.usLoss",
+      "F1116G.ofl",
+      "F1116.priorCarryover",
+      "F1116P.room",
+      "F1116G.room",
       "S3.10",
       "US.ownInheritedTaxable",
       "NYS.inheritedPensionBase",
@@ -299,6 +306,11 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // qc-work-premium-student-parent.json, qc-adapted-work-premium-full-time-student.json and
       // qc-work-premium-couple-student-spouse.json; 2025's cases carry the new answers.
       "QCP.student",
+      // The NL, NS and NB low-income tax reductions with a spouse or partner who died in the year (SUG-11567): ca-2026's
+      // nl-survivor-low-income-reduction.json, ns-survivor-low-income-reduction*.json and
+      // nb-survivor-low-income-reduction.json; 2025's are tested a year back in ca-late-spouse-reduction.test.ts.
+      "HH.lateSpouse",
+      "NS.lateSpouse",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

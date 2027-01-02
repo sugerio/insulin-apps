@@ -887,6 +887,73 @@ questions:
     ask: Your spouse or partner depends on you because of an impairment
     help: An impairment in physical or mental functions that makes them dependent on others for personal needs (Canada caregiver amount).
     default: false
+  # Newfoundland and Labrador's, Nova Scotia's and New Brunswick's low-income tax reductions count a cohabiting spouse or
+  # partner who died in the year as the survivor's qualified relation, with their net income for the year (NL ITA
+  # 21.1(1)(a), (c); NS ITA 35(1)(a), (d); NB ITA 49.1 and guide 5004-PC line 78; figures, SUG-11526 §H). Asked of a
+  # resident of one of them widowed on December 31 who says their marital status changed in the year from married or
+  # common-law (maritalStatusChangedFrom), only where the reduction could be more than $0 (federal.yaml HH.lateSpouse).
+  # Its words name no province: a later fix asks it for the Canada workers benefit (SUG-13488). A choice with no default,
+  # not a yes/no card: Credits saves a card left off the return as No, and No gives the single reduction, wrong either way
+  # without the answer (as SUG-14394 did on Taxi Lead's decision, SUG-14383). It stores "yes" or "no" only, on the
+  # survivor's return, kept with the year, never in logs or usage counts (Taxi Lead's approval on SUG-11567).
+  lateSpouseCohabiting:
+    type: choice
+    module: credits
+    ask: Were you and your spouse or partner living together when they died (not apart for 90 days or more because of a breakdown)?
+    help: >-
+      For the low-income tax reduction on Form NL428 (Newfoundland and Labrador), NS428 (Nova Scotia) or NB428 (New
+      Brunswick): a spouse or common-law partner who died in {year}, on December 31 too, and whom you were living with
+      then counts for it, with their net income for {year}. Living apart for work, school or health counts as living
+      together, and so does living apart because your relationship broke down for less than 90 days (Income Tax Act
+      122.6, cohabiting spouse or common-law partner). The reduction is then claimed on your return, not also on their
+      final return.
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+  # Nova Scotia counts such a spouse only if they were resident in Nova Scotia on the day they died (NS ITA 35(1)(d)).
+  # Asked of a Nova Scotia resident after lateSpouseCohabiting yes, under the same reduction gate: a no leaves the late
+  # spouse out of the Nova Scotia reduction only, and lateSpouseCohabiting keeps its answer for every other use. A choice
+  # with no default, as lateSpouseCohabiting. It stores "yes" or "no" only, kept with the year, never in logs or usage
+  # counts (Taxi Lead's approval on SUG-11567).
+  lateSpouseInNovaScotia:
+    type: choice
+    module: credits
+    ask: Were they resident in Nova Scotia on the day they died?
+    help: >-
+      Nova Scotia's low-income tax reduction (Form NS428) counts a spouse or partner who died in {year} only if they were
+      resident in Nova Scotia on the day they died (Nova Scotia Income Tax Act, s. 35(1)(d)). Resident means for income
+      tax purposes: where their home and their ties were. If they weren't, your reduction is worked out on your own
+      income, as for someone without a spouse or partner.
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+  # The late spouse's net income for the year, which those reductions add to the survivor's (Chengjun Yuan's yes to q4 on
+  # SUG-11519, card ecb179c6: an amount, asked only where a line uses it). In these words it also serves the spouse
+  # amount in the year of a separation, divorce or death (figures, SUG-11528 §5, Q4; SUG-11589). Asked here only after
+  # lateSpouseCohabiting yes (and, in Nova Scotia, lateSpouseInNovaScotia yes), where it is all their net income for the
+  # year, including any from before a marriage or partnership that began in the year (NL ITA 21.1(1)(a); NS ITA
+  # 35(1)(a); NB through ITA 122.5(1); Folio S1-F4-C2 ¶2.17). Only C.1's own exception, living apart at the end of the
+  # year because of a breakdown, narrows it; the income after a death that follows a separation of 90 days or more is
+  # SUG-11589's to settle for line 30300 (Folio S1-F4-C2 ¶2.33; the tax check, SUG-14675 §3). Asked as a figure, never
+  # taken as 0 while blank (required). Stored with the year's answers, seen by whoever can open the profile, never in
+  # logs or usage counts.
+  formerSpouseIncome:
+    type: money
+    module: credits
+    required: true
+    ask: Their net income for {year} (if you were living apart at the end of {year} because your relationship broke down, only for the time you were together)
+    help: >-
+      Their net income (line 23600 of their return, or what it would be). If they died in {year} while you were living
+      together: all their net income for {year}, line 23600 of their final return, including any from before your
+      marriage or partnership began in {year}. For the low-income tax reduction, living apart because your relationship
+      broke down for less than 90 days when they died counts as living together. If you were living apart at the end of
+      {year} because your relationship broke down: only their net income for the parts of {year} you were married to or
+      living common-law with them and not living apart because of the breakdown, from the start of the marriage or
+      partnership if it began in {year}. 0 if none (Income Tax Act 118(1)(a), C.1; Income Tax Folio S1-F4-C2, ¶2.17 and
+      ¶2.33; Schedule 5, note 1). Your province's low-income tax reduction adds it to your net income (Form NL428, NS428
+      or NB428).
   # Line 30500's gate (federal.yaml IC.asked): either spouse's yes asks about each dependant under 18 on Personal info
   # (childImpairment, childImpairmentClaim, childImpairmentSupport; figures, SUG-11564). A yes saved before keeps meaning
   # what it meant.
@@ -1671,6 +1738,30 @@ questions:
     module: about
     ask: Your spouse's or partner's net world income for the days you lived in Canada in {year}
     help: All their net income in that part of {year}, from inside and outside Canada, in Canadian dollars. Your spouse amount and similar credits go down by it, and can't be more than a full-year resident's, which their net world income for all of {year} reduces.
+
+  # Schedule 5's box 55220, narrowed to a change from married or common-law: the gate to the amounts that count a spouse
+  # or partner someone had earlier in the year (figures, SUG-11528 §5, G). Its words don't ask about support, so it
+  # serves the low-income tax reductions after a death (federal.yaml HH.lateSpouse) and later the spouse amount
+  # (SUG-11589). Asked here only of a resident of Newfoundland and Labrador, Nova Scotia or New Brunswick widowed on
+  # December 31, where their low-income tax reduction could be more than $0. No default. A yes or a no only, on the
+  # return of the person asked, kept with the year, never in logs or usage counts (Taxi Lead's approval on SUG-11567).
+  # Separated is the CRA's marital status (90 days, from the first day apart; ITA 122.6 for the reductions). A Yes isn't
+  # 118(1)(a)'s 'not living separate and apart' test for a married couple apart under 90 days until a death: SUG-11589
+  # asks that itself (the tax check, SUG-14675 §2).
+  maritalStatusChangedFrom:
+    type: boolean
+    module: about
+    ask: Did your marital status change in {year} from married or living common-law?
+    help: >-
+      Yes if, at some time in {year}, you were married or living common-law and weren't separated, and later in {year}
+      you separated, divorced, or your spouse or partner died. No if you were separated all of {year} until the change,
+      for example if you separated in an earlier year and divorced in {year} (but yes if you got back together for a
+      time in {year}). Separated means living apart because your relationship broke down for at least 90 days in a row,
+      days before {year} included; you are then separated from the first day apart. Living apart for less than 90 days,
+      until you got back together or until your spouse or partner died, doesn't make you separated here. Schedule 5's
+      box 55220 asks about a change to a status other than married or living common-law, but only a change from married
+      or living common-law counts here (Schedule 5, box 55220; the CRA's definitions of separated and widowed; Income Tax
+      Act 122.6). The box isn't ticked from this answer: it is written in by hand, with the date of the change.
 
   # The amount for an eligible dependant (Schedule 5, line 30400, and each province's and territory's line 58160) is
   # claimed if its conditions held together at any time in the year (ITA 118(1)(b)), not on December 31 (figures,

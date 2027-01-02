@@ -412,6 +412,27 @@ made one. In Quebec, someone widowed on December 31 is also asked whether their 
 they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which Taxi doesn't prepare yet
 (see "Quebec: a spouse who died, dependent children, the impairment amount and living alone", above).
 
+## The low-income tax reduction after a spouse or partner died (Newfoundland and Labrador, Nova Scotia, New Brunswick)
+
+In Newfoundland and Labrador, Nova Scotia and New Brunswick, the low-income tax reduction (Form NL428, NS428 or NB428)
+is worked out on the family's adjusted income: your net income and your spouse's or common-law partner's. If your
+spouse or partner died in the year and you were living together then (not apart for 90 days or more because your
+relationship broke down), they still count for it: their net income for the year is added to yours, and the
+reduction's amount for a spouse or partner applies, with Newfoundland and Labrador's family threshold, in place of
+the amount for an eligible dependant. Nova Scotia counts them only if they were resident in Nova Scotia on the day
+they died. This can raise the reduction or end it, depending on their income. It is claimed once, on your return or
+on their final return; in Newfoundland and Labrador, and in New Brunswick if they were resident there on the day they
+died, the final return can claim the part your return doesn't use.
+
+In Taxi, Personal info asks a resident of Newfoundland and Labrador, Nova Scotia or New Brunswick who was widowed on
+December 31 whether their marital status changed in the year from married or living common-law (Schedule 5's box
+55220), where the reduction with such a spouse or partner could be more than $0. After a yes, Credits asks whether you
+were living together when they died, in Nova Scotia whether they were resident there on the day they died, and their
+net income for the year.
+Taxi claims the reduction on your return: Finish says it can't also be claimed on their final return and, in
+Newfoundland and Labrador and New Brunswick, names what that return may still claim. Where the reduction would be $0
+with them at any income, nothing is asked.
+
 ## Crypto-assets
 
 Selling crypto-assets, trading or exchanging them for money or for other crypto-assets, using them to buy goods or
@@ -1212,7 +1233,14 @@ treated as from the other source on line 16, which Taxi doesn't work out, nor a 
 allocates among the categories; the return says so. From 2026, the cash gifts you deduct without itemizing (Form 1040,
 line 12f) come off your U.S. income only: gifts larger than what is left of it after its share of the deductions make
 such a loss, even with no U.S. income at all. Finish names Form 1116's statements: the deductions on lines 3a and 3b,
-and how the Canadian amounts were converted into US dollars. Canada's tax on U.S. interest and dividends isn't
+how the Canadian amounts were converted into US dollars and, when the general category has a loss (part of your
+deductions goes with the wages you excluded on Form 2555), the foreign loss accounts that loss creates, with their
+balances. Canadian tax Form 1116 doesn't credit in the year, other than the tax on wages you excluded on Form 2555
+(Form 1116, line 12), is unused: it carries back one year and forward ten, and Finish names Schedule B (Form 1116) for
+each category with some, with its amount. With Form 1116, Credits also asks
+each adult whether they have unused foreign tax from the 10 years before: Taxi doesn't put it on line 10 or work out
+what the year uses of it, so Finish names Schedule B (Form 1116) for it too, with the room in each category's limit,
+which uses it up whether or not you claim it. Canada's tax on U.S. interest and dividends isn't
 credited, and the additional credit the treaty can give a U.S. citizen living in Canada for it (the worksheet in Pub.
 514) isn't worked out; dividends on a 1099-DIV from a corporation outside the United States are counted as U.S. income,
 which can leave the credit smaller. Form 2555's tests both need a tax home outside the United States (none while your

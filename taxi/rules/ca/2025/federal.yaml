@@ -769,6 +769,22 @@ lines:
       answer.spouseIncomeWhileResident),
       line.HH.spouseWorldIncome)
     source: "Their net income for the days you lived in Canada: their world income for {year} if that was all year; on the same days as theirs, their line 23600 less their Canadian income from before they arrived or after they left; otherwise your answer (asked too when their return isn't prepared here)"
+  # A spouse or common-law partner who died in the year and whom the survivor was living with (ITA 122.6) when they died:
+  # Newfoundland and Labrador's, Nova Scotia's and New Brunswick's low-income tax reductions count them as the survivor's
+  # qualified relation, with their net income for the year (NL ITA 21.1(1)(a), (c); NS ITA 35(1)(a), (d); NB ITA 49.1 and
+  # guide 5004-PC line 78; figures, SUG-11526 §H; Chengjun Yuan's yes to q4 on SUG-11519). Someone widowed on December 31
+  # is asked whether their status changed in the year from married or common-law, then whether they were living
+  # together: only in those provinces, and only where the reduction with such a spouse, at an income of $0, would be
+  # more than $0 (each province's lateSpousePossible, worked out from the year's figures with the form's rounding), so
+  # never where it is $0 either way. Nova Scotia's also needs the spouse resident there (NS.lateSpouse).
+  HH.lateSpouse:
+    label: Your spouse or partner who died in {year}, whom you were living with, counts for your low-income tax reduction (1 for yes)
+    formula: >-
+      if(family.maritalStatus == "widowed"
+      and ((person.province == "NL" and line.NL.lateSpousePossible == 1) or (person.province == "NS" and line.NS.lateSpousePossible == 1)
+      or (person.province == "NB" and line.NB.lateSpousePossible == 1)),
+      if(answer.maritalStatusChangedFrom, if(answer.lateSpouseCohabiting == "yes", 1, 0), 0), 0)
+    source: "NL428 lines 88 to 104, NS428 lines 65 to 84 and NB428 lines 70 to 86: a cohabiting spouse or common-law partner who died in {year} is your qualified relation, with their net income for the year"
 
   # Step 2 – Total income
   T1.10100:

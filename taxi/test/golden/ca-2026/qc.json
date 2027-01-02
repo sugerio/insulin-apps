@@ -264,6 +264,60 @@
 }
 }
 },
+"qc-child-activities-spouse-not-prepared-here":{
+"about":"Julien Morin, a Quebec resident with $65,000 of employment (a T4 and its RL-1) and two children born 2014 and 2017, whose spouse Sofia, also resident in Quebec, files her own TP-1, not prepared here: he enters her $30,000 of net income (family income $92,935). He entered $1,000 of children's activity fees, $500 for each child. The limit of $500 a child is the couple's (Taxation Act 1029.8.66.9 (a) and 1029.8.66.10), but Taxi can't see what her return claims, so his return has its own limit: 20% of $1,000, $200, as before, and the question's help says her claim counts in the same limit (SUG-14665). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Julien Morin","role":"self","birthDate":"1988-03-14","province":"QC"}],
+"family":{
+"maritalStatus":"married",
+"dependants":[
+{"id":"d1","name":"Léo Morin","birthDate":"2014-02-20","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Clara Morin","birthDate":"2017-09-05","answers":{"qcDrugDependentChild":true}}
+]
+},
+"answers":{
+"p1":{
+"differ":{
+"childActivityFees":"1000",
+"qcGroupDrugPlan":true,
+"qcScheduleDLivedAlone":false,
+"maritalChangeInYear":false,
+"spouseNetIncome":"30000",
+"qcSpouseInQuebec":true
+}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{
+"14":"65000.00",
+"17":"3874.50",
+"18":"845.00",
+"22":"9000.00",
+"24":"65000.00",
+"26":"65000.00",
+"55":"279.50",
+"56":"65000.00"
+}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL1",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{"A":"65000.00","B_A":"3874.50","C":"845.00","E":"8500.00","G":"65000.00","H":"279.50","I":"65000.00"}
+}
+]
+},
+"expected":{
+"p1":{"QC.couple":"0","QC.spouseNet":"30000","QC.family":"92935","QC.childActivities":"200","TP1.462":"200"}
+}
+},
 "qc-childcare-under-14":{
 "about":"A single parent in Quebec earning $70,000 (a T4 and its RL-1 at 2026's QPP, EI and QPIP rates) with two children, born 2020 and 2011, a group drug plan all year and $14,000 of daycare for the younger child (RL-24). From 2026 Quebec's childcare credit counts a child under 14 at some time in the year (Taxation Act s. 1029.8.67, as amended by S.Q. 2025, c. 27; 16 before): Schedule C's limit is $12,525 for the child born 2020 and nothing for the child born 2011 (it would have added $6,305), so the credit is 70% of $12,525. The federal child care deduction still counts children under 16 ($8,000 + $5,000). Both children get the children's activities credit. Synthetic data.",
 "input":{
@@ -797,6 +851,220 @@
 "TP1.475":"777.5",
 "TP1.479":"777.5"
 }
+}
+},
+"qc-couple-child-activities-one-spouse":{
+"about":"A Quebec couple, both returns prepared here, with two children born 2014 and 2017: Julien has $65,000 of employment (a T4 and its RL-1); Sofia, at home with the children, had no income in 2026. Only Julien entered children's activity fees, $800, $400 for each child: under the $1,000 the two of them may count (Taxation Act 1029.8.66.9 (a) and 1029.8.66.10). His return claims 20% of it, $160, and Sofia's nothing, as before (SUG-14665). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Julien Morin","role":"self","birthDate":"1988-03-14","province":"QC"},
+{"id":"p2","name":"Sofia Brandt","role":"spouse","birthDate":"1987-07-09","province":"QC"}
+],
+"family":{
+"maritalStatus":"married",
+"dependants":[
+{"id":"d1","name":"Léo Morin","birthDate":"2014-02-20","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Clara Morin","birthDate":"2017-09-05","answers":{"qcDrugDependentChild":true}}
+]
+},
+"answers":{
+"p1":{
+"differ":{"childActivityFees":"800","qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false,"maritalChangeInYear":false}
+},
+"p2":{"differ":{"qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false,"maritalChangeInYear":false}}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{
+"14":"65000.00",
+"17":"3874.50",
+"18":"845.00",
+"22":"9000.00",
+"24":"65000.00",
+"26":"65000.00",
+"55":"279.50",
+"56":"65000.00"
+}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL1",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{"A":"65000.00","B_A":"3874.50","C":"845.00","E":"8500.00","G":"65000.00","H":"279.50","I":"65000.00"}
+}
+]
+},
+"expected":{
+"p1":{"QC.couple":"1","QC.family":"62935","QC.childActivities":"160","TP1.462":"160"},
+"p2":{"QC.couple":"1","QC.family":"62935","QC.childActivities":"0","TP1.462":"0"}
+}
+},
+"qc-couple-child-activities-over-cap":{
+"about":"A Quebec couple, both returns prepared here, with two children born 2014 and 2017: Julien has $65,000 of employment (a T4 and its RL-1); Sofia, at home with the children, had no income in 2026. Each entered $800 of children's activity fees, $400 for each child, as the question's help allowed before it said the limit is the couple's. Taxation Act 1029.8.66.9 (a) counts the fees of the individual and of their eligible spouse together, up to $500 for each child, and 1029.8.66.10 allows the two spouses together no more than one of them would get with all the fees: 20% of at most $1,000 here, $200 for the couple. Their $1,600 is over the $1,000: each return claims $800 × $1,000 ÷ $1,600 = $500, and 20% of it, $100, where each got $160 before (SUG-14665). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Julien Morin","role":"self","birthDate":"1988-03-14","province":"QC"},
+{"id":"p2","name":"Sofia Brandt","role":"spouse","birthDate":"1987-07-09","province":"QC"}
+],
+"family":{
+"maritalStatus":"married",
+"dependants":[
+{"id":"d1","name":"Léo Morin","birthDate":"2014-02-20","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Clara Morin","birthDate":"2017-09-05","answers":{"qcDrugDependentChild":true}}
+]
+},
+"answers":{
+"p1":{
+"differ":{"childActivityFees":"800","qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false,"maritalChangeInYear":false}
+},
+"p2":{
+"differ":{"childActivityFees":"800","qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false,"maritalChangeInYear":false}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{
+"14":"65000.00",
+"17":"3874.50",
+"18":"845.00",
+"22":"9000.00",
+"24":"65000.00",
+"26":"65000.00",
+"55":"279.50",
+"56":"65000.00"
+}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL1",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{"A":"65000.00","B_A":"3874.50","C":"845.00","E":"8500.00","G":"65000.00","H":"279.50","I":"65000.00"}
+}
+]
+},
+"expected":{
+"p1":{"TP1.275":"62935","QC.couple":"1","QC.family":"62935","QC.childActivities":"100","TP1.462":"100"},
+"p2":{"QC.couple":"1","QC.family":"62935","QC.childActivities":"100","TP1.462":"100"}
+}
+},
+"qc-couple-child-activities-under-cap":{
+"about":"A Quebec couple, both returns prepared here, with two children born 2014 and 2017: Julien has $65,000 of employment (a T4 and its RL-1); Sofia, at home with the children, had no income in 2026. Julien entered $300 of children's activity fees and Sofia $400: $700 together, under the $1,000 the two of them may count for two children (Taxation Act 1029.8.66.9 (a) and 1029.8.66.10). Each return claims 20% of its own: $60 and $80, as before (SUG-14665). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Julien Morin","role":"self","birthDate":"1988-03-14","province":"QC"},
+{"id":"p2","name":"Sofia Brandt","role":"spouse","birthDate":"1987-07-09","province":"QC"}
+],
+"family":{
+"maritalStatus":"married",
+"dependants":[
+{"id":"d1","name":"Léo Morin","birthDate":"2014-02-20","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Clara Morin","birthDate":"2017-09-05","answers":{"qcDrugDependentChild":true}}
+]
+},
+"answers":{
+"p1":{
+"differ":{"childActivityFees":"300","qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false,"maritalChangeInYear":false}
+},
+"p2":{
+"differ":{"childActivityFees":"400","qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false,"maritalChangeInYear":false}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{
+"14":"65000.00",
+"17":"3874.50",
+"18":"845.00",
+"22":"9000.00",
+"24":"65000.00",
+"26":"65000.00",
+"55":"279.50",
+"56":"65000.00"
+}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL1",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{"A":"65000.00","B_A":"3874.50","C":"845.00","E":"8500.00","G":"65000.00","H":"279.50","I":"65000.00"}
+}
+]
+},
+"expected":{
+"p1":{"QC.couple":"1","QC.family":"62935","QC.childActivities":"60","TP1.462":"60"},
+"p2":{"QC.couple":"1","QC.family":"62935","QC.childActivities":"80","TP1.462":"80"}
+}
+},
+"qc-couple-child-activities-unequal-shares":{
+"about":"A Quebec couple, both returns prepared here, with two children born 2014 and 2017: Julien has $65,000 of employment (a T4 and its RL-1); Sofia, at home with the children, had no income in 2026. Julien entered $700 of children's activity fees and Sofia $500: together $1,200, more than the $1,000 the help allows the two of them for two children. Taxation Act 1029.8.66.9 (a) counts the fees of the individual and of their eligible spouse together, up to $500 for each child, and 1029.8.66.10 allows the two spouses together no more than one of them would get with all the fees: 20% of at most $1,000 here, $200 for the couple. When their fees together are more than $500 for each child, each return claims a share of the $1,000 in proportion to its fees, the person preparing's rounded to the cent and the spouse's the rest: the Act fixes only the total, and this split is Taxi's. Julien: $700 × $1,000 ÷ $1,200 = $583.33, and 20% of it, $116.67; Sofia: $1,000 − $583.33 = $416.67, and 20% of it, $83.33: $200 together, where they got $140 and $100 before (SUG-14665). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Julien Morin","role":"self","birthDate":"1988-03-14","province":"QC"},
+{"id":"p2","name":"Sofia Brandt","role":"spouse","birthDate":"1987-07-09","province":"QC"}
+],
+"family":{
+"maritalStatus":"married",
+"dependants":[
+{"id":"d1","name":"Léo Morin","birthDate":"2014-02-20","answers":{"qcDrugDependentChild":true}},
+{"id":"d2","name":"Clara Morin","birthDate":"2017-09-05","answers":{"qcDrugDependentChild":true}}
+]
+},
+"answers":{
+"p1":{
+"differ":{"childActivityFees":"700","qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false,"maritalChangeInYear":false}
+},
+"p2":{
+"differ":{"childActivityFees":"500","qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false,"maritalChangeInYear":false}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{
+"14":"65000.00",
+"17":"3874.50",
+"18":"845.00",
+"22":"9000.00",
+"24":"65000.00",
+"26":"65000.00",
+"55":"279.50",
+"56":"65000.00"
+}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL1",
+"issuer":"Imprimerie Saint-Denis inc.",
+"boxes":{"A":"65000.00","B_A":"3874.50","C":"845.00","E":"8500.00","G":"65000.00","H":"279.50","I":"65000.00"}
+}
+]
+},
+"expected":{
+"p1":{"QC.couple":"1","QC.family":"62935","QC.childActivities":"116.67","TP1.462":"116.67"},
+"p2":{"QC.couple":"1","QC.family":"62935","QC.childActivities":"83.33","TP1.462":"83.33"}
 }
 },
 "qc-drug-premium-adult-student-and-december-birthday":{

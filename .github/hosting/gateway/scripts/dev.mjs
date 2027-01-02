@@ -56,7 +56,9 @@ if (process.argv[1] && process.argv[1].endsWith('dev.mjs')) {
   }
   const apps = appsFromArgs(process.argv.slice(2))
   const port = argument('--port', '8787')
-  const hosts = apps.map((app) => `  ${(app === 'stub' ? 'Stub app (as captable)' : app).padEnd(32)}http://${app === 'stub' ? 'captable' : app}.insulinapps.localhost:${port}/`)
+  const hosts = apps.flatMap((app) => app === 'stub'
+    ? [`  ${'Stub app (as captable)'.padEnd(32)}http://captable.insulinapps.localhost:${port}/`, `  ${'Stub personal app (as diary)'.padEnd(32)}http://diary.insulinapps.localhost:${port}/`]
+    : [`  ${app.padEnd(32)}http://${app}.insulinapps.localhost:${port}/`])
   console.log(`
   Sign-in, accounts and settings  http://insulinapps.localhost:${port}/
   Docs                            http://insulinapps.localhost:${port}/docs/

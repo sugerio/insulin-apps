@@ -258,6 +258,8 @@ describe("a what-if that reads a question nobody was asked", () => {
               bonus: { type: "money", ask: "Bonus", default: 0 },
               pick: { type: "choice", ask: "Pick", options: ["a", "b"], default: "a", decision: true, best: true },
               keep: { type: "choice", ask: "Keep it?", options: ["yes", "no"], whatIf: { counts: "no", atBest: "yes" }, ...questions },
+              // Another question with a whatIf, which no line reads (as New Jersey's exemptions are to the federal hints).
+              other: { type: "boolean", ask: "Other?", whatIf: { counts: false, atBest: true } },
             },
             hints: {
               more: {
@@ -297,6 +299,16 @@ describe("a what-if that reads a question nobody was asked", () => {
     expect(findHints(rules, input({ keep: "no" }))).toEqual([]);
     // Without words for that case, a hint that saves only with the better answer doesn't show.
     expect(findHints(compile({}, { unanswered: undefined }), input({}))).toEqual([]);
+  });
+
+  it("answers at best only the questions its unanswered words name, when they name some (SUG-14470)", () => {
+    expect(findHints(compile({}, { unanswered: { title: "More may cost you less", text: "With a Yes to Keep it.", questions: ["keep"] } }), input({}))).toEqual([
+      expect.objectContaining({ title: "More may cost you less", effect: null }),
+    ]);
+    // Naming only another question, Keep it stays No at best too: nothing saves $1, so nothing shows.
+    expect(findHints(compile({}, { unanswered: { title: "More may cost you less", text: "With a Yes to Other.", questions: ["other"] } }), input({}))).toEqual([]);
+    expect(() => compile({}, { unanswered: { title: "T", text: "T", questions: ["nope"] } })).toThrow(/unanswered.questions: no question nope/);
+    expect(() => compile({}, { unanswered: { title: "T", text: "T", questions: ["amount"] } })).toThrow(/unanswered.questions: amount is an adult's yes\/no or choice with a whatIf/);
   });
 
   it("shows a saving that holds with the whatIf answer with its amount", () => {

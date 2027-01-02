@@ -59,7 +59,10 @@ export async function finishSignIn(ctx: Context, user: { id: string; credential_
     return changed()
   }
   if (await mfaEnabled(ctx.config.db, user.id)) return (await startChallenge(ctx, user, check, next, activeOrgId)) ?? notCreated()
-  if (!(await startSession(ctx, user, activeOrgId, check))) return notCreated()
+  // A password typed in this request, or a link from the person's mailbox, makes the session fresh; Google and single
+  // sign-on alone don't, since an existing session there would count (DESIGN.md §5.1): Confirm it's you asks them again.
+  const authenticatedAt = method === 'password' || method === 'reset' || method === 'verify' ? ctx.now : null
+  if (!(await startSession(ctx, user, { authenticatedAt, activeOrgId, signIn: check }))) return notCreated()
   if (sso) log('login', { user: user.id, method: 'sso', connection: sso.authority.provider })
   return ctx.request.method === 'GET' ? redirect(next, 302) : afterPost(ctx, next)
 }

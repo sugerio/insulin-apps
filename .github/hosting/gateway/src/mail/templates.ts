@@ -214,3 +214,30 @@ export function orgCreatedForYouMail(name: string, orgName: string, link: string
     ], { label: `Open ${orgName}`, url: link }),
   }
 }
+
+/**
+ * To a person, each time an AI agent connects to a personal app as them (DESIGN.md §2.6, §12), so that whoever gets into
+ * their account can't add a way in unseen. The agent's self-given name is text, never a link; the person's own address
+ * only, with no organization.
+ */
+export function agentConnectedMail(connected: {
+  name: string; clientName: string; appTitle: string; at: number; access: 'VIEWER' | 'EDITOR'; connectAiUrl: string
+}): MailContent {
+  const when = `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(connected.at)} UTC`
+  const access = connected.access === 'EDITOR' ? 'Editor' : 'Viewer'
+  const { name, clientName, appTitle, connectAiUrl } = connected
+  return {
+    subject: `An AI agent can now use ${appTitle} as you`,
+    text: textBody([
+      `Hi ${name},`,
+      `${clientName} (the name the agent gave itself) was connected to ${appTitle} as you on ${when}, with ${access} access. It can use ${appTitle} as you for 30 days, unless you disconnect it.`,
+      `If this wasn't you, disconnect it now, then change your password: that disconnects every AI agent you connected.`,
+      `Open ${appTitle}'s Connect AI page: ${connectAiUrl}`,
+    ]),
+    html: htmlBody([
+      html`Hi ${name},`,
+      html`<strong>${clientName}</strong> (the name the agent gave itself) was connected to ${appTitle} as you on ${when}, with ${access} access. It can use ${appTitle} as you for 30 days, unless you disconnect it.`,
+      html`If this wasn't you, disconnect it now, then change your password: that disconnects every AI agent you connected.`,
+    ], { label: `Open ${appTitle}'s Connect AI page`, url: connectAiUrl }),
+  }
+}

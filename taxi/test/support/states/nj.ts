@@ -5,7 +5,7 @@ import type { StateFixture } from "../state-fixtures.ts";
 export default {
   code: "NJ",
   name: "New Jersey",
-  task: "SUG-9752 (figures SUG-9736); the part-year NJ-1040 and the NJ-1040NR SUG-12316 (figures SUG-13783)",
+  task: "SUG-9752 (figures SUG-9736); the part-year NJ-1040 and the NJ-1040NR SUG-12316 (figures SUG-13783); the separate NJ-1040NR of a nonresident couple and a part-year nonresident's deductions SUG-14470 (figures SUG-14469)",
   years: [2026],
   // The Division of Taxation approves software "to produce the paper 2025 Income Tax Forms, NJ-1040" after testing it
   // (SUG-10763 §2.1; Chengjun Yuan's card c2f39cee on SUG-10770).
@@ -63,19 +63,24 @@ export default {
     "NJSCOPE.nrCollegeSeparate": "a married person filing apart with college deductions on the NJ-1040NR: zero, or says so",
     "NJSCOPE.nrPennsylvania": "a part-year resident's New Jersey wages of the months they lived in Pennsylvania (test/engine/new-jersey-part-year.test.ts): zero, or says so",
     "NJNR.ownPennsylvania": "a part-year resident with New Jersey wages of the months they lived in Pennsylvania, whom NJSCOPE.nrPennsylvania refuses: zero in every case that prints",
+    // The separate NJ-1040NR of a nonresident couple's New Jersey earner (rules/us/2026/states/nj/nonresident.yaml; SUG-14470,
+    // figures SUG-14469 §8): each refusal is zero, or says what it doesn't handle and stops the printing
+    // (test/engine/new-jersey-part-year.test.ts checks each).
+    "NJSCOPE.sp4": "the separate NJ-1040NR of a nonresident couple who claim dependants (nj-nr-spouses-separate-dependants-refused.json): zero, or says so",
+    "NJSCOPE.sp5": "the separate NJ-1040NR of a nonresident couple whose other spouse has business income or sales (test/engine/new-jersey-part-year.test.ts): zero, or says so",
+    "NJSCOPE.sp6": "the separate NJ-1040NR of a nonresident couple in a community property state (nj-nr-spouses-separate-community-refused.json): zero, or says so",
+    "NJSCOPE.sp7": "the separate NJ-1040NR of a nonresident couple with interest or dividends from accounts they hold together (test/engine/new-jersey-part-year.test.ts): zero, or says so",
     // Column B of interest and dividends is 0 on every NJ-1040NR: a nonresident's are New Jersey income only from a New
     // Jersey business, which it refuses (NJSCOPE.nr2).
     "NJNR.16B": "a nonresident's interest from New Jersey sources, which is always 0 here ([NRI-26] p.11)",
     "NJNR.17B": "a nonresident's dividends from New Jersey sources, which is always 0 here ([NRI-26] p.11)",
     // A nonresident's dividends, deductions, estimated payments and refund with the federal return attached, worked out by
-    // hand in test/engine/new-jersey-part-year.test.ts, in no golden case of the figures.
+    // hand in test/engine/new-jersey-part-year.test.ts, in no golden case of the figures (a part-year nonresident's medical
+    // expenses and NJBEST deduction are in nj-py-nr-deductions-other-months.json).
     "NJNR.own17A": "a nonresident's dividends from everywhere (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
     "NJNR.17A": "a nonresident's dividends from everywhere (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
-    "NJNR.31": "a nonresident's medical expenses (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
-    "NJNR.37a": "a nonresident's NJBEST deduction (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
     "NJNR.37b": "a nonresident's NJCLASS deduction (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
     "NJNR.37c": "a nonresident's tuition deduction (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
     "NJNR.51": "a nonresident's estimated payments (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
-    "NJNR.refundOnly": "an NJ-1040NR at or under the filing threshold, for a refund (test/engine/new-jersey-part-year.test.ts): zero in the figures' cases",
   },
 } satisfies StateFixture;

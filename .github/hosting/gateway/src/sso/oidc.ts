@@ -82,6 +82,8 @@ export async function exchangeCode(discovery: Discovery, client: { id: string; s
 export interface OidcIdentity {
   email: string
   name: string | null
+  /** The ID token's `auth_time` (seconds), or null when it has none. */
+  authTime: number | null
 }
 
 export type OidcProblem = 'issuer' | 'audience' | 'expired' | 'nonce' | 'email'
@@ -104,5 +106,7 @@ export function checkIdToken(claims: Record<string, unknown>, expected: { issuer
   const name = typeof claims.name === 'string' && claims.name.trim()
     ? claims.name
     : [claims.given_name, claims.family_name].filter((part): part is string => typeof part === 'string' && Boolean(part.trim())).join(' ') || null
-  return { email, name }
+  // When the provider last authenticated the person (seconds), if it says: only Confirm it's you reads it (DESIGN.md §5.1).
+  const authTime = typeof claims.auth_time === 'number' && Number.isFinite(claims.auth_time) ? claims.auth_time : null
+  return { email, name, authTime }
 }

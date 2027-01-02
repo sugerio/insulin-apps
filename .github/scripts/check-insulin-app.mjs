@@ -17,7 +17,7 @@
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { ENGINE_BUNDLE, engineProblems } from './engine.mjs'
-import { STORAGE_DEFAULT, readClientSettings, readCredentialKey, readEngine, readLimits, readMailSender, readNavigation, readPermissions, readPersonal, readPublicPaths, readScheduled, readSecretNames, readStorage } from './list-apps.mjs'
+import { STORAGE_DEFAULT, readAgentAccess, readClientSettings, readCredentialKey, readEngine, readLimits, readMailSender, readNavigation, readPermissions, readPersonal, readPublicPaths, readScheduled, readSecretNames, readStorage } from './list-apps.mjs'
 
 const [appArg, ...flags] = process.argv.slice(2)
 if (!appArg) {
@@ -170,8 +170,15 @@ try {
   fail(error.message)
 }
 // A personal app (§2.6) belongs to no organization: no custom roles, API clients or limits.
+let personal = manifest.insulin?.personal === true
 try {
-  readPersonal(appName, manifest.insulin?.personal, { permissions: declared.permissions ?? [], clientSettings: declaredClientSettings, limits: declared.limits ?? [] })
+  personal = readPersonal(appName, manifest.insulin?.personal, { permissions: declared.permissions ?? [], clientSettings: declaredClientSettings, limits: declared.limits ?? [] })
+} catch (error) {
+  fail(error.message)
+}
+// Only a personal app may let the person connect their own AI agents (personal as declared, when refused above).
+try {
+  readAgentAccess(appName, manifest.insulin?.agentAccess, { personal })
 } catch (error) {
   fail(error.message)
 }

@@ -169,6 +169,10 @@ release that deploys one, since the deploy creates the engine's buckets through 
    that domain instead. Put the client ID and secret in the matching GitHub environment settings. Google sign-in can be
    disabled by leaving both settings empty.
 
+   Turn on **Session age claims** for this client in Google Auth Platform (Advanced settings), so that Google reports
+   when the person last signed in (`auth_time`) and a person can confirm it's them with Google (DESIGN.md §5.1).
+   Without it, a Google confirmation is refused and people confirm another way (password, two-step code).
+
 4. Create a managed Turnstile widget for the site's domain and add its site and secret keys to the environment.
 
 5. Onboard the sending domain with Cloudflare Email Service. Set `EMAIL_FROM` to an approved sender, either as a bare

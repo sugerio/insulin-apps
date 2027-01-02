@@ -716,8 +716,9 @@ function YearFacts({
  * The province (or, on a US return, the state) and residency, then `children`: the questions for someone who didn't live
  * in Canada all year, or a US return's questions about the person. A state whose return the year doesn't prepare
  * (`prepared`, from the year's rules) gets the federal return only, and says so; but for someone Taxi prepares another
- * state's return for (`elsewhere`: a nonresident's, by the state's name, as the year was last worked out), it says that
- * Taxi doesn't prepare their own state's.
+ * state's return for (`elsewhere`: a nonresident's, by the state's name, as the year was last worked out, such as New
+ * York's Form IT-203 for a Floridian with New York wages), the picker's group and the words under it name that return too,
+ * and say that Taxi doesn't prepare their own state's where it has one.
  */
 function AdultCard({
   country,
@@ -743,6 +744,9 @@ function AdultCard({
   const id = useId();
   const others = PROVINCES.filter((province) => !SUPPORTED_PROVINCES.includes(province));
   const federalOnly = US_STATES.filter((state) => !prepared.includes(state));
+  // The returns Taxi prepares for someone whose own state's it doesn't: the federal return, and another state's for a
+  // nonresident (the carried-over F14 of #255's review, SUG-12313).
+  const alsoPrepared = elsewhere.length > 0 ? ` and your ${elsewhere.join(" and ")} ${elsewhere.length > 1 ? "returns" : "return"}` : "";
   const abroad = country === "us" && draft.province === OUTSIDE_US;
   const state = country === "us" && draft.province !== null && !abroad ? (draft.province as UsState) : null;
   return (
@@ -798,7 +802,7 @@ function AdultCard({
                   ))}
                 </NativeSelectOptGroup>
               ) : null}
-              <NativeSelectOptGroup label="Federal return only">
+              <NativeSelectOptGroup label={elsewhere.length > 0 ? `Federal and ${elsewhere.map((name) => `${name}'s`).join(" and ")} returns only` : "Federal return only"}>
                 {federalOnly.map((each) => (
                   <NativeSelectOption key={each} value={each}>
                     {US_STATE_NAMES[each]}
@@ -817,9 +821,9 @@ function AdultCard({
             ) : state !== null && !prepared.includes(state) ? (
               <p className="text-xs text-muted-foreground">
                 {NO_INCOME_TAX_STATES.includes(state)
-                  ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return.${(NO_INCOME_TAX_BUT[state]?.from ?? Infinity) <= taxYear ? ` ${NO_INCOME_TAX_BUT[state]!.text}` : ""}`
+                  ? `${US_STATE_NAMES[state]} has no state income tax return for wages and interest. Taxi prepares your federal return${alsoPrepared}.${(NO_INCOME_TAX_BUT[state]?.from ?? Infinity) <= taxYear ? ` ${NO_INCOME_TAX_BUT[state]!.text}` : ""}`
                   : elsewhere.length > 0
-                    ? `Taxi doesn't prepare your ${US_STATE_NAMES[state]} return: file it with other software. Taxi prepares your federal return and your ${elsewhere.join(" and ")} ${elsewhere.length > 1 ? "returns" : "return"}.`
+                    ? `Taxi doesn't prepare your ${US_STATE_NAMES[state]} return: file it with other software. Taxi prepares your federal return${alsoPrepared}.`
                     : `Taxi prepares your federal return only. File your ${US_STATE_NAMES[state]} return with other software.`}
               </p>
             ) : null}

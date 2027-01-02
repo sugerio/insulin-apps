@@ -2,7 +2,7 @@
 import type { Context } from '../context.ts'
 import { apexUrl } from '../context.ts'
 import {
-  base64url, constantTimeEqual, fromBase64url, isToken, newId, randomToken, sha256, utf8,
+  base64url, constantTimeEqual, fromBase64url, isToken, newId, randomToken, sha256, sha256Hex, utf8,
 } from '../crypto.ts'
 import { findUserByGoogleSub, findUserById, insertUser, keyReady, linkGoogle, resolveAddress, type UserRow } from '../db/users.ts'
 import { cookieValues, serializeCookie } from '../http/cookies.ts'
@@ -14,6 +14,7 @@ import { allowAuth } from '../ratelimit.ts'
 import { checkIdToken, decodeJwtPayload, type GoogleIdentity } from './id-token.ts'
 import { ssoRequired, ssoRequiredResponse } from '../sso/required.ts'
 import { finishSignIn } from './sign-in.ts'
+import { googleConfirmFailed, googleConfirmed } from './confirm.ts'
 
 const AUTHORIZE_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
@@ -56,19 +57,52 @@ export async function googleStart(ctx: Context): Promise<Response> {
   return redirect(url.href, 302)
 }
 
+/**
+ * Confirm it's you through Google (auth/confirm.ts, DESIGN.md §5.1): the flow cookie (the caller sets it once the
+ * confirmation is stored) and Google's address, asking for the account's own Google identity (`login_hint`) and, unless
+ * the two-step code will prove the person, when they last signed in there (`auth_time`, which Google reports only with
+ * its "Session age claims" setting on). The cookie's fifth part, `confirm`, marks it: its callback never becomes a
+ * sign-in. Its fourth part, the return, stays empty: the confirmation keeps it server-side, since it may be longer than
+ * a browser keeps in a cookie. The redirect URI is the sign-in's, so nothing new is registered with Google.
+ */
+export async function googleConfirmTarget(ctx: Context, google: { clientId: string }, confirm: { email: string; askAuthTime: boolean }): Promise<{ state: string; target: string; cookie: string }> {
+  const state = randomToken()
+  const verifier = randomToken()
+  const nonce = randomToken()
+  const url = new URL(AUTHORIZE_URL)
+  url.search = new URLSearchParams({
+    client_id: google.clientId,
+    redirect_uri: redirectUri(ctx),
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    nonce,
+    code_challenge: base64url(await sha256(verifier)),
+    code_challenge_method: 'S256',
+    prompt: 'select_account',
+    login_hint: confirm.email,
+    ...(confirm.askAuthTime ? { claims: JSON.stringify({ id_token: { auth_time: { essential: true } } }) } : {}),
+  }).toString()
+  const cookie = flowCookie(ctx, [state, verifier, nonce, '', 'confirm'].join('.'), FLOW_TTL_SECONDS)
+  return { state, target: url.href, cookie }
+}
+
 interface Flow {
   state: string
   verifier: string
   nonce: string
   returnTo: string
+  /** Confirm it's you (a fifth part, `confirm`), not a sign-in. */
+  confirm: boolean
 }
 
+/** The flow cookie: four parts for a sign-in, five for a confirmation; anything else (a fifth part of another kind) is none. */
 function readFlow(ctx: Context): Flow | null {
   const [value] = cookieValues(ctx.request.headers.get('Cookie'), flowCookieName(ctx))
-  const [state, verifier, nonce, encoded, ...rest] = (value ?? '').split('.')
-  if (rest.length || !isToken(state) || !isToken(verifier) || !isToken(nonce) || encoded === undefined) return null
+  const [state, verifier, nonce, encoded, purpose, ...rest] = (value ?? '').split('.')
+  if (rest.length || (purpose !== undefined && purpose !== 'confirm') || !isToken(state) || !isToken(verifier) || !isToken(nonce) || encoded === undefined) return null
   const bytes = fromBase64url(encoded)
-  return bytes ? { state, verifier, nonce, returnTo: new TextDecoder().decode(bytes) } : null
+  return bytes ? { state, verifier, nonce, returnTo: new TextDecoder().decode(bytes), confirm: purpose === 'confirm' } : null
 }
 
 async function exchangeCode(ctx: Context, google: { clientId: string; clientSecret: string }, code: string, verifier: string): Promise<Record<string, unknown> | null> {
@@ -152,15 +186,19 @@ export async function googleCallback(ctx: Context): Promise<Response> {
   }
   // One attempt per flow: from here on the cookie is cleared whatever happens.
   ctx.setCookies.push(flowCookie(ctx, '', 0))
-  if (params.get('error')) return failed(ctx, 400, 'Google sign-in was cancelled.')
+  // The flow says what it is for: a confirmation's failures lead back to Confirm it's you, and it never becomes a sign-in.
+  const failedHere = (status: number, text: string) => (flow.confirm ? googleConfirmFailed(ctx, status, text, flow.state) : failed(ctx, status, text))
+  if (params.get('error')) return failedHere(400, 'Google sign-in was cancelled.')
   const code = params.get('code') ?? ''
-  if (!code || code.length > 2048) return failed(ctx, 400, 'Google didn\'t send a sign-in code. Please try again.')
+  if (!code || code.length > 2048) return failedHere(400, 'Google didn\'t send a sign-in code. Please try again.')
   const claims = await exchangeCode(ctx, google, code, flow.verifier)
   const identity = claims ? checkIdToken(claims, google.clientId, flow.nonce, Math.floor(ctx.now / 1000)) : null
   if (!identity) {
     log('google_identity_rejected')
-    return failed(ctx, 400, 'We couldn\'t confirm your Google account. Please try again, and make sure its email address is verified.')
+    return failedHere(400, 'We couldn\'t confirm your Google account. Please try again, and make sure its email address is verified.')
   }
+  // Before any account work: the confirmation branch finds, links, creates and e-mails nothing.
+  if (flow.confirm) return googleConfirmed(ctx, await sha256Hex(flow.state), identity, claims!)
   // An organization that requires its single sign-on for this address keeps Google out, before anything is linked.
   if (await ssoRequired(ctx, identity.email)) return ssoRequiredResponse(ctx, identity.email, safeReturnTo(ctx, flow.returnTo))
   const user = await resolveUser(ctx, identity)

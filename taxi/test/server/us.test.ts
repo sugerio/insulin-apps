@@ -229,8 +229,10 @@ describe("printing a US return", () => {
     // A New York return asks each dependant whose federal education amount is 0 about New York tuition (SUG-12031), and
     // whether a child with an SSN is a U.S. citizen or national, for the Empire State child credit (SUG-9189).
     const studentTuition = state === "NY" ? { nyStudentTuitionPaid: false, nyCitizenOrNational: true } : {};
+    // A California head of household return asks the gross income of the person FTB 3532 names, for its line 4 (SUG-9232).
+    const ftb3532 = state === "CA" ? { grossIncome: "0" } : {};
     for (const kid of kids) {
-      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: { ...studentTuition, ...kid.answers } } }));
+      year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: kid.person.id, answers: { ...studentTuition, ...ftb3532, ...kid.answers } } }));
     }
     year = await json<TaxYear>(server.call("POST", "/api/years/2025/slips/confirm", { body: { revision: year.revision } }));
     expect(year.returns[0]!.steps.finish).toBe("done");
@@ -524,6 +526,7 @@ describe("printing a US return", () => {
             canadianWagesTax: "9000",
             canadianWagesWorkInUs: "no",
             foreignLossAccount: false,
+            foreignTaxCarryover: false,
             exclusionEarlierYear: false,
             canadianInterest: "2000",
             canadianDividends: "0",
@@ -1100,7 +1103,7 @@ describe("printing a US return", () => {
     year = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
     );
-    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianWagesWorkInUs: "no", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000", foreignLossAccount: false, exclusionEarlierYear: false };
+    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianWagesWorkInUs: "no", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000", foreignLossAccount: false, foreignTaxCarryover: false, exclusionEarlierYear: false };
     const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, claimForeignExclusion: false };
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: jordan.id, answers: { ...ANSWERS, hasWages: false, ...canadian, ...abroad } } }));
     expect(year.returns[0]!.steps.finish).toBe("done");

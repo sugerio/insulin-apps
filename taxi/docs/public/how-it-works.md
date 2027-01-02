@@ -304,6 +304,11 @@ left under Before you file, and the download is refused.
   say, once, that the Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in
   by Taxi) needs its approval: software developers need the FTB's written approval for the substitute forms they use
   (FTB Publication 1345), and the FTB hasn't said whether its own form, filled in by software, is one.
+- A nonresident's New York return (Form IT-203, not out for 2026) prints Form IT-203-B's Schedule A when some workdays were
+  outside New York State (its fields are named by their line's letter and the job's column: `aA` is line 1a; the days are
+  whole numbers, line 1n a decimal to the fourth place, such as 0.8712), or blank for Schedule B with item H's Yes; Form IT-2;
+  and, with a joint return where only one spouse had New York income, Form IT-203-C (the current 12/24 edition, with the
+  tax year written in).
 - A New York return prints after the federal forms on the Department of Taxation and Finance's own forms: Form IT-201,
   then Form IT-196 when the New York return itemizes, Forms IT-213, IT-215, IT-216, IT-270 and IT-272 when their credit
   applies, and Form IT-2 (and Form IT-1099-R for a 1099-R with New York tax withheld) last. Taxi downloads them from
@@ -632,7 +637,10 @@ document.
   - people who moved to or from Canada during the year, outside Quebec: the personal amounts are reduced by the days in
     Canada, unless they had income for the rest of the year and at least 90% of it came from Canada, and each spouse
     amount is limited to what a full-year resident could claim, on the spouse's net world income for the whole year
-    (Income Tax Act, s. 118.91);
+    (Income Tax Act, s. 118.91). In Newfoundland and Labrador, Nova Scotia, New Brunswick and Prince Edward Island, the
+    low-income tax reduction is only for someone resident in the province on December 31 (Personal info asks, where it
+    would be more than $0), and Nova Scotia's and Prince Edward Island's count each spouse's net world income for the
+    year (NS Income Tax Act, s. 35(2); PEI Income Tax Act, s. 32(6));
   - pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year:
     Personal info asks the spouse who splits, then the months they were, even for a day (line 18), and the split is
     held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q takes the same
@@ -640,9 +648,10 @@ document.
 - Not handled, and said so when it applies: a pension split when either spouse wasn't a resident of Canada on December
   31, a split with the final return of a spouse or common-law partner who died (Personal info asks someone widowed on
   December 31; a survivor who married again, or became a common-law partner, in the year of the death isn't asked, and
-  such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161), a
-  T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a class 1 building in a
-  separate class chosen for it (Income Tax Regulations 1101(5b.1), with an extra 6% or 2%), a building for
+  such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161),
+  Nova Scotia's and Prince Edward Island's low-income tax reduction after a sale of property owned on coming to live in
+  Canada in the year, a T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a class 1
+  building in a separate class chosen for it (Income Tax Regulations 1101(5b.1), with an extra 6% or 2%), a building for
   manufacturing or processing bought or built in the year after November 3, 2025 (with a first-year deduction of up to
   100%), a new purpose-built rental building on Form T776 (1101(1ac.1), with an extra 6%), a farming loss, an amount in a
   slip box the app doesn't read (such as a T5's foreign income, box 15, or a T4A's fees for services, box 048), and on

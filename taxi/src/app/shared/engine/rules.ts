@@ -63,6 +63,11 @@ import { functionsCalled, parseFormula, references, type Formula } from "./formu
 //   sumBefore(return.dependants.<line>)
 //                                 that line's total over the dependants before this one on the return, in the year's
 //                                 order: a split of a return's amount that adds up to it to the cent
+//   anyYounger(return.dependants.<line>)
+//                                 1 when that line is 1 for a dependant younger than this one on the return (a later
+//                                 birth date, or the same one and before it in the year's order, as a form's table lists
+//                                 the youngest first), 0 otherwise: read youngest first, stopping at the first that is 1,
+//                                 so an older one's questions are asked only once every younger one's line is 0
 
 export const STATUSES = ["complete", "estimate", "missing"] as const;
 /** How sure a value is: `estimate` when a question's default stood in for an answer, `missing` when nothing could. */
@@ -371,9 +376,11 @@ export interface Hint {
   /**
    * For such a hint, with no `amount`: what it says instead, with no amount, when its what-if saves $1 or more only once
    * the questions with a `whatIf` it reads unanswered are answered at best (Filing jointly may raise your refund through
-   * Schedule 3-A).
+   * Schedule 3-A). With `questions`, only those are answered at best, the others counted as their `counts` answer, so
+   * the words speak only of the questions they name: another rule set's question with a `whatIf` (New Jersey's
+   * exemptions, which its NJ-1040NR's own hints speak of) can't make them show (SUG-14470).
    */
-  unanswered?: { title: string; text: string };
+  unanswered?: { title: string; text: string; questions?: string[] };
 }
 
 /**
@@ -1249,7 +1256,7 @@ export const compiledRulesSchema = z.strictObject({
       effectLabel: z.string().optional(),
       filingStatus: z.enum(["joint", "separate"]).optional(),
       onlyIfSaving: z.boolean().optional(),
-      unanswered: z.strictObject({ title: z.string(), text: z.string() }).optional(),
+      unanswered: z.strictObject({ title: z.string(), text: z.string(), questions: z.array(z.string()).optional() }).optional(),
     }),
   ),
   outcome: z.string().optional(),
@@ -1576,7 +1583,15 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(hint.effectLabel === undefined ? {} : { effectLabel: text(entry, hint.effectLabel) }),
       ...(hint.filingStatus === undefined ? {} : { filingStatus: hint.filingStatus }),
       ...(hint.onlyIfSaving === undefined ? {} : { onlyIfSaving: hint.onlyIfSaving }),
-      ...(hint.unanswered === undefined ? {} : { unanswered: { title: text(entry, hint.unanswered.title), text: text(entry, hint.unanswered.text) } }),
+      ...(hint.unanswered === undefined
+        ? {}
+        : {
+            unanswered: {
+              title: text(entry, hint.unanswered.title),
+              text: text(entry, hint.unanswered.text),
+              ...(hint.unanswered.questions === undefined ? {} : { questions: hint.unanswered.questions }),
+            },
+          }),
     });
   }
 
@@ -2050,6 +2065,16 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // its two amount boxes, added up: an amount at most each slip's own other box, not at most the other box's total
   // (FTB 3514 line 15: each W-2's pension at most its own California wages). A slip without a box has 0 there.
   sumMinWhere: { args: [4, 40], check: (types, args) => whereCheck(types, args, 2) },
+  // anyYounger(return.dependants.DEP.x), in a dependant's line: 1 when DEP.x is 1 for a dependant younger than this one
+  // on its return, read youngest first and no further than the first that is 1 (the youngest who qualifies: FTB 3532,
+  // SUG-9232); missing when one read before that is missing.
+  anyYounger: {
+    args: [1, 1],
+    check: (types, args) =>
+      types[0] === "list" && args[0]?.kind === "ref" && args[0].path[0] === "return" && args[0].path[1] === "dependants"
+        ? "number"
+        : "takes return.dependants.<line>, in a line for each dependant",
+  },
   // sumBefore(return.dependants.DEP.x), in a dependant's line: DEP.x's total over the dependants before this one on its
   // return, in the year's order. A return's amount split in proportion to DEP.x as round(amount × (before + own) / total)
   // less round(amount × before / total) adds up to the amount to the cent, the last one taking the remainder.
@@ -2373,7 +2398,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         fail(entry, `${state.creditHook.tax} doesn't read the state's refusals (ST.scope, through its scope line): a return Taxi refuses gives no tax for another state's credit`);
       }
     }
-    if (state.kinds.includes("partYear")) residenceNeeded(entry);
+    // A nonresident's return is found only for someone who didn't live in the state for part of the year (evaluate.ts
+    // stateKind), as a part-year resident's is.
+    if (state.kinds.includes("partYear") || state.kinds.includes("nonresident")) residenceNeeded(entry);
     if (state.kinds.includes("nonresident")) {
       if (!ruleSet.lines.has(STATE_WAGES_LINE)) fail(entry, `A state that prepares a nonresident's return needs the shared line ${STATE_WAGES_LINE}, the wages reported to it`);
       // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return (kindRead).
@@ -2424,6 +2451,11 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (hint.filingStatus !== undefined && hint.kind !== "info") fail(entry, "Only an info hint changes the filing status: the person changes it on Personal info");
     if (hint.onlyIfSaving && (hint.kind !== "info" || !whatIf)) fail(entry, "onlyIfSaving is for an info hint with a change");
     if (hint.unanswered && (!hint.onlyIfSaving || hint.amount)) fail(entry, "unanswered is for an info hint shown only when it saves (onlyIfSaving), with no amount");
+    for (const id of hint.unanswered?.questions ?? []) {
+      const question = ruleSet.questions.get(id);
+      if (question === undefined) fail(entry, `unanswered.questions: no question ${id}`);
+      else if (question.whatIf === undefined || question.dependant || question.type === "count") fail(entry, `unanswered.questions: ${id} is an adult's yes/no or choice with a whatIf`);
+    }
   }
 
   // A form's formulas: which returns get it (yes/no), each amount and count a number, each tick and condition yes/no. A bracket table

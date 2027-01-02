@@ -1004,7 +1004,7 @@ test('T18 (SUG-11046): single sign-on asserting the other spelling signs in to t
   // it is the session insert's membership check, which gives the organization only to a member.)
   const now = Date.now()
   const session = (email, idHash) => insertSession(h.db, {
-    idHash, userId: ida.id, activeOrgId: orgId, credentialVersion: idaBefore.credential_version, now, expiresAt: now + DAY, signIn: { method: 'sso', email, authority },
+    idHash, userId: ida.id, activeOrgId: orgId, credentialVersion: idaBefore.credential_version, now, expiresAt: now + DAY, authenticatedAt: null, signIn: { method: 'sso', email, authority },
   })
   assert.equal(await session(`ida@${unicode}`, sha256('t18 asserted spelling')), false)
   assert.equal(await session(ida.email, sha256('t18 stored spelling')), true)

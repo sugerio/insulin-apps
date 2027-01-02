@@ -1,5 +1,6 @@
 import { log, logError } from '../log.ts'
 import { emailKey } from '../owner-domain.ts'
+import { freshSql } from './fresh.ts'
 
 export interface UserRow {
   id: string
@@ -152,11 +153,16 @@ export async function changePassword(db: D1Database, change: {
   now: number
 }): Promise<boolean> {
   // The fresh hash has a random salt, so "the user now has this hash" tells the later statements that the first won.
+  // A first password (the account had none) needs this session fresh, in the statement itself (DESIGN.md §5.1): a
+  // stolen session can't give itself a password and then pass Confirm it's you with it, nor one that stopped being
+  // fresh, ended or changed version since the check.
   const [updated] = await db.batch([
     db.prepare(
       `UPDATE users SET password_hash = ?2, credential_version = credential_version + 1, updated_at = ?4
-       WHERE id = ?1 AND credential_version = ?3`,
-    ).bind(change.userId, change.passwordHash, change.verifiedVersion, change.now),
+       WHERE id = ?1 AND credential_version = ?3
+         AND (password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.id_hash = ?5 AND s.user_id = ?1
+           AND s.credential_version = ?3 AND s.expires_at > ?4 AND ${freshSql('s', '?4')}))`,
+    ).bind(change.userId, change.passwordHash, change.verifiedVersion, change.now, change.sessionHash),
     db.prepare(
       `UPDATE sessions SET credential_version = credential_version + 1
        WHERE id_hash = ?2 AND user_id = ?1 AND credential_version = ?3

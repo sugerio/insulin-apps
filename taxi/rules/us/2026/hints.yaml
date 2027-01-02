@@ -42,6 +42,9 @@ hints:
         U.S. national or qualified alien. Until you answer Schedule 3-A's questions for a joint return, Taxi doesn't count
         that part, so it doesn't say how much filing jointly would save. Taxi asks about it if you switch: to file
         jointly, choose it on Personal info.
+      # Schedule 3-A's questions only: another question a what-if counts while it has no answer (New Jersey's NJ-1040NR
+      # exemptions) doesn't make these words show (SUG-14470, the build check of SUG-14469 §3).
+      questions: [wantsPublicBenefit, publicBenefitEligible, publicBenefitEligibleJoint]
 
   fileSeparately:
     kind: info
@@ -68,3 +71,4 @@ hints:
         are a U.S. citizen, U.S. national or qualified alien. Until each of you answers Schedule 3-A's questions for a
         separate return, Taxi doesn't count that part, so it doesn't say how much filing separately would save. Taxi asks
         about it if you switch: to file separately, choose it on Personal info.
+      questions: [wantsPublicBenefit, publicBenefitEligible, publicBenefitEligibleJoint]

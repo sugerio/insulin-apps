@@ -184,7 +184,10 @@ tax forgiveness reads a spouse's PA-40 lines), so while every state prepares a r
 reads their own state's, as before. A person's kinds of return come from today's facts (`Evaluation.stateReturns`): a
 resident's in the state they lived in on December 31 (`person.province`); a nonresident's in a state whose wages a W-2
 reports to it (box 15, box 16, through `ST.ownWages`) when `other-states.yaml` says it taxes them (`wages: taxed`) and
-no `reciprocity` entry of its leaves them to the person's own state, and when its entry's `kinds` has `nonresident`.
+no `reciprocity` entry of its leaves them to the person's own state, and when its entry's `kinds` has `nonresident`;
+but for someone who lived in that state for part of the year, or whose spouse in the same state on December 31 did on a
+joint return, when its `kinds` has no `partYear` (they were its resident for a time: Finish names its part-year resident
+return, where a W-2 shows it).
 Otherwise the kind is `none`: that state's return stays refused on the home state's return, and Finish names it as
 before. A nonresident's return refuses spouses in two states and a mover in words of its own, and leaves the rest of
 its sourcing to its state's build (`test/engine/state-machinery.test.ts`, with Yarrow, a test state that prepares one,

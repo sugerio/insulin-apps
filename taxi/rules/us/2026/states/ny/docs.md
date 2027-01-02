@@ -159,14 +159,17 @@ tax for one other state that taxes a nonresident's wages there, such as New Jers
 Form IT-112-R: the smaller of the other state's tax on those wages and New York's tax on them (its tax, less the household credit,
 times the share of the New York adjusted gross income the other state taxed, to four decimals). Line 41 of Form IT-201 takes it.
 The other state's tax (after its credits, before its payments) and the wages it taxed come from that state's return when Taxi
-prepares it; otherwise Credits asks them, from your return there, and never takes a blank as 0. Credits also asks the payments
-you made to that state besides the tax withheld from your wages (Part 4), whether it taxed income of yours other than wages, and
-whether it took you as its resident too. Write the other state's two-letter abbreviation on line 23 yourself, and keep a copy of
-your return there. Taxi says so instead of giving a wrong amount for: wages taxed by more than one other state, income other than
-wages the other state taxed, a city's or county's tax there, dual residency (a resident of the other state under its own law
-too), tax withheld for a state that doesn't tax your wages there (such as one with no income tax), another state's tax withheld
-with no wages for it, and federal adjustments to income that the other state may have allowed against those wages when they could
-change the credit. For a part-year resident, New York's credit for the resident period (on Form IT-203) isn't worked out yet.
+prepares it; otherwise Credits asks them, from your return there, and never takes a blank as 0. When that state's wages count
+more than New York's (a 403(b) deferral it taxes, say), the credit takes only its tax on the wages New York taxes. Credits also
+asks the payments you made to that state besides the tax withheld from your wages (Part 4), whether it taxed income of yours
+other than wages, or pay for work done outside it, and whether it took you as its resident too. Write the other state's
+two-letter abbreviation on line 23 yourself, and keep a copy of your return there. Taxi says so instead of giving a wrong amount
+for: wages taxed by more than one other state, income other than wages the other state taxed, a city's or county's tax there,
+pay taxed there for work done elsewhere (such as days worked at home under its convenience of the employer rule), dual
+residency (a resident of the other state under its own law too), tax withheld for a state that doesn't tax your wages there
+(such as one with no income tax), another state's tax withheld with no wages for it, and federal adjustments to income that the
+other state may have allowed against those wages when they could change the credit. For a part-year resident, New York's credit
+for the resident period (on Form IT-203) isn't worked out yet.
 
 **Living in another state and working in New York (Form IT-203).** For someone who lived all year in another state and earned wages in New York State, Taxi prepares New York's
 nonresident return, Form IT-203, using their Forms W-2 that show New York and, when some workdays were outside New York,
@@ -577,10 +580,12 @@ Law 620): the other state's tax on that income, after its credits and before its
 that shows wages or tax for one other state that taxes a nonresident's wages there, such as New Jersey or Connecticut, gives the credit on
 Form IT-201's line 41, with Form IT-112-R printed. The other state's tax and the wages it taxed come from its return when Taxi prepares
 it, and otherwise Credits asks them from your return there (a blank is never 0), with your payments there besides the tax withheld
-(Part 4), whether it taxed other income of yours, and whether it took you as its resident too. You write the other state's
-abbreviation on line 23. Taxi stops the return for wages taxed by more than one other state, other income or a city's tax there,
-dual residency, tax withheld for a state that doesn't tax your wages there, and adjustments to income the other state may have allowed
-when they could change the credit. A part-year resident's credit for the resident period isn't worked out yet.
+(Part 4), whether it taxed other income of yours or pay for work done outside it, and whether it took you as its resident too. New
+York credits only the other state's tax on the pay for work done in that state, as New York counts wages. You write the other
+state's abbreviation on line 23. Taxi stops the return for wages taxed by more than one other state, other income or a city's tax
+there, pay taxed there for work done elsewhere (a convenience of the employer rule), dual residency, tax withheld for a state that
+doesn't tax your wages there, and adjustments to income the other state may have allowed when they could change the credit. A
+part-year resident's credit for the resident period isn't worked out yet.
 
 **Living in another state and working in New York (Form IT-203).** Someone who lived all year in another state files New York's nonresident return, Form IT-203, when they had income from New York
 sources (for an employee, the wages of work done in New York State) and a New York adjusted gross income more than the New York

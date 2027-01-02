@@ -71,7 +71,7 @@ describe("New York's Form IT-112-R (2026)", () => {
     expect([line(less, "IT112R.28"), line(less, "IT201.46")]).toEqual(["60000", "7952"]);
   });
 
-  it("takes the household credit off the limit and off the tax the credit applies to (lines 25 and 32)", () => {
+  it("takes the household credit off the limit and off the tax the credit applies to (lines 25 and 32), and the credit off IT-215's Worksheet B", () => {
     // $24,000 of New Jersey wages, single: the household credit of $20 (table 1) comes first.
     const low = changed(NOT_BINDING, {
       answers: { p1: { hasInterest: false, ny112rOtherTax: "400", ny112rOtherWages: "24000" } },
@@ -83,11 +83,16 @@ describe("New York's Form IT-112-R (2026)", () => {
     // The credit, at most what is left after the household credit, leaves New York's tax at 0 or more.
     expect(Number(line(low, "IT201.44"))).toBeGreaterThanOrEqual(0);
     expect(line(low, "IT201.43")).toBe(String(household + Number(line(low, "IT201.41"))));
+    // Form IT-215's Worksheet B takes the resident credit (Form IT-112-R, line 30) off the tax, for the earned income
+    // credit's limit on the household credit (IT-215-I (2026), Worksheet B, line 2).
+    expect(Number(line(low, "IT112R.30"))).toBeGreaterThan(0);
+    expect(line(low, "IT215.13")).toBe(String(tax - Number(line(low, "IT112R.30"))));
+    expect(line(golden(BINDS), "IT215.13")).toBe("0");
   });
 
   it("asks the other state's tax, wages and payments where Taxi doesn't prepare its return, and waits for them: never a 0 assumed", () => {
     const input = golden(NOT_BINDING);
-    expect(person(input).questions.filter((id) => id.startsWith("ny112r")).sort()).toEqual(["ny112rDualResident", "ny112rOtherIncome", "ny112rOtherPayments", "ny112rOtherTax", "ny112rOtherWages"]);
+    expect(person(input).questions.filter((id) => id.startsWith("ny112r")).sort()).toEqual(["ny112rDualResident", "ny112rOtherIncome", "ny112rOtherPayments", "ny112rOtherTax", "ny112rOtherWages", "ny112rWorkOutside"]);
     for (const question of ["ny112rOtherTax", "ny112rOtherWages"]) {
       const unanswered = changed(NOT_BINDING, { answers: { p1: { [question]: null } } });
       expect(person(unanswered).missing.map((each) => each.question)).toContain(question);
@@ -135,18 +140,23 @@ describe("New York's Form IT-112-R (2026)", () => {
     // More taxed there than the W-2s' wages for it.
     const more = changed(NOT_BINDING, { answers: { p1: { ny112rOtherWages: "81000" } } });
     expect(blockers(more)).toContain("The other state taxed more of your income than your wages there (box 16 of the W-2s for that state): Taxi works out Form IT-112-R only for wages another state taxed");
-    // Column B takes no more wages than New York taxes (column A): a 403(b) deferral New Jersey's box 16 counts.
+    // Column B takes no more wages than New York taxes (the W-2's box 1): a 403(b) deferral New Jersey's box 16 counts, and
+    // line 24 then takes only New Jersey's tax on column B's share, 2,948 × 80,000 / 86,000 = $2,742.
     const deferred = changed(NOT_BINDING, { slips: movedTo(NOT_BINDING, "NJ", { "16": "86000" }), answers: { p1: { ny112rOtherWages: "86000" } } });
-    expect([line(deferred, "IT112R.1a"), line(deferred, "IT112R.1b")]).toEqual(["80000", "80000"]);
+    expect([line(deferred, "IT112R.1a"), line(deferred, "IT112R.1b"), line(deferred, "IT112R.24a"), line(deferred, "IT201.41")]).toEqual(["80000", "80000", "2742", "2742"]);
     expect(person(deferred).unhandled).toEqual([]);
+    // The cap is that W-2's box 1, not the return's wages: with $20,000 more wages from a New York job, still $80,000.
+    const more2 = changed(NOT_BINDING, { slips: movedTo(NOT_BINDING, "NJ", { "16": "86000" }), answers: { p1: { ny112rOtherWages: "86000" } }, add: [w2("p1-w2-1", { "1": "20000", "2": "1000", "15": "NY", "16": "20000", "17": "900" }, "Hudson Valley Dairy")] });
+    expect([line(more2, "IT112R.1a"), line(more2, "IT112R.1b"), line(more2, "IT112R.24a")]).toEqual(["100000", "80000", "2742"]);
   });
 
-  it("asks whether the other state taxed income other than wages, and whether it took you as its resident: a Yes refuses, a blank waits", () => {
+  it("asks whether the other state taxed income other than wages, or wages for work done outside it, and whether it took you as its resident: a Yes refuses, a blank waits", () => {
     const input = golden(NOT_BINDING);
     const other = "You answered that the other state taxed income other than wages (or a city's tax there): Taxi's Form IT-112-R takes only wages another state taxed, so it doesn't prepare your New York return";
     const dual = "You answered that you were also a resident of the other state under its own law: New York's resident credit for someone with dual residency status is worked out otherwise, or not allowed, as Form IT-112-R's instructions say, which Taxi doesn't work out";
+    const outside = "You answered that the other state taxed wages for work done outside it, such as days you worked in New York or at home: New York's resident credit (Form IT-112-R) is only for that state's tax on the pay for work done in that state, which Taxi doesn't split out, so it doesn't prepare your New York return";
     expect(person(input).unhandled).toEqual([]);
-    for (const [question, reason] of [["ny112rOtherIncome", other], ["ny112rDualResident", dual]] as const) {
+    for (const [question, reason] of [["ny112rOtherIncome", other], ["ny112rWorkOutside", outside], ["ny112rDualResident", dual]] as const) {
       const yes = changed(NOT_BINDING, { answers: { p1: { [question]: "yes" } } });
       expect(blockers(yes)).toContain(reason);
       expect(line(yes, "IT201.80")).toBeNull();

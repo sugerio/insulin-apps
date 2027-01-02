@@ -1,6 +1,6 @@
 # New York's resident credit for 2026, Form IT-112-R, for a New York resident all year (Form IT-201) whose wages another
 # state taxed: Build SUG-12317 (B8 of SUG-12266's plan), from Figures: New York 2026 part-year and nonresident return
-# (SUG-12306 §7, §8 and §12), with Taxi Lead's decisions of card 93c0013b (2026-12-31) and of card b92d5f76 on SUG-12317.
+# (SUG-12306 §7, §8 and §12), with Taxi Lead's decisions of card 93c0013b (2026-12-31) and of card 1940e091 on SUG-12317.
 #
 # The short names in a source are these documents:
 #   IT-112-R (2026): https://www.tax.ny.gov/pdf/2026/inc/it112r_2026_fill_in.pdf (SHA-256 in form-layout.yaml)
@@ -24,8 +24,11 @@
 #
 # The limit (Tax Law 620(c)(1); lines 25 to 28) is New York's tax times the share of New York AGI the other state taxed.
 # Tax Law 620(c)(2)'s floor (the line 28 instruction: New York's tax after the credit is at least the tax on the income
-# without the other state's) never binds a credit for wages: New York's average rate doesn't fall as income rises, so
-# the tax on the income without them is at most New York's tax times their complement, and line 27 is at most the rest.
+# without the other state's) doesn't bind a credit for wages beyond line 26's rounding: New York's average rate doesn't
+# fall as income rises (its standard deduction, brackets and recapture worksheets keep the marginal rate at or above
+# the average, and the household credit only falls), so the tax on the income without them is at most New York's tax
+# times their complement, and line 27 at most the rest, but for line 26's rounding to four decimals (at most 0.00005 of
+# line 25, a few dollars on a return of millions), which the form's own lines give.
 lines:
   NY112R.states:
     label: The other states whose taxed wages this IT-201's Forms W-2 show (Form IT-112-R's taxing authorities)
@@ -54,6 +57,15 @@ lines:
       if(line.NY112R.applies == 1,
       sumWhere(W2.box17, W2.box15, if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15), creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)))
       + if(line.US.joint == 1, sumWhere(spouse.W2.box17, spouse.W2.box15, if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15), creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15))), 0), 0)
+  # The federal wages (box 1) of the Forms W-2 whose state line for the other state carries them (a W-2's federal boxes come
+  # with its first state line: year.yaml's reading notes). Column B is at most these, as New York measures wages, when
+  # there are any; a second state line on its own (no box 1) leaves column B at most column A's line 1.
+  NY112R.federalWages:
+    label: Federal wages (box 1) of the Forms W-2 whose line for the other state of Form IT-112-R carries them
+    formula: >-
+      if(line.NY112R.applies == 1,
+      sumWhere(W2.box1, W2.box15, if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15), creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15)))
+      + if(line.US.joint == 1, sumWhere(spouse.W2.box1, spouse.W2.box15, if(creditStates(W2.box16, W2.box17, W2.box15) > 0, creditState(W2.box16, W2.box17, W2.box15), creditState(spouse.W2.box16, spouse.W2.box17, spouse.W2.box15))), 0), 0)
   NY112R.taxedIncome:
     label: The wages the other state taxed, from its return Taxi prepares or as entered for Form IT-112-R's line 1, column B
     formula: >-
@@ -125,14 +137,15 @@ lines:
     label: "Form IT-112-R, line 22, column A: lines 20 and 21"
     formula: "line.IT112R.20a"
 
-  # Part 1, column B: the wages the other state taxed, at most those of column A (New York doesn't tax what the other
-  # state's own measure of wages adds, such as a 403(b) deferral: "Do not enter in column A or B any income that is taxable
-  # to the other taxing authority but not taxable to New York State"). Column B takes no federal adjustment to income:
+  # Part 1, column B: the wages the other state taxed, at most the federal wages of its Forms W-2 (or of column A), as New
+  # York doesn't tax what the other state's own measure of wages adds, such as a 403(b) deferral: "Do not enter in column A
+  # or B any income that is taxable to the other taxing authority but not taxable to New York State"; line 24 then takes
+  # only that state's tax on column B's share. Column B takes no federal adjustment to income:
   # where the other state might allow one against these wages (line 17, column B), NYSCOPE.it112rAdjustments refuses the
   # return if it could change the credit.
   IT112R.1b:
     label: "Form IT-112-R, line 1, column B: wages sourced to and taxed by the other state"
-    formula: "min(line.NY112R.taxedIncome, line.IT112R.1a)"
+    formula: "min(line.NY112R.taxedIncome, if(line.NY112R.federalWages > 0, round(line.NY112R.federalWages, 0), line.IT112R.1a))"
     source: >-
       IT-112-R-I (2026), Lines 1 through 18: "Do not enter in column A or B any income that is taxable to the other taxing
       authority but not taxable to New York State"; column B, the gross amount less the expenses deductible in calculating
@@ -153,10 +166,16 @@ lines:
 
   # Part 2: the credit for the other state's tax, at most New York's tax on the share of New York AGI the other state
   # taxed (Tax Law 620(c)(1)). Line 23, the other state's abbreviation, is the person's to write (the return's toDo).
+  # When column B is less than the wages the other state taxed (its measure adds what New York doesn't tax), line 24 is the
+  # tax on column B's share of them, as Schedule NJ-COJ's box 9a is (SUG-14462 T4).
   IT112R.24a:
-    label: "Form IT-112-R, line 24a: income tax imposed by the other state, paid by the taxpayer"
-    formula: "line.NY112R.taxedTax"
-    source: "IT-112-R-I (2026), Line 24 and Line 24a"
+    label: "Form IT-112-R, line 24a: income tax imposed by the other state, paid by the taxpayer, on the income of column B"
+    formula: >-
+      if(line.NY112R.taxedTax > 0 and line.NY112R.taxedIncome > line.IT112R.1b, round(line.NY112R.taxedTax * line.IT112R.1b / line.NY112R.taxedIncome, 0),
+      line.NY112R.taxedTax)
+    source: >-
+      IT-112-R-I (2026), Line 24: "Do not include use tax or the tax on income that is taxed by the other taxing authority
+      but is not taxed by New York State"; Line 24a
   IT112R.24:
     label: "Form IT-112-R, line 24: total income tax imposed (line 24a; line 24b, a tax like New York's pass-through entity tax, is 0)"
     formula: "line.IT112R.24a"
@@ -230,6 +249,14 @@ lines:
   NY112R.note:
     label: Form IT-112-R is filed with the IT-201, with the other state's abbreviation to write at line 23 (1 for yes)
     formula: "if(line.NY112R.applies == 1 and line.IT201.41 > 0, 1, 0)"
+  # Form IT-215's Worksheet B (the earned income credit's limit on the household credit): New York's tax less the resident
+  # credit of Form IT-112-R's line 30.
+  IT215.13:
+    label: New York State tax less the resident credit
+    formula: "max(0, line.IT201.39 - line.IT112R.30)"
+    source: >-
+      IT-215-I (2026), Worksheet B: line 1, Form IT-201, line 39; line 2, Form IT-112-R, line 30; line 3, the accumulation
+      distribution credit (none); line 5, line 1 less lines 2 and 3
   IT201.41:
     label: New York State resident credit (Form IT-112-R)
     formula: "line.IT112R.34"
@@ -242,7 +269,7 @@ lines:
     label: New York resident credit situations Taxi doesn't handle
     formula: >-
       line.IT112R.35 * 0 + line.NYSCOPE.it112rStates + line.NYSCOPE.it112rOtherTax + line.NYSCOPE.it112rWages + line.NYSCOPE.it112rIncome
-      + line.NYSCOPE.it112rOtherIncome + line.NYSCOPE.it112rDual + line.NYSCOPE.it112rAdjustments
+      + line.NYSCOPE.it112rOtherIncome + line.NYSCOPE.it112rWorkOutside + line.NYSCOPE.it112rDual + line.NYSCOPE.it112rAdjustments
   NYSCOPE.it112rStates:
     label: Wages taxed by two or more other states
     formula: >-
@@ -282,6 +309,18 @@ lines:
       if(line.NY112R.applies == 1, if(answer.ny112rOtherIncome == "yes",
       unsupported("You answered that the other state taxed income other than wages (or a city's tax there): Taxi's Form IT-112-R takes only wages another state taxed, so it doesn't prepare your New York return"), 0), 0)
     source: "IT-112-R-I (2026), Lines 1 through 18 and Line 24b; Figures SUG-12306 §7 and §14, item 12"
+  # New York credits only the tax on income "sourced to" the other state: for wages, the pay for work done there (20 NYCRR
+  # 120.4(d)). A state that taxes the pay for days worked elsewhere (a convenience of the employer rule, for days at home)
+  # taxes more, and which part New York credits isn't settled: refused.
+  NYSCOPE.it112rWorkOutside:
+    label: Wages the other state taxed for work done outside it, as answered
+    formula: >-
+      if(line.NY112R.applies == 1, if(answer.ny112rWorkOutside == "yes",
+      unsupported("You answered that the other state taxed wages for work done outside it, such as days you worked in New York or at home: New York's resident credit (Form IT-112-R) is only for that state's tax on the pay for work done in that state, which Taxi doesn't split out, so it doesn't prepare your New York return"), 0), 0)
+    source: >-
+      Tax Law 620(a): income "derived from sources" in the other state; 20 NYCRR 120.4(d): compensation for personal
+      services performed in the other jurisdiction; IT-112-R-I (2026), Lines 1 through 18 ("sourced to and taxed by the
+      other taxing authority")
   NYSCOPE.it112rDual:
     label: A New York resident who was also a resident of the other state under its law
     formula: >-
@@ -310,49 +349,61 @@ questions:
     type: money
     module: credits
     required: true
-    ask: Wages the other state taxed you on (Form IT-112-R, line 1, column B)
+    ask: Wages the other state taxed you on in {year} (Form IT-112-R, line 1, column B), your spouse's too on a joint return
     help: >-
-      The wages, salaries and tips on your return for the other state (its nonresident return) that it taxed as earned
-      there: for the work you did in that state. Leave out what that state didn't tax, and what New York doesn't tax
-      either (such as pay you deferred to a retirement plan that the other state's wages include). Taxi works out Form
-      IT-112-R only for wages: if the other state also taxed other income of yours, answer Yes where Taxi asks whether it
-      taxed income other than wages.
+      The wages, salaries and tips on your return for the other state (its nonresident return) that it taxed, for the work
+      done in that state: on a joint New York return, both of yours (if you filed apart there, both of those returns'
+      wages). Leave out what that state didn't tax. Taxi works out Form IT-112-R only for wages: if the other state also
+      taxed other income, or pay for work done outside it, answer Yes where Taxi asks.
   ny112rOtherTax:
     type: money
     module: credits
     required: true
-    ask: Income tax the other state charged you for {year}, after its credits (Form IT-112-R, line 24a)
+    ask: Income tax the other state charged for {year}, after its credits (Form IT-112-R, line 24a), your spouse's too on a joint return
     help: >-
       The tax on your return for the other state, after all of that state's credits and before its payments: not the tax
-      withheld (box 17 of the W-2), an estimated payment, the refund or the balance due. Leave out any tax on income New
-      York doesn't tax.
-  # Part 4's payments other than the W-2's withholding (Taxi Lead, card b92d5f76 on SUG-12317): asked with every Form
+      withheld (box 17 of the W-2), an estimated payment, the refund or the balance due. On a joint New York return, both
+      of yours (if you filed apart there, both of those returns' tax).
+  # Part 4's payments other than the W-2's withholding (Taxi Lead, card 1940e091 on SUG-12317): asked with every Form
   # IT-112-R, as the hook gives the other state's tax and income only. Required: 0 when there were none.
   ny112rOtherPayments:
     type: money
     module: credits
     required: true
-    ask: Payments to the other state for {year} besides the tax withheld from your wages (Form IT-112-R, line 35)
+    ask: Payments to the other state for {year} besides the tax withheld from wages (Form IT-112-R, line 35), your spouse's too on a joint return
     help: >-
-      Estimated tax payments for {year}, an overpayment from {lastYear} you applied to {year}, and a payment with an
-      extension, made to the other state. Enter 0 if its tax was paid only through withholding on your W-2s (Taxi adds
+      Estimated tax payments for {year}, an overpayment from {lastYear} applied to {year}, and a payment with an
+      extension, made to the other state. Enter 0 if its tax was paid only through withholding on the W-2s (Taxi adds
       those from box 17).
-  # Two refusals' questions (Taxi Lead's approval under taxi-routine §4, card b92d5f76 on SUG-12317): a yes/no that gates
+  # Three refusals' questions (Taxi Lead's approval under taxi-routine §4, card 1940e091 on SUG-12317): a yes/no that gates
   # unsupported() and stores no number, as New Jersey's njCojOtherIncome. A choice, with no default: a blank waits, never
   # taken as No.
   ny112rOtherIncome:
     type: choice
     module: credits
-    ask: Did the other state tax income of yours (or your spouse's, on a joint return) other than wages in {year}?
+    ask: Did the other state, or a city or county there, tax income of yours (or your spouse's, on a joint return) other than wages in {year}, or tax your wages?
     options: [yes, no]
     optionLabels:
       yes: "Yes"
       no: "No"
     help: >-
       Yes if the other state's return taxed anything besides wages from a W-2: a business, a rental or a partnership
-      there, a sale of property there, or gambling winnings there, say, or if a city or county there taxed your wages.
-      Taxi works out Form IT-112-R only for wages another state taxed, so with a Yes it doesn't prepare your New York
-      return.
+      there, a sale of property there, or gambling winnings there, say, or if a city or county there taxed your wages
+      (the state's own tax on your wages is a No). Taxi works out Form IT-112-R only for wages another state taxed, so with
+      a Yes it doesn't prepare your New York return.
+  ny112rWorkOutside:
+    type: choice
+    module: credits
+    ask: Did the other state tax wages of yours (or your spouse's, on a joint return) for work done outside it in {year}, such as days worked in New York or at home?
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    help: >-
+      Yes if that state's return taxed the pay for days the work wasn't done in that state: some states tax the pay for
+      days you worked at home for an employer there (a convenience of the employer rule). New York's credit is only for
+      that state's tax on the pay for work done in that state, which Taxi doesn't split out, so with a Yes it doesn't
+      prepare your New York return. No if every day that state taxed was a day you worked there.
   ny112rDualResident:
     type: choice
     module: credits

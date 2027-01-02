@@ -6408,6 +6408,7 @@
 "nyTuitionPaid":false,
 "ny112rOtherPayments":"0",
 "ny112rOtherIncome":"no",
+"ny112rWorkOutside":"no",
 "ny112rDualResident":"no"
 }
 }
@@ -6510,6 +6511,7 @@
 "hasForeignAssets8938Us":false,
 "ny112rOtherPayments":"0",
 "ny112rOtherIncome":"no",
+"ny112rWorkOutside":"no",
 "ny112rDualResident":"no"
 }
 }

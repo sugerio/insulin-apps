@@ -207,6 +207,10 @@ forms:
       "15": line.IT215.15
       "16": line.IT215.16
       B1: line.IT201.39
+      # Worksheet B's lines 2 and 4: the resident credit of Form IT-112-R's line 30 (SUG-12317; no accumulation distribution
+      # credit, line 3).
+      B2: line.IT112R.30
+      B4: line.IT112R.30
       B5: { value: line.IT215.13, zero: true }
       "27": line.IT201.70
     # Line 4: up to three of the children on federal Schedule EIC (their SSN and date of birth stay for the person), each

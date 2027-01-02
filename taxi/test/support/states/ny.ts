@@ -71,6 +71,7 @@ export default {
     "NYSCOPE.it112rWages": "another state's tax withheld with no wages reported to it: zero, or says so",
     "NYSCOPE.it112rIncome": "income other than wages the other state taxed, by the amounts: zero, or says so",
     "NYSCOPE.it112rOtherIncome": "income other than wages the other state taxed, as answered: zero, or says so",
+    "NYSCOPE.it112rWorkOutside": "wages the other state taxed for work done outside it (a convenience of the employer rule), as answered: zero, or says so",
     "NYSCOPE.it112rDual": "a resident of the other state under its own law too (dual residency status): zero, or says so",
     "NYSCOPE.it112rAdjustments": "federal adjustments the other state may allow that could change the credit: zero, or says so",
     // Column A holds Form IT-201's lines, of which the figures' two IT-112-R cases (wages and interest) have only lines 1

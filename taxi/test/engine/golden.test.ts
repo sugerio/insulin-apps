@@ -311,6 +311,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // nb-survivor-low-income-reduction.json; 2025's are tested a year back in ca-late-spouse-reduction.test.ts.
       "HH.lateSpouse",
       "NS.lateSpouse",
+      // Nova Scotia's and Prince Edward Island's reductions refuse a sale of property owned on coming to live in Canada in
+      // the year (SUG-11940): ca-2026's ns-newcomer-arrival-property-refused.json; 2025's are tested a year back in
+      // ca-part-year-reduction.test.ts.
+      "RES.soldOnArrival",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

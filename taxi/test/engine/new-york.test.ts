@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { combinedOutcome, decide } from "../../src/app/shared/engine/decide.ts";
 import { Evaluation, type EngineInput } from "../../src/app/shared/engine/evaluate.ts";
+import { findHints } from "../../src/app/shared/engine/hints.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { goldenInput } from "../support/golden.ts";
 
@@ -1236,6 +1237,12 @@ describe("New York's college tuition credit on its own test", () => {
   it("asks someone who can be claimed whether another taxpayer lists them on a New York return, only with tuition on IT-272 line 3 (SUG-9190)", () => {
     const question = rules2026.questions.get("nyClaimedAsDependent")!;
     expect([question.type, question.module, question.dependant ?? false, question.default]).toEqual(["boolean", "credits", false, undefined]);
+    // The help sends her to the claimer's list of dependents: item H of Form IT-201, but item I of Form IT-203, whose item
+    // H is living quarters (IT-203-I, items H and I).
+    expect(question.help).toContain("lists you as a dependent on their New York return (item H of Form IT-201, or item I of Form IT-203)");
+    // Being claimed on a federal return isn't being listed: the help says so, and that the credit is barred only if they list her.
+    expect(question.help).toContain("a federal claim alone isn't it: someone who files no New York return lists no one");
+    expect(question.help).toContain("If they list you, only they can take the New York college tuition credit");
     // Lea, whom a parent can claim, with $6,000 of her own tuition: asked, and her No gives the credit (the golden case).
     const lea = golden("ny-tuition-claimable-not-claimed");
     expect(askedOf(lea)).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition"] });
@@ -1254,6 +1261,27 @@ describe("New York's college tuition credit on its own test", () => {
     expect(["IT272.3", "IT272.credit", "IT201.68"].map((id) => evaluation.line("p1", id).value?.toString())).toEqual(["7000", "280", "280"]);
     // Listed herself: the spouse's answer isn't needed.
     expect(askedOf(answered(joint, "p1", { nyClaimedAsDependent: true }))).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition"], p2: ["nyTuition"] });
+  });
+
+  it("counts it as Yes in a what-if filed the other way, so the filing-status hint still shows (SUG-9190)", () => {
+    // Mia ($90,000) and Noah, whom their parents can claim, file separately: her $4,000 of tuition asks her, and she
+    // answered No; Noah has no tuition of his own, so his return never asks him. Jointly, line 3 is hers too, so the
+    // joint what-if reads his answer: counted as Yes while unanswered (whatIf), the hint keeps its amount, as with his
+    // Yes given, instead of vanishing. Nothing is kept as his answer.
+    const separate = golden("ny-tuition-joint-spouse-listed-on-parents-ny-return");
+    separate.family.filingStatus = "separate";
+    const community = { livedInCommunityState: false, spouseLivedInCommunityState: false, heldCommunityProperty: false, earlierMarriageInCommunityState: false, registeredPartnerInCommunityState: false };
+    Object.assign(separate.answers.p1!, community, { livedApartLastSixMonths: false, qualifiedOvertime: "0", nyClaimedAsDependent: false, nySpouseTuition: "0" });
+    Object.assign(separate.answers.p2!, community, { nyTuition: "0", nySpouseTuition: "0" });
+    delete separate.answers.p2!.nyClaimedAsDependent;
+    for (const slip of separate.slips) if (slip.person === "p1") slip.boxes = { ...slip.boxes, "1": "90000", "5": "90000", "16": "90000" };
+    expect(askedOf(separate)).toEqual({ p1: ["nyClaimedAsDependent", "nyTuition"], p2: ["nyTuition"] });
+    expect(new Evaluation(rules2026, separate).result().people.flatMap((each) => each.missing)).toEqual([]);
+    const fileJointly = (input: EngineInput) => findHints(rules2026, input).filter((hint) => hint.id === "fileJointly").map((hint) => [hint.title, hint.effect]);
+    const yes = answered(separate, "p2", { nyClaimedAsDependent: true });
+    expect(fileJointly(yes)).toEqual([["Filing jointly would cost you less", "4412"]]);
+    expect(fileJointly(separate)).toEqual(fileJointly(yes));
+    expect(separate.answers.p2).not.toHaveProperty("nyClaimedAsDependent");
   });
 
   it("reads no one else's answer to it, and asks it only on a New York return (SUG-9190)", () => {

@@ -86,7 +86,17 @@ describe("a part-year resident's Form IT-203", () => {
     expect(lines(changed(movedOut, { nyResidentWages: "60000" }), ["IT203PY.1d", "IT203.45", "IT203.46"])).toEqual(["60000", "0.6891", "2845"]);
     const help = rules.questions.get("nyResidentWages")!.help ?? "";
     expect(help).toContain("it accrues to your resident period");
-    expect(help).toContain("If you moved into New York, leave out pay fixed before the move");
+    expect(help).toContain("If you moved into New York, leave out pay for work you did outside New York State that was fixed before the move");
+    // Pay for work in New York received after a move in isn't accrued back (Tax Law 639(b)), and a move out's accrual is
+    // for pay received later in the year.
+    expect(help).toContain("Pay for work you did in New York State counts when you received it: include it here if you received it after the move");
+    expect(help).toContain("even if it was paid after the move, later in 2026");
+    expect(rules.questions.get("nyResidentInterest")!.help).toContain("even if paid after it, later in 2026 (leave out such interest received only after 2026");
+    expect(rules.questions.get("nyNonresidentNyWages")!.help).toContain("those paid to you before you moved into New York, or earned after you moved away");
+    // Finish says what Taxi's Form IT-203 leaves out: pay or interest accrued at a move out and received after the year.
+    expect(rules.states.find((state) => state.title === "New York nonresident and part-year resident")!.disclosures).toContain(
+      "It doesn't include pay or interest you earned before moving out of New York but received only after 2026",
+    );
     expect(help).toContain("Tax Law 639");
   });
 
@@ -95,6 +105,19 @@ describe("a part-year resident's Form IT-203", () => {
     const noInterest = changed(movedIn, { hasInterest: false, nyResidentInterest: undefined }, movedIn.slips.filter((slip) => slip.type !== "INT"));
     expect(askedOf(noInterest)).not.toContain("nyResidentInterest");
     expect(line(changed(movedIn, { nyResidentWages: undefined }), "IT203.1s")).toBeNull();
+    // No wages on the federal return: neither wage entry is asked, and column D's interest alone is New York's.
+    const noWages = changed(movedIn, { hasWages: false, nyResidentWages: undefined, nyNonresidentNyWages: undefined }, movedIn.slips.filter((slip) => slip.type !== "W2"));
+    expect(askedOf(noWages)).not.toContain("nyResidentWages");
+    expect(askedOf(noWages)).not.toContain("nyNonresidentNyWages");
+    expect(lines(noWages, ["IT203.1", "IT203.1s", "IT203.2s"])).toEqual(["0", "0", "400"]);
+    // Only the New Jersey W-2 of the months before the move: no New York job, so its nonresident period's wages aren't asked.
+    const noNewYorkJob = changed(movedIn, { nyResidentWages: "0", nyNonresidentNyWages: undefined }, movedIn.slips.filter((slip) => slip.boxes["15"] !== "NY"));
+    expect(askedOf(noNewYorkJob)).not.toContain("nyNonresidentNyWages");
+    expect(askedOf(noNewYorkJob)).toContain("nyResidentWages");
+    // A blank entry waits, never taken as 0: the nonresident period's wages of pair B, the resident period's interest.
+    expect(line(changed(pair, { nyNonresidentNyWages: undefined }), "IT203.1s")).toBeNull();
+    expect(person(changed(pair, { nyNonresidentNyWages: undefined })).missing.map((each) => each.question)).toContain("nyNonresidentNyWages");
+    expect(line(changed(movedIn, { nyResidentInterest: undefined }), "IT203.2s")).toBeNull();
     // A Floridian who never lived in New York isn't asked them: a nonresident's return.
     expect(askedOf(golden("ny-nr-fl-schedule-a"))).not.toContain("nyResidentWages");
   });
@@ -132,6 +155,18 @@ describe("a part-year resident's Form IT-203", () => {
     // A nonresident's is line 50 and line 31's New York State amount, as before (pair A).
     const commuter = golden("ny-nr-pair-nj-commuter");
     expect(lines(commuter, ["IT203.creditTax", "IT203.creditIncome"])).toEqual(lines(commuter, ["IT203.50", "IT203.31s"]));
+  });
+
+  it("asks a part-year resident who itemizes for the STAR credit, which Form IT-196 takes off the real estate taxes (line 6)", () => {
+    // The mover out of Albany, itemizing $14,000 of real estate tax, with a $1,500 STAR credit check.
+    const itemizing = changed(movedOut, {
+      hasItemized: true, itemMedical: "0", itemStateTax: "0", itemRealEstateTax: "14000", itemPersonalPropertyTax: "0", itemMortgageOther: "0",
+      itemCashGifts: "0", itemNoncashGifts: "0", itemizedNotTaken: "no", nyTuitionPaid: false,
+    });
+    expect(person(itemizing).missing.map((each) => each.question)).toEqual(["nyPropertyTaxCredits"]);
+    // Line 6 $14,000 − $1,500 = $12,500, line 33; New York taxable income $87,500 − $12,500 = $75,000, taxed $586 +
+    // ($75,000 − $13,900) × 5.4% = $3,885.40; line 46 $3,885 × 0.7234 = $2,810.41 → $2,810.
+    expect(lines(changed(itemizing, { nyPropertyTaxCredits: "1500" }), ["IT196.6", "IT203.33", "IT203.46"])).toEqual(["12500", "12500", "2810"]);
   });
 });
 
@@ -178,6 +213,41 @@ describe("what a part-year resident's Form IT-203 refuses", () => {
     expect(refused(changed(movedOut, { nyResidentWages: "90000" }))).toContain("add up to more than your federal wages");
     expect(refused(changed(movedOut, { nyResidentInterest: "600" }))).toContain("is more than your federal taxable interest");
     expect(refused(changed(pair, { nyNonresidentNyWages: "100500" }))).toContain("are more than the wages (box 1) of your Forms W-2 that show New York");
+    // The two periods' wages as entered, before Schedule A allocates column C: pair B's $54,000 of the nonresident period
+    // (line 1p $48,357 with 14 workdays in New Jersey) and $50,000 entered for the resident period are $104,000, more than
+    // the $100,000 of federal wages, though columns C and D come to $98,357.
+    const days = changed(pair, { nyWorkedOutside: true, nyDaysTotal: "200", nyDaysWeekend: "56", nyDaysHolidays: "5", nyDaysSick: "0", nyDaysVacation: "5", nyDaysOther: "0", nyDaysOutside: "14", nyDaysHome: "0" });
+    expect(refused(days)).not.toContain("add up to more than your federal wages");
+    expect(refused(changed(days, { nyResidentWages: "50000" }))).toContain("add up to more than your federal wages");
+  });
+
+  it("refuses adjustments, New York's additions and subtractions, a Canadian employer's wages, and income lines that cancel out", () => {
+    // An IRA deduction of $3,000 (Schedule 1, Part II): line 18.
+    const ira = changed(movedOut, { hasIraContribution: true, iraContribution: "3000", hasRothContribution: false, coveredByPlan: false });
+    expect(refused(ira)).toContain("your adjustments to income (Schedule 1, Part II) go on Form IT-203 only as far as they relate to your resident period");
+    expect(blockers(ira).join(" ")).toContain("your adjustments to income");
+    // $1,500 of 414(h) contributions, New York's addition (line 21).
+    expect(refused(changed(movedOut, { nyPublicRetirement: "1500" }))).toContain("New York's additions and subtractions (Form IT-203, lines 20 to 29");
+    // $5,000 of wages from a Canadian employer, on Income from Canada.
+    const canada = changed(movedOut, { hasForeignIncomeOrFunds: true, hasCanadianIncome: true, canadianWages: "5000" });
+    expect(refused(canada)).toContain("your wages from a Canadian employer go on Form IT-203 only for your resident period");
+    // $700 of dividends and a $700 capital loss carried over: Form 1040's total income is still its wages and interest
+    // ($87,000 + $500 = $87,500), but each income line is read by itself.
+    const dividends = { id: "p1-div-0", person: "p1", type: "DIV", issuer: "Example Fund", boxes: { "1A": "700" } };
+    const cancelling = changed(movedOut, { hasDividends: true, hasLossCarryover: true, shortLossCarryover: "700", longLossCarryover: "0" }, [...movedOut.slips, dividends]);
+    expect(lines(cancelling, ["F1040.3b", "F1040.7a", "F1040.9"])).toEqual(["700", "-700", "87500"]);
+    expect(refused(cancelling)).toContain("your income other than wages and taxable interest");
+  });
+
+  it("refuses a form that names no state, and a Form 1099's tax withheld for another state", () => {
+    // The Florida W-2 with $24,000 of state wages in box 16 and no state in box 15.
+    const unnamed = changed(movedOut, {}, movedOut.slips.map((slip) => (slip.id === "p1-w2-1" ? { ...slip, boxes: { ...slip.boxes, "16": "24000" } } : slip)));
+    expect(refused(unnamed)).toContain("A form shows wages or state tax withheld for no state named");
+    expect(blockers(unnamed).join(" ")).toContain("for no state named");
+    // $20 of California tax withheld on the Form 1099-INT.
+    const withheld = changed(movedOut, {}, movedOut.slips.map((slip) => (slip.type === "INT" ? { ...slip, boxes: { ...slip.boxes, "15": "CA", "17": "20" } } : slip)));
+    expect(refused(withheld)).toContain("A form shows wages or state tax withheld for no state named, or state tax withheld for a state other than New York");
+    expect(refused(movedOut)).not.toContain("for no state named");
   });
 
   it("refuses the earned income credit, whose refundable part it doesn't work out", () => {
@@ -206,6 +276,14 @@ describe("what a part-year resident's Form IT-203 refuses", () => {
 });
 
 describe("who is asked where they lived, for New York", () => {
+  it("takes a New York resident who hasn't said whether they lived there all year as one all year (Form IT-201), and one who says No to Form IT-203", () => {
+    const resident = golden("ny-itemized-star-credit");
+    expect(lines(changed(resident, { livedInStateAllYear: undefined }), ["NYS.allYear", "NYS.files", "IT203.files"])).toEqual(["1", "1", "0"]);
+    // A No waits on where they lived, with no Form IT-201.
+    expect(lines(changed(resident, { livedInStateAllYear: false }), ["NYS.allYear", "NYS.files", "IT203.files"])).toEqual(["0", "0", null]);
+  });
+
+
   it("asks it of a New York resident and of someone whose W-2 shows New York, and of no one else", () => {
     // A Texan without a New York W-2: New York's part-year return isn't looked for, so nothing of it is asked.
     const texan = golden("election-us-resident-1099-only");

@@ -1689,14 +1689,18 @@ workdays then or in the year were outside New York). Form IT-203 itself isn't ou
 return where only one of you had New York income, Form IT-203-C for the other spouse to complete and sign.
 
 **Moving into or out of New York (Form IT-203).** For someone who moved into or out of New York State during the year, outside
-New York City and Yonkers, Taxi prepares the same Form IT-203, as a part-year resident's return. Personal info asks where you
+New York City and Yonkers, Taxi prepares the same Form IT-203, as a part-year resident's return, when you lived in New York on
+December 31, or elsewhere in the United States with a W-2 of yours that shows New York: someone who moved out of New York
+with no such W-2 (only interest from the months there, say), or who moved abroad, gets no New York return from Taxi, though
+New York may still require one. Personal info asks where you
 lived: the state on January 1, the state you moved to and the day you moved. The tax is a full-year resident's tax on all the
 income, times the share New York taxes: everything you received while you lived in New York, and New York's income of the
 rest of the year. A W-2 doesn't say when its wages were earned, so Income asks your wages and your interest received while you
 lived in New York and, for a job whose W-2 shows New York, its wages for the time you lived elsewhere (split by Form
 IT-203-B's days when some of those workdays were outside New York). Pay you had earned or been awarded before you moved out of
-New York counts in the time you lived there, even if it was paid after the move; if you moved in, pay fixed before the move
-doesn't. Personal info asks item H and the statutory residency test, as of a nonresident, and Credits whether another state
+New York counts in the time you lived there, even if it was paid after the move, later in the year (Taxi's Form IT-203 doesn't
+include such pay or interest received only the next year, which New York's takes in both columns, and Finish says so); if you moved in, pay for work outside New York fixed before the move doesn't, while pay
+for work in New York counts when you received it. Personal info asks item H and the statutory residency test, as of a nonresident, and Credits whether another state
 taxed wages you earned while you lived in New York, when a W-2 shows such a state. Another state's credit for New York's tax
 (New Jersey's Schedule NJ-COJ) reads only the New York tax on your income of the time you lived elsewhere: line 50's share
 on it. Taxi says so instead of giving a wrong amount for: a New York City or Yonkers resident for part of the year (Form

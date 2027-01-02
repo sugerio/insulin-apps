@@ -28,13 +28,17 @@ questions:
     type: money
     module: income
     required: true
-    ask: Your wages earned while you lived in New York State in {year}
+    ask: Your wages of the time you lived in New York State in {year}
     help: >-
       From every job, in the part of {year} you were a New York resident (Form IT-203 instructions, Part-year resident
       income allocation worksheet, line 1, column D). If a Form W-2 covers both parts of the year, count the pay of your
       resident months. If you moved out of New York, include pay you had earned or been awarded before the move, such as
-      a bonus, even if it was paid after: it accrues to your resident period. If you moved into New York, leave out pay
-      fixed before the move, even if paid after it (Tax Law 639; the instructions' Special accruals for part-year
+      a bonus, even if it was paid after the move, later in {year}: it accrues to your resident period (leave out such pay
+      received only after {year}: Form IT-203 for {year} takes it in both of its columns, which Taxi's doesn't, as Finish
+      says). If you moved
+      into New York, leave out pay for work you did outside New York State that was fixed before the move, even if paid
+      after it: it belongs to your time as a nonresident. Pay for work you did in New York State counts when you received
+      it: include it here if you received it after the move (Tax Law 639; the instructions' Special accruals for part-year
       residents).
   nyNonresidentNyWages:
     type: money
@@ -42,10 +46,10 @@ questions:
     required: true
     ask: Wages from your New York job for the part of {year} you lived outside New York State
     help: >-
-      The wages of your job whose Form W-2 shows New York in box 15 for the time you lived in another state, before you
-      moved into New York or after you moved away (Form IT-203 instructions, line 1o; the Part-year resident income
-      allocation worksheet, column C). Enter 0 if that job's pay was all for your time as a New York resident. Don't count
-      the pay of your resident period here: it goes in your wages earned while you lived in New York.
+      The wages of your job whose Form W-2 shows New York in box 15 for the time you lived in another state: those paid to
+      you before you moved into New York, or earned after you moved away (Form IT-203 instructions, line 1o; the Part-year
+      resident income allocation worksheet, column C). Enter 0 if that job's pay was all for your time as a New York
+      resident. Don't count the pay of your resident period here: it goes in your wages of the time you lived in New York.
   nyResidentInterest:
     type: money
     module: income
@@ -55,8 +59,9 @@ questions:
       Only the interest received in the part of {year} you were a New York resident (Form IT-203 instructions, Part-year
       resident income allocation worksheet, line 2, column D): bank and other interest has no New York source while you
       lived elsewhere. If you moved out of New York, include interest that had accrued before the move, even if paid after
-      it. If you moved into New York, leave out interest that was fixed before the move, even if paid after it (Tax Law
-      639; the instructions' Special accruals for part-year residents).
+      it, later in {year} (leave out such interest received only after {year}: Form IT-203 for {year} takes it in both of
+      its columns, which Taxi's doesn't, as Finish says). If you moved into New York, leave out interest that was fixed before the move, even if paid
+      after it (Tax Law 639; the instructions' Special accruals for part-year residents).
   # The credit-direction matrix's rows 5 and 7 (Figures §8): a W-2 doesn't say whether the wages it reports to another
   # state were earned while the person lived in New York. Asked of a part-year resident whose Forms W-2 report wages or tax
   # to a state that taxes a New Yorker's wages there (creditStates); Yes refuses (NYPYSCOPE.otherState). A choice with no
@@ -205,14 +210,15 @@ lines:
       income line is read by itself, so a gain and a loss that cancel in the total still refuse (the second opinion's
       review of SUG-12315)
   # Column C and D's entries can't add up to more than the federal amount (IT-203-I (2026), line 1: "This amount cannot
-  # exceed the amount entered in the Federal amount column"), nor column D's interest.
+  # exceed the amount entered in the Federal amount column"), nor column D's interest. The wages are the two periods' as
+  # entered, before Schedule A allocates column C's: a period's pay counted twice can't hide behind the allocation.
   NYPYSCOPE.amounts:
     label: A part-year resident's entries that are more than the federal amounts
     formula: >-
       if(line.NYPY.ownNonresidentNyWages > line.NYNR.ownW2Wages,
       unsupported("Your New York job's wages for the time you lived outside New York are more than the wages (box 1) of your Forms W-2 that show New York: check them on Income"), 0)
-      + if(line.IT203PY.1c + line.IT203PY.1d > line.IT203.1,
-      unsupported("Your wages for New York's two periods (those earned while you lived in New York, and your New York job's for the time you lived elsewhere) add up to more than your federal wages: check them on Income"), 0)
+      + if(round(line.NYPY.ownNonresidentNyWages, 0) + line.IT203PY.1d > line.IT203.1,
+      unsupported("Your wages for New York's two periods (those of the time you lived in New York, and your New York job's for the time you lived elsewhere) add up to more than your federal wages: check them on Income"), 0)
       + if(line.IT203PY.2d > line.IT203.2,
       unsupported("Your interest received while you lived in New York is more than your federal taxable interest: check it on Income"), 0)
   # The matrix's rows 5 and 7 (Figures §8): New York's resident credit for another state's tax on wages of the resident

@@ -480,6 +480,29 @@ questions:
     askedWhen: { question: propertyUse, options: [principal_residence_some_years] }
     ask: Years it was your principal residence
     help: The years you designate it as your principal residence (Form T2091(IND), line 3). One more year is added for you.
+  # Nova Scotia's and Prince Edward Island's low-income tax reductions count a part-year resident's income as if they had
+  # been resident in Canada all year (NS ITA 35(2); PEI ITA 32(6)). A gain on property owned on coming to live in Canada
+  # is measured from its value that day (ITA 128.1(1)), which that income doesn't suppose, and the Acts don't say which
+  # cost it takes: a Yes is refused (federal.yaml RES.soldOnArrival; figures, SUG-11565 §2). Asked of a part-year resident
+  # who sold real estate (soldProperty) or shares, bonds or fund units (a T5008), only where one of those reductions,
+  # before the December 31 test and before choosing who claims it, would be more than $0, on either spouse's return
+  # (NS428.84, PE428.87). Beside the property group rather than a part of it, as it is asked with a T5008 too. A choice
+  # with no default, as lateSpouseCohabiting: a card left off the return would be saved as No, which works out the
+  # reduction the refusal is for. It stores "yes" or "no" only, kept with the year, seen by whoever can open the profile,
+  # never in logs or usage counts (Taxi Lead's approval on SUG-11940, taxi-routine §4).
+  soldArrivalProperty:
+    type: choice
+    module: income
+    ask: Did you own any of the property you sold in {year} when you came (or came back) to live in Canada in {year}?
+    help: >-
+      Real estate, shares, bonds, fund units or other property you sold in {year} that you already owned on the day you
+      came to live in Canada, or came back to live here, in {year}. Nova Scotia's and Prince Edward Island's low-income tax
+      reduction counts your income as if you had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2); Prince
+      Edward Island Income Tax Act, s. 32(6)), and this app doesn't work out a gain on such property that way yet.
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
   # The logging tax credits (Taxi Tax Analyst's figures for SUG-8384, sections 1 and 1e): British Columbia's logging tax
   # (Logging Tax Act, s. 2) and Quebec's (Taxation Act, Part VII, ss. 1179 and 1180) are the only ones the federal
   # logging tax credit takes (Income Tax Regulations 700(3); T1 row 133, 5005-R row 137), with British Columbia's logging
@@ -936,9 +959,13 @@ questions:
   # year, including any from before a marriage or partnership that began in the year (NL ITA 21.1(1)(a); NS ITA
   # 35(1)(a); NB through ITA 122.5(1); Folio S1-F4-C2 ¶2.17). Only C.1's own exception, living apart at the end of the
   # year because of a breakdown, narrows it; the income after a death that follows a separation of 90 days or more is
-  # SUG-11589's to settle for line 30300 (Folio S1-F4-C2 ¶2.33; the tax check, SUG-14675 §3). Asked as a figure, never
-  # taken as 0 while blank (required). Stored with the year's answers, seen by whoever can open the profile, never in
-  # logs or usage counts.
+  # SUG-11589's to settle for line 30300 (Folio S1-F4-C2 ¶2.33; the tax check, SUG-14675 §3). For Nova Scotia, a late
+  # spouse who didn't live in Canada all year counts with their net world income for the year (NS ITA 35(2); Taxi Lead's
+  # decision 5 on SUG-11940), which the help says; New Brunswick and Newfoundland and Labrador keep line 23600. Only
+  # those three reductions read it: a later use (SUG-11589's line 30300) takes its own measure of the income, not Nova
+  # Scotia's world income, so it asks again or narrows this help first. Asked as
+  # a figure, never taken as 0 while blank (required). Stored with the year's answers, seen by whoever can open the
+  # profile, never in logs or usage counts.
   formerSpouseIncome:
     type: money
     module: credits
@@ -953,7 +980,9 @@ questions:
       living common-law with them and not living apart because of the breakdown, from the start of the marriage or
       partnership if it began in {year}. 0 if none (Income Tax Act 118(1)(a), C.1; Income Tax Folio S1-F4-C2, ¶2.17 and
       ¶2.33; Schedule 5, note 1). Your province's low-income tax reduction adds it to your net income (Form NL428, NS428
-      or NB428).
+      or NB428). In Nova Scotia, if they didn't live in Canada all of {year}: their net world income for {year}, as if
+      they had lived in Canada all year, including their income from outside Canada (Nova Scotia Income Tax Act, s.
+      35(2)).
   # Line 30500's gate (federal.yaml IC.asked): either spouse's yes asks about each dependant under 18 on Personal info
   # (childImpairment, childImpairmentClaim, childImpairmentSupport; figures, SUG-11564). A yes saved before keeps meaning
   # what it meant.
@@ -1939,16 +1968,45 @@ questions:
     module: about
     ask: Days you lived in Canada in {year}
     help: From the day you arrived, or up to the day you left, counting that day. 365 if you lived here all year.
+  # Your net world income for the part of the year not resident, and the part of it on line 23600 (ITA 114(a): 115(1)(a)
+  # to (c)), so that line 23600 plus the difference is your net world income for the year (federal.yaml RES.worldIncome),
+  # counted nowhere twice: for the 90% rule, the limits of ITA 118.91, and Nova Scotia's and Prince Edward Island's
+  # low-income tax reductions (NS ITA 35(2), PEI ITA 32(6); figures, SUG-11565 §2).
   nonResidentIncome:
     type: money
     module: about
     ask: Your world income for the part of {year} you didn't live in Canada
-    help: All the income you had while you weren't a resident, from anywhere, in Canadian dollars. 0 if none (your personal amounts are then reduced by the days in Canada).
+    help: >-
+      Your net income while you weren't a resident, from anywhere, in Canadian dollars: the income less the deductions it
+      would have had in Canada. 0 if none (your personal amounts are then reduced by the days in Canada). It also counts
+      for Nova Scotia's and Prince Edward Island's low-income tax reduction, which takes your income as if you had lived in
+      Canada all year.
   nonResidentCanadianIncome:
     type: money
     module: about
     ask: The part of it from Canada
-    help: Employment or business income from Canada in that period. If it is 90% or more of that world income (and that income isn't 0), you can claim your full personal amounts.
+    help: >-
+      The part of it reported on this return (line 23600): income from employment or a business in Canada in that period,
+      and gains on taxable Canadian property. If it is 90% or more of that world income (and that income isn't 0), you can
+      claim your full personal amounts.
+  # The low-income tax reductions of Newfoundland and Labrador, Nova Scotia, New Brunswick and Prince Edward Island are
+  # only for someone resident in the province on December 31 (NL ITA 21.1(1)(b); NS ITA 35(1)(b); NB ITA 49.1(1); PEI
+  # ITA 32(1)(b); figures, SUG-11565 §3, §5): someone who left Canada in {year} gets none. Taxi's province is the one lived
+  # in on December 31, or on the day of leaving, so this and the province give the Acts' test. Asked of a part-year
+  # resident of one of them only where the family's reduction, before this test and before choosing who claims it, is
+  # more than $0 (NL.eligible, NS.eligible, NB.eligible, PE.eligible), so never where it is $0 either way. The T1 asks the
+  # date of entry or departure (Step 1). A yes or a no only, kept with the year, seen by whoever can open the profile,
+  # never in logs or usage counts (Taxi Lead's approval on SUG-11940, taxi-routine §4). No default: unanswered, the
+  # reduction isn't worked out.
+  residentDec31:
+    type: boolean
+    module: about
+    ask: You were a resident of Canada on December 31, {year}
+    help: >-
+      No if you left Canada in {year} and didn't come back to live here before the year ended. Residence for tax, as on
+      the rest of this return: someone away for a while who kept their home here is still a resident. The low-income tax
+      reduction of Newfoundland and Labrador, Nova Scotia, New Brunswick and Prince Edward Island is only for someone
+      resident in the province on December 31.
   departureProperty:
     type: boolean
     module: income

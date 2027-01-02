@@ -116,7 +116,7 @@
   "lines.NL428.100.source": "NL428 line 100: $40,460 if you claimed an amount on line 96 or 97, else $23,928",
   "lines.NLS11.7.source": "NL(S11) line 7: taxable income, or above $44,192, NL428 line 8 or 15 ÷ 8.7%",
   "lines.NS428.10.source": "Worksheet NS428, line 58080: for people born in 1960 or earlier, $5,734 less 15% of net income over $30,828 (both amounts prorated for a part-year resident: canada.ca, Completing your return for newcomers, Example 2)",
-  "lines.NS.lateSpousePossible.source": "NS428 lines 70 to 84 with a qualified relation: lines 71 and 72, line 75 for every child born in 2007 or later, and your net income alone on line 70",
+  "lines.NS.lateSpousePossible.source": "NS428 lines 70 to 84 with a qualified relation: lines 71 and 72, line 75 for every child born in 2007 or later, and your net income alone on line 70 (your net world income if you didn't live in Canada all of 2025, NS ITA 35(2))",
   "lines.NS.spouseProrated.source": "NS428 lines 11 to 13: $12,618 less whichever is more, $874 or their net income",
   "lines.NS428.13.source": "No more than a full-year resident of Canada could claim: the base less your spouse's or partner's net world income for 2025 (or $874, whichever is more), up to the maximum (Income Tax Act (Nova Scotia), s. 23(2))",
   "lines.NS428.16.source": "NS428 lines 14 to 16: $12,618 less whichever is more, $874 or their net income",

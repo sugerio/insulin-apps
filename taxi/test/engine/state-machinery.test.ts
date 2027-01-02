@@ -469,13 +469,29 @@ describe("each person's state returns by kind, and the shared lines worked out f
     expect(known.answersRead("p1", "ST.scopeResidency@YY").map((each) => each.question)).toEqual(["livedInStateAllYear"]);
   });
 
-  it("refuses a nonresident who didn't live all year in their own state, in the nonresident return's words", () => {
-    const moved = single("ZZ", { answers: { livedInStateAllYear: false }, slips: [zephyrW2("w1", "p1"), yarrowW2("w2", "p1")] });
-    expect(unhandled(rules, moved)).toEqual([
+  it("refuses a nonresident who didn't live all year in their own state, in the nonresident return's words, and gives none to a part-year resident of the state", () => {
+    const moved = (history: Answers) => single("ZZ", { answers: { livedInStateAllYear: false, ...history }, slips: [zephyrW2("w1", "p1"), yarrowW2("w2", "p1")] });
+    const zephyr = "You didn't live in Zephyr all of 2026: you file Form ZZ-40NR, which Taxi doesn't prepare";
+    // Until they say where they lived, Yarrow's kind of return waits on it, never reading the answers not given as 0 days.
+    const unsaid = moved({});
+    expect(new Evaluation(rules, unsaid).value("p1", "state.kind@YY")).toBeNull();
+    expect(unhandled(rules, unsaid)).toEqual([zephyr, zephyrRefuses]);
+    // Never in Yarrow (Florida, then Zephyr): Yarrow's nonresident return, which refuses them in its own words, as before.
+    const elsewhere = moved({ residence1State: "FL", residence2State: "ZZ", residence2From: "2026-06-15" });
+    expect(new Evaluation(rules, elsewhere).stateReturns("p1")).toEqual([{ code: "YY", kind: "nonresident" }, { code: "ZZ", kind: "resident" }]);
+    expect(unhandled(rules, elsewhere)).toEqual([
       "You didn't live all of 2026 in the state you lived in on December 31: Taxi works out Yarrow's nonresident return (Form YY-40NR) only for someone who lived all year in another state",
-      "You didn't live in Zephyr all of 2026: you file Form ZZ-40NR, which Taxi doesn't prepare",
+      "You didn't live in Zephyr all of 2026, and lived in Florida on January 1: you file Form ZZ-40NR, which Taxi doesn't prepare",
       zephyrRefuses,
     ]);
+    // In Yarrow until the move: its resident for a time, not a nonresident, and Yarrow prepares no part-year resident's
+    // return, so there is none of Yarrow's, and its part-year resident return is named (Taxi Lead, SUG-14401).
+    const fromYarrow = moved({ residence1State: "YY", residence2State: "ZZ", residence2From: "2026-06-15" });
+    const evaluation = new Evaluation(rules, fromYarrow);
+    expect(evaluation.stateReturns("p1")).toEqual([{ code: "ZZ", kind: "resident" }]);
+    expect(evaluation.line("p1", "YYNR.files").value?.toString()).toBe("0");
+    expect(unhandled(rules, fromYarrow).some((reason) => reason.includes("Yarrow's nonresident return"))).toBe(false);
+    expect(formsToAdd(rules, evaluation, "p1").map((each) => each.form)).toContain("YY's part-year resident return");
   });
 });
 
@@ -514,13 +530,18 @@ describe("where each adult lived in 2026, and the part-year resident's returns i
     // A move to another state first asks the next one and its day.
     const twice = moved("ZZ", { residence1State: "FL", residence2State: "GA", residence2From: "2026-03-01" });
     expect(missing(twice)).toEqual(["residence3State", "residence3From"]);
-    // A No on a nonresident's return asks it too, and its refusal stays in its own words (Yarrow preparing no part-year
-    // return here, a Florida resident's Yarrow wages give a nonresident's).
+    // A No on a nonresident's return asks it too (Yarrow preparing no part-year return here, a Florida resident's Yarrow
+    // wages give a nonresident's), though Florida has no return to ask it: the return waits on it, refusing nothing, as
+    // whether they lived in Yarrow decides whether it is a nonresident's (Taxi Lead, SUG-14401). Once they say they never
+    // did, its refusal stays in its own words.
     const nonresidentOnly = zephyrRules();
-    const florida = single("FL", { answers: { livedInStateAllYear: false }, slips: [w2("w1", "p1", { "1": "20000", "5": "20000", "15": "YY", "16": "20000", "17": "900" })] });
+    const yarrowWages = [w2("w1", "p1", { "1": "20000", "5": "20000", "15": "YY", "16": "20000", "17": "900" })];
+    const florida = single("FL", { answers: { livedInStateAllYear: false }, slips: yarrowWages });
     const result = new Evaluation(nonresidentOnly, florida).result().people[0]!;
     expect(result.missing.map((each) => each.question)).toEqual(HISTORY);
-    expect(result.unhandled).toEqual([
+    expect(result.unhandled).toEqual([]);
+    const fromGeorgia = single("FL", { answers: { livedInStateAllYear: false, residence1State: "GA", residence2State: "FL", residence2From: "2026-06-15" }, slips: yarrowWages });
+    expect(new Evaluation(nonresidentOnly, fromGeorgia).result().people[0]!.unhandled).toEqual([
       "You didn't live all of 2026 in the state you lived in on December 31: Taxi works out Yarrow's nonresident return (Form YY-40NR) only for someone who lived all year in another state",
     ]);
   }, 60_000);
@@ -1100,11 +1121,14 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
 
   it("takes the kinds of return a state prepares, resident alone unless it says more, and refuses an unknown kind or one named twice", () => {
     // Every real state prepares a resident's return alone, but New Jersey, whose two returns (the NJ-1040 and the
-    // NJ-1040NR) prepare all three kinds (SUG-12316).
-    expect(rulesFor("us", 2026)!.states.filter((state) => state.kinds.join() !== "resident").map((state) => [state.title, state.kinds])).toEqual([
+    // NJ-1040NR) prepare all three kinds (SUG-12316), and New York, a nonresident's too (Form IT-203, SUG-12313), once for
+    // each of its returns.
+    const kinds = rulesFor("us", 2026)!.states;
+    expect(kinds.filter((state) => state.code !== "NY" && state.kinds.join() !== "resident").map((state) => [state.title, state.kinds])).toEqual([
       ["New Jersey", ["resident", "partYear", "nonresident"]],
       ["New Jersey nonresident", ["resident", "partYear", "nonresident"]],
     ]);
+    expect([...new Set(kinds.filter((state) => state.code === "NY").map((state) => state.kinds.join()))]).toEqual(["resident,nonresident"]);
     expect(zephyrRules().states.find((state) => state.code === "YY")!.kinds).toEqual(["resident", "nonresident"]);
     expect(withState({ kinds: ["resident", "partYear", "nonresident"] })).not.toThrow();
     expect(withState({ kinds: ["resident", "resident"] })).toThrow("states.CA: Its kinds name a kind twice: resident, resident");

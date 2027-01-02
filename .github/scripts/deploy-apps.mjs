@@ -406,15 +406,19 @@ export function sanitizeAppBaseConfig(baseConfig) {
 
 /**
  * An app's entry for the gateway (its SITE_APP_<NAME> variable), for the deploy and the local stack alike: what the
- * gateway needs (the permissions, public paths, scheduled path, client settings page, mail sender and level 1 of the
- * navigation), never the names of an app's secrets or its credential key, its engine or its limit catalog (that goes to the gateway's D1,
+ * gateway needs (the permissions, public paths, scheduled path, client settings page, mail sender, level 1 of the
+ * navigation, and whether a personal app lets people connect their own AI agents, `agentAccess`, right after
+ * `personal`), never the names of an app's secrets or its credential key, its engine or its limit catalog (that goes to the gateway's D1,
  * writeLimitCatalogs). Cloudflare holds a variable to 5 KB, so what the gateway works out for itself is left out too:
  * the binding (APP_<NAME>, from the name) and every field that is null, false or an empty list (no public paths, tick,
- * client settings page, permissions or navigation, and `personal` for an app that isn't).
+ * client settings page, permissions or navigation, `personal` for an app that isn't and `agentAccess` for one that
+ * doesn't opt in). So an app without `agentAccess` has the variable it had before the field existed, and one with it
+ * 19 bytes more (`,"agentAccess":true`).
  */
-export function siteAppEntry({ secrets: _secrets, credentialKey: _credentialKey, engine: _engine, engineApi: _engineApi, limits: _limits, binding: _binding, ...app }, extra = {}) {
-  const entry = { ...app, navigation: gatewayNavigation(app.navigation ?? []), ...extra }
-  // `personal` only when true: false is what the gateway assumes without it.
+export function siteAppEntry({ secrets: _secrets, credentialKey: _credentialKey, engine: _engine, engineApi: _engineApi, limits: _limits, binding: _binding, agentAccess, ...app }, extra = {}) {
+  // `agentAccess` after the app's fields, so right after `personal` (list-apps.mjs's last), before `source`.
+  const entry = { ...app, navigation: gatewayNavigation(app.navigation ?? []), agentAccess: agentAccess === true, ...extra }
+  // `personal` and `agentAccess` only when true: false is what the gateway assumes without them.
   return Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== null && value !== undefined && value !== false && !(Array.isArray(value) && value.length === 0)))
 }
 

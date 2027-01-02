@@ -105,10 +105,12 @@ export const taxBasics: DocTopic = {
             between you, which can lower what you save.
           </InApp>
           <p>
-            In Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child for the two of you
-            ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees together are more than the limits of all your children, Taxi
-            gives each return a share of them in proportion to its fees. A spouse in another province or territory doesn't share them. Count at
-            most the limit for each child: Taxi checks only the total for all of them.
+            In Quebec, Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child for the two of
+            you ($500 in Quebec, for the credit for children's activities on line 462 of the TP-1, point 25, and in Nova Scotia; $1,000 in Prince
+            Edward Island). When both your returns are prepared here and your fees together are more than the limits of all your children, Taxi gives
+            each return a share of them in proportion to its fees. A spouse in another province or territory doesn't share them. For each child,
+            count at most the limit for the two of you, and enter on each return only the part it claims: Taxi checks only the total for all of
+            them. If your spouse's return isn't prepared here, what they claim counts in the same limit, and Taxi can't see it.
           </p>
           <p>
             Child care (Form T778) is claimed by whichever of you and a supporting person of the child has the lower net income. Your spouse or

@@ -5,7 +5,7 @@ import type { Context } from './context.ts'
 import { sha256Hex } from './crypto.ts'
 import { log, logError } from './log.ts'
 
-export type AuthAction = 'signup' | 'login' | 'resend' | 'forgot' | 'reset' | 'verify' | 'google' | 'password' | 'mfa' | 'sso' | 'sso_start' | 'org_request' | 'super'
+export type AuthAction = 'signup' | 'login' | 'resend' | 'forgot' | 'reset' | 'verify' | 'google' | 'password' | 'mfa' | 'sso' | 'sso_start' | 'org_request' | 'super' | 'confirm'
 
 /**
  * True while the action is within its limits for this IP (and e-mail address or user, when given). Fails closed: if
@@ -100,6 +100,22 @@ export async function allowApp(ctx: Context, userId: string): Promise<boolean> {
     return success
   } catch (error) {
     logError('rate_limit_failed', error, { action: 'app' })
+    return true
+  }
+}
+
+/**
+ * True while a person's own AI agents for a personal app (DESIGN.md §2.6) are within their rate: one key per person and
+ * app, in RL_APP, apart from the person's browser and their other apps, so a busy agent never slows the person down.
+ * Fails open, as allowApp does.
+ */
+export async function allowPersonalAgent(ctx: Context, app: string, userId: string): Promise<boolean> {
+  try {
+    const { success } = await ctx.config.rlApp.limit({ key: `app:personal:${app}:${userId}` })
+    if (!success) log('rate_limited', { action: 'personal_agent', app, user: userId })
+    return success
+  } catch (error) {
+    logError('rate_limit_failed', error, { action: 'personal_agent' })
     return true
   }
 }

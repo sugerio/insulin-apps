@@ -13,7 +13,7 @@ import { allowAuth } from '../ratelimit.ts'
 import { checkName, normalizeEmail, passwordProblem } from '../validate.ts'
 import { requireSession } from './guard.ts'
 import { mfaEnabled } from './mfa.ts'
-import { clearSessionCookie, type Session } from './session.ts'
+import { clearSessionCookie, isFresh, type Session } from './session.ts'
 
 const ACCOUNT_NOTICES: Record<string, string> = {
   name: 'Your name is saved.',
@@ -46,12 +46,18 @@ export async function updateName(ctx: Context): Promise<Response> {
  * write is conditional on the credential version this request verified (the session's, which matches the user's), so
  * a reset that lands meanwhile wins and this change is refused rather than overwriting it.
  */
+/** Where an account without a password goes to set one without a fresh session: Confirm it's you, then back. */
+const CONFIRM_FOR_PASSWORD = `/account/confirm?return=${encodeURIComponent('/account')}`
+
 export async function updatePassword(ctx: Context): Promise<Response> {
   const session = await requireSession(ctx)
   if (session instanceof Response) return session
   const db = ctx.config.db
   const user = await findUserById(db, session.user.id)
   if (!user || user.credential_version !== session.credentialVersion) return redirect('/login', 303)
+  // A first password needs a fresh session (DESIGN.md §5.1): Confirm it's you first, then back here. The write checks
+  // it again, so a session that stops being fresh in between sets nothing.
+  if (!user.password_hash && !isFresh(session, ctx.now)) return redirect(CONFIRM_FOR_PASSWORD, 303)
   if (user.password_hash) {
     if (!(await allowAuth(ctx, 'password', user.id))) {
       return show(ctx, session, { errors: { current: RATE_LIMITED } }, 429)
@@ -71,6 +77,7 @@ export async function updatePassword(ctx: Context): Promise<Response> {
     now: ctx.now,
   })
   if (!changed) {
+    if (!user.password_hash && !(await findUserById(db, user.id))?.password_hash) return redirect(CONFIRM_FOR_PASSWORD, 303)
     return show(ctx, session, { errors: { password: 'Your password was changed somewhere else in the meantime. Sign in again to set a new one.' } }, 409)
   }
   log('password_changed', { user: user.id })

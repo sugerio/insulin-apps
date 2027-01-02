@@ -25,11 +25,10 @@ function attributes(source) {
 }
 
 /**
- * The first tag that `pattern` matches (its whole opening tag): its attributes, and every element it is in, outermost
- * first, each as `{ name, attrs }` (`linkIn` gives the attributes alone).
+ * Every opening tag of the markup, in order: the whole tag, its name and attributes, where it ends, and every element
+ * it is in, outermost first, each as `{ name, attrs }`.
  */
-export function tagIn(html, pattern) {
-  const matches = new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''))
+function* tagsOf(html) {
   const open = []
   for (const tag of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
     const [whole, closing, name, rest] = tag
@@ -39,9 +38,18 @@ export function tagIn(html, pattern) {
       continue
     }
     const attrs = attributes(rest)
-    if (matches.test(whole)) return { attrs, ancestors: open }
+    yield { whole, name, attrs, end: tag.index + whole.length, ancestors: [...open] }
     if (!VOID.has(name) && !rest.endsWith('/')) open.push({ name, attrs })
   }
+}
+
+/**
+ * The first tag that `pattern` matches (its whole opening tag): its attributes, and every element it is in, outermost
+ * first, each as `{ name, attrs }` (`linkIn` gives the attributes alone).
+ */
+export function tagIn(html, pattern) {
+  const matches = new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''))
+  for (const { whole, attrs, ancestors } of tagsOf(html)) if (matches.test(whole)) return { attrs, ancestors }
   return null
 }
 
@@ -60,21 +68,10 @@ export { classesOf }
 
 /** The link whose text is `label`: its attributes, and those of every element it is in, outermost first. */
 export function linkIn(html, label) {
-  const open = []
-  for (const tag of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
-    const [whole, closing, name, rest] = tag
-    if (closing) {
-      const at = open.findLastIndex((element) => element.name === name)
-      if (at >= 0) open.length = at
-      continue
-    }
-    const attrs = attributes(rest)
-    if (name === 'a') {
-      const start = tag.index + whole.length
-      const text = decode(html.slice(start, html.indexOf('</a>', start)).replace(/<[^>]*>/g, '')).trim()
-      if (text === label) return { attrs, ancestors: open.map((element) => element.attrs) }
-    }
-    if (!VOID.has(name) && !rest.endsWith('/')) open.push({ name, attrs })
+  for (const { name, attrs, end, ancestors } of tagsOf(html)) {
+    if (name !== 'a') continue
+    const text = decode(html.slice(end, html.indexOf('</a>', end)).replace(/<[^>]*>/g, '')).trim()
+    if (text === label) return { attrs, ancestors: ancestors.map((element) => element.attrs) }
   }
   return null
 }

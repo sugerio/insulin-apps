@@ -1,7 +1,8 @@
 // The browser tests' Chrome (helpers/chrome.ts), with shell scripts standing in for it: a start is ready only when its
 // DevToolsActivePort begins with a whole port; a start that exits, or isn't ready in time, is stopped and made once
 // more with a fresh profile, and the test is told which happened, how long it took, how it ended and the end of its
-// stderr. Stopping sends SIGTERM, then SIGKILL, until the exit is seen, and removes the profile.
+// stderr. Stopping sends SIGTERM, then SIGKILL, until the exit is seen, and removes the profile. A test's stops all run,
+// Chrome's among them, and then what failed is thrown.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
@@ -9,7 +10,7 @@ import {existsSync} from 'node:fs';
 import {chmod,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {startChrome,type Chrome} from './helpers/chrome.ts';
+import {startChrome,stopAll,type Chrome} from './helpers/chrome.ts';
 
 const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 const alive=(pid:number)=>{try{process.kill(pid,0);return true;}catch{return false;}};
@@ -58,7 +59,8 @@ test('a start whose processes outlive it by more than 2 s is reported so',{timeo
   await assert.rejects(startChrome({...f.options,startupMs:20000}),/first start exited after \d+\.\d s \(exit code 3\), and a process it started still held its stderr 2\.0 s later; its stderr ended "synthetic: left a process behind\\n"/);
  }finally{
   const helpers=join(f.dir,'helpers');
-  if(existsSync(helpers))for(const pid of (await readFile(helpers,'utf8')).trim().split('\n').map(Number))try{process.kill(pid,'SIGKILL');}catch{}
+  // Never pid 0, from a blank line: that would kill this whole process group.
+  if(existsSync(helpers))for(const pid of (await readFile(helpers,'utf8')).trim().split('\n').map(Number).filter(pid=>pid>0))try{process.kill(pid,'SIGKILL');}catch{}
   await f.remove();
  }
 });
@@ -186,4 +188,53 @@ test('stopping a Chrome that has already exited waits for no exit',{timeout:6000
   const started=Date.now();await chrome.stop();assert.ok(Date.now()-started<4000,'no wait for an exit that already happened');
   assert.equal(existsSync(join(f.dir,'chrome')),false);
  }finally{await chrome?.stop();await f.remove();}
+});
+
+test('every stop of a test runs, the last added first, even after one fails; then what failed is thrown, after the error the test already had',async()=>{
+ const ran:string[]=[];
+ const stop=(name:string,fail=false)=>async()=>{ran.push(name);if(fail)throw new Error(`synthetic: ${name} failed`);};
+ const quiet=[stop('proxy'),stop('chrome')];
+ await stopAll(quiet);
+ assert.deepEqual(ran,['chrome','proxy']);assert.deepEqual(quiet,[],'the stops are taken from the list, so a second call runs none');
+ ran.length=0;
+ await assert.rejects(stopAll([stop('miniflare'),stop('folder'),stop('chrome',true),stop('socket')]),(error:Error)=>{
+  assert.ok(!(error instanceof AggregateError),'one failure is thrown as it is');assert.equal(error.message,'synthetic: chrome failed');return true;
+ });
+ assert.deepEqual(ran,['socket','chrome','folder','miniflare']);
+ ran.length=0;
+ await assert.rejects(stopAll([stop('folder',true),stop('chrome',true)]),(error:Error)=>{
+  assert.ok(error instanceof AggregateError);assert.deepEqual(error.errors.map(e=>(e as Error).message),['synthetic: chrome failed','synthetic: folder failed']);
+  assert.equal(error.message,'2 stops failed: synthetic: chrome failed; synthetic: folder failed');return true;
+ });
+ assert.deepEqual(ran,['chrome','folder']);
+ // A test that already failed (a start that threw) keeps its own error, first.
+ ran.length=0;const failed=new Error('synthetic: the start failed');
+ await assert.rejects(stopAll([stop('folder')],failed),(error:Error)=>error===failed);
+ await assert.rejects(stopAll([stop('folder'),stop('chrome',true)],failed),(error:Error)=>{
+  assert.ok(error instanceof AggregateError);assert.equal(error.errors[0],failed);assert.equal((error.errors[1] as Error).message,'synthetic: chrome failed');
+  assert.equal(error.message,'synthetic: the start failed; and 1 stop failed: synthetic: chrome failed');return true;
+ });
+ assert.deepEqual(ran,['folder','chrome','folder']);
+ // Even an error that is `undefined` is kept.
+ await assert.rejects(stopAll([stop('chrome',true)],undefined),(error:Error)=>{
+  assert.ok(error instanceof AggregateError);assert.equal(error.errors.length,2);assert.equal(error.errors[0],undefined);return true;
+ });
+});
+
+test('a ready Chrome whose profile cannot be removed fails the test\'s stops, after every other stop ran',{timeout:60000,skip:process.getuid?.()===0&&'root can remove any profile'},async()=>{
+ // Ready, with a folder in its profile whose contents can't be removed (no write permission on it), made before its port.
+ const f=await fake(`mkdir -p "$profile/locked/synthetic" && chmod 500 "$profile/locked"\n${READY}\nexec sleep 30`);
+ let chrome:Chrome|undefined;
+ try{
+  // A deadline far away, however busy the machine: a start that timed out would lock a second profile too.
+  chrome=await startChrome({...f.options,startupMs:20000});const [pid]=await f.starts();const ran:string[]=[];
+  await assert.rejects(stopAll([async()=>{ran.push('proxy');},()=>chrome!.stop(),async()=>{ran.push('socket');}]),(error:Error)=>{
+   assert.ok(!(error instanceof AggregateError));assert.match(error.message,/EACCES|EPERM/);assert.match(error.message,/locked/);return true;
+  });
+  assert.deepEqual(ran,['socket','proxy'],'the stops after Chrome\'s and before it ran');
+  assert.equal(alive(pid!),false,'Chrome was stopped');
+ }finally{
+  for(const profile of ['chrome','chrome-2'])if(existsSync(join(f.dir,profile,'locked')))await chmod(join(f.dir,profile,'locked'),0o700);
+  await chrome?.stop().catch(()=>{});await f.remove();
+ }
 });

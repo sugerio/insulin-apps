@@ -18,7 +18,7 @@ import {applyMigrations,blobStore} from './helpers/platform.ts';
 import app from './helpers/gateway.ts';
 import {withLocalTestOtp} from './helpers/local-otp-display.ts';
 import {pageHeaders} from '../src/app/server/page-policy.ts';
-import {chrome,startChrome} from './helpers/chrome.ts';
+import {chrome,startChrome,stopAll} from './helpers/chrome.ts';
 
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 const APP='http://127.0.0.1:8787',HOST='http://127.0.0.1:5173';
@@ -31,7 +31,9 @@ async function start(diagnostic:(line:string)=>void){
  const temp=await mkdtemp(join(tmpdir(),'esign-signing-frame-')),output=join(temp,'build');
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
  const stops:(()=>Promise<unknown>)[]=[()=>mf.dispose(),()=>rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200})];
- const stop=async()=>{for(const s of stops.reverse())await s().catch(()=>{});};
+ // Every stop runs, the last added first, even after one fails; then what failed fails the tests: a Chrome that
+ // couldn't be stopped, a profile that couldn't be removed.
+ const stop=()=>stopAll(stops);
  try{
   await build({configFile:false,root:resolve('.'),logLevel:'silent',build:{outDir:output,rollupOptions:{input:{index:resolve('index.html')}}}});
   const db=await mf.getD1Database('DB');await applyMigrations(db);
@@ -112,7 +114,7 @@ async function start(diagnostic:(line:string)=>void){
   const openFramed=async(url:string,width:number)=>{await call('Page.navigate',{url:'about:blank'});await call('Page.navigate',{url:`${HOST}/host.html?w=${width}&src=${encodeURIComponent(url)}`});await waitFor(()=>inFrame(`Boolean(${button('Continue')})`),'the framed page opens');};
   await call('Log.enable');
   return {view,pages,counts,gate,api,logged,call,evaluate,signingFrame,inFrame,waitFor,openFramed,stop};
- }catch(error){await stop();throw error;}
+ }catch(error){await stopAll(stops,error);throw error;}
 }
 let shared:ReturnType<typeof start>|undefined;
 // The first test to ask starts them, and is told if Chrome needed a second start.

@@ -200,3 +200,25 @@ export async function startChrome(options: ChromeOptions): Promise<Chrome> {
   diagnostic(`Chrome: the second start, with a fresh profile, was ready after ${took}`);
   return started(second, two.port);
 }
+
+const message = (error: unknown) => error instanceof Error ? error.message : String(error);
+
+/**
+ * Runs a test's stops (Chrome's `stop` among them), the last added first, each even after one before it failed, and
+ * takes them from the list. Then throws what failed: given the error the test already had, that error, first; one
+ * error as it is, more as one AggregateError naming each.
+ */
+export async function stopAll(stops: (() => Promise<unknown>)[], error?: unknown): Promise<void> {
+  const failures: unknown[] = [];
+  for (const stop of stops.splice(0).reverse()) {
+    try { await stop(); } catch (failure) { failures.push(failure); }
+  }
+  const stopped = `${failures.length} ${failures.length === 1 ? 'stop' : 'stops'} failed: ${failures.map(message).join('; ')}`;
+  // Given, even as `undefined`: whatever the test threw is kept.
+  if (arguments.length > 1) {
+    if (failures.length) throw new AggregateError([error, ...failures], `${message(error)}; and ${stopped}`);
+    throw error;
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length) throw new AggregateError(failures, stopped);
+}

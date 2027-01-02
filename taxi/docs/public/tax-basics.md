@@ -433,6 +433,42 @@ Taxi claims the reduction on your return: Finish says it can't also be claimed o
 Newfoundland and Labrador and New Brunswick, names what that return may still claim. Where the reduction would be $0
 with them at any income, nothing is asked.
 
+## The low-income tax reduction of someone who moved to or from Canada (Newfoundland and Labrador, Nova Scotia, New Brunswick, Prince Edward Island)
+
+The low-income tax reductions of Newfoundland and Labrador, Nova Scotia, New Brunswick and Prince Edward Island (Forms
+NL428, NS428, NB428 and PE428) are only for someone who was resident in the province on December 31. Someone who left
+Canada during the year and didn't come back before it ended isn't, so they can't claim it, though their province's tax
+is still worked out. Someone who came to live in Canada during the year is, and so is someone who left and came back
+before the year ended. In New Brunswick and Prince Edward Island, the part of the reduction one spouse or common-law
+partner doesn't use goes to the other only if they were resident in the province on December 31 too; in Newfoundland
+and Labrador it can go to a spouse or partner who left Canada.
+
+Nova Scotia and Prince Edward Island count the income of someone who didn't live in Canada all year as if they had:
+their net world income for the year, line 23600 of their return plus their net income from outside Canada while they
+weren't resident (Nova Scotia Income Tax Act, s. 35(2); Prince Edward Island Income Tax Act, s. 32(6)). This is so for
+you and for your spouse or partner, so each net income in the family's adjusted income (NS428 line 65, PE428 line 68,
+in each spouse's column) can be more than their line 23600, and the reduction smaller, though the forms themselves say
+line 23600. In Nova Scotia, a spouse or partner who died in the year counts the same way.
+
+Newfoundland and Labrador's Act has no such rule, so its reduction takes line 23600. New Brunswick's borrows the federal
+definition of adjusted income for the GST/HST credit, which counts world income for someone who didn't live in Canada
+all year; whether that part comes with it isn't settled. Taxi follows the CRA's Form NB428 and its New Brunswick guide,
+which take line 23600 from both returns; the other reading would give a newcomer with income from abroad a smaller
+reduction.
+
+In Taxi, Personal info asks a resident of one of these provinces who moved to or from Canada whether they were a
+resident of Canada on December 31, where the reduction would be more than $0: until you answer, the reduction isn't
+worked out. Taxi gives it to the spouse who is eligible; someone who answers No claims none of their own. When both
+spouses' returns are prepared here and they live in the same province, the one with less of the province's tax isn't
+asked once the other is known to have been resident on December 31 (they lived in Canada all year, or answered Yes),
+unless, in New Brunswick and Prince Edward Island, some of the reduction is left for them: their answer would change
+nothing. In Nova Scotia and Prince Edward Island, it takes the world income from your income for the rest of the year, which Personal
+info asks, less the part of it reported on this return, and Finish and the worksheet say that line 65 or 68 holds it.
+Someone who moved and sold real estate or shares in the year is asked, where that reduction would be more than $0,
+whether any of it was owned on the day they came to live in Canada: its gain is measured from its value that day, which
+Taxi doesn't work out as if they had lived here all year yet, so after a Yes the reduction isn't worked out and Finish
+says so.
+
 ## Crypto-assets
 
 Selling crypto-assets, trading or exchanging them for money or for other crypto-assets, using them to buy goods or

@@ -63,6 +63,11 @@ import { functionsCalled, parseFormula, references, type Formula } from "./formu
 //   sumBefore(return.dependants.<line>)
 //                                 that line's total over the dependants before this one on the return, in the year's
 //                                 order: a split of a return's amount that adds up to it to the cent
+//   anyYounger(return.dependants.<line>)
+//                                 1 when that line is 1 for a dependant younger than this one on the return (a later
+//                                 birth date, or the same one and before it in the year's order, as a form's table lists
+//                                 the youngest first), 0 otherwise: read youngest first, stopping at the first that is 1,
+//                                 so an older one's questions are asked only once every younger one's line is 0
 
 export const STATUSES = ["complete", "estimate", "missing"] as const;
 /** How sure a value is: `estimate` when a question's default stood in for an answer, `missing` when nothing could. */
@@ -2060,6 +2065,16 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // its two amount boxes, added up: an amount at most each slip's own other box, not at most the other box's total
   // (FTB 3514 line 15: each W-2's pension at most its own California wages). A slip without a box has 0 there.
   sumMinWhere: { args: [4, 40], check: (types, args) => whereCheck(types, args, 2) },
+  // anyYounger(return.dependants.DEP.x), in a dependant's line: 1 when DEP.x is 1 for a dependant younger than this one
+  // on its return, read youngest first and no further than the first that is 1 (the youngest who qualifies: FTB 3532,
+  // SUG-9232); missing when one read before that is missing.
+  anyYounger: {
+    args: [1, 1],
+    check: (types, args) =>
+      types[0] === "list" && args[0]?.kind === "ref" && args[0].path[0] === "return" && args[0].path[1] === "dependants"
+        ? "number"
+        : "takes return.dependants.<line>, in a line for each dependant",
+  },
   // sumBefore(return.dependants.DEP.x), in a dependant's line: DEP.x's total over the dependants before this one on its
   // return, in the year's order. A return's amount split in proportion to DEP.x as round(amount × (before + own) / total)
   // less round(amount × before / total) adds up to the amount to the cent, the last one taking the remainder.

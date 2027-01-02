@@ -38,5 +38,9 @@ export default {
     "CALSCOPE.kiddie": "a child's unearned income taxable by California over $2,700 (form FTB 3800): zero, or says so (us-2026 ca-ftb3800-other-state-bonds.json, ca-ftb3800-child-unearned-refused.json)",
     "CALSCOPE.amtiExclusion": "Schedule P line 17 when its two readings give a different AMT or care credit: zero, or says so (us-2026 sp-amti-exclusion-*-refused.json)",
     "CALSCOPE.credits": "Form 540 line 43's Joint Custody and Senior Head of Household credits and the prior year AMT credit (FTB 3510), from 2026: zero, or says so (us-2026 ca-joint-custody-hoh-credit.json, ca-senior-hoh-credit.json, ca-prior-year-amt-credit.json)",
+    // FTB 3532 (SUG-9232): no one who passes California's test, or line 5's half days with a spouse in the home.
+    "CALSCOPE.f3532": "a California head of household return whose FTB 3532 this app doesn't prepare yet: zero, or says so (us-2026 ca-hoh-divorced-spouse-in-home-refused.json, ca-hoh-child-died-part-life-refused.json, ca-hoh-baby-died-refused.json)",
+    "CALSCOPE.f3532Days": "no one qualifies you as head of household under FTB 3532's 183 days or its rule for a birth or death: zero, or says so (us-2026 ca-hoh-child-died-part-life-refused.json, ca-hoh-baby-died-refused.json)",
+    "CALSCOPE.f3532SpouseInHome": "FTB 3532's half days with a spouse or former spouse in the home: zero, or says so (us-2026 ca-hoh-divorced-spouse-in-home-refused.json)",
   },
 } satisfies StateFixture;

@@ -105,6 +105,18 @@ describe("the in-app Docs", () => {
     expect(screen.getByRole("article").textContent).toMatch(/If you took money out of an HSA in 2025, add A health savings account \(HSA\) on Deductions/);
   });
 
+  it("say what Taxi asks of a business's owner about Schedule 1, lines 16 and 17, and that it doesn't take educator expenses (SUG-7739)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const section = (title: string) => screen.getByRole("heading", { level: 2, name: title }).closest("section")!.textContent;
+    expect(section("Self-employment")).toMatch(/Contributions the owner makes for themselves to a SEP, a SIMPLE IRA or a qualified plan such as a solo 401\(k\) may be deductible on Schedule 1, line 16, as Pub\. 560 explains/);
+    expect(section("Self-employment")).toMatch(
+      /Deductions asks the owner of a business with a profit whether they paid for health insurance, and whether they contributed to a SEP, a SIMPLE IRA or a solo 401\(k\) for themselves\. Taxi doesn't work out either deduction yet: a Yes says so on the return, which then doesn't print\. Filing jointly, each spouse answers about their own business\./,
+    );
+    expect(section("Educator expenses")).toMatch(/up to \$300 for 2025\. .* From 2026 the limit is \$350 and early childhood educators are included/);
+    expect(section("Educator expenses")).toMatch(/Taxi doesn't ask about educator expenses or take the deduction \(nor, from 2026, the itemized one on Schedule A\)\. A return with a Form W-2 says so on Finish and on the worksheet/);
+  });
+
   it("say what changes for a 2025 return with care or education printed earlier: line 1e, the state's return, and a refund after filing", async () => {
     await renderApp("/docs/us-tax-basics");
     await screen.findByRole("heading", { level: 1, name: "US tax basics" });

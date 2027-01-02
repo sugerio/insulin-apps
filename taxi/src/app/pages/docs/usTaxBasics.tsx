@@ -791,6 +791,51 @@ export const usTaxBasics: DocTopic = {
       ),
     },
     {
+      id: "self-employment",
+      title: "Self-employment",
+      body: (
+        <>
+          <p>
+            A sole proprietor reports the business on Schedule C and, from $400 of net earnings, pays self-employment tax on Schedule SE, half of
+            which is deducted on Schedule 1, line 15. A business that made a profit can bring two more deductions. The owner may be able to deduct
+            health insurance they paid for themselves, their spouse, their dependants and their children under 27 (medical, dental, vision,
+            qualified long-term care, a Marketplace plan or Medicare) on Schedule 1, line 17. A month when they could join a health plan that
+            their employer, their spouse's employer, or a dependant's or child's employer paid part of doesn't count, even if they didn't join it;
+            long-term care insurance is tested against long-term care plans only. It is generally figured with a worksheet in the Instructions for
+            Form 1040, and on Form 7206 with long-term care premiums, with Form 2555, or with more than one source of self-employment income. Pub.
+            974 applies to a Marketplace plan with advance payments of the premium tax credit, or when the credit is claimed. Contributions the
+            owner makes for themselves to a SEP, a SIMPLE IRA or a qualified plan such as a solo 401(k) may be deductible on Schedule 1, line 16,
+            as Pub. 560 explains, including some made after the year, up to the deadlines it gives.
+          </p>
+          <InApp>
+            Deductions asks the owner of a business with a profit whether they paid for health insurance, and whether they contributed to a SEP,
+            a SIMPLE IRA or a solo 401(k) for themselves. Taxi doesn't work out either deduction yet: a Yes says so on the return, which then
+            doesn't print. Filing jointly, each spouse answers about their own business. A return saved before these questions were asked has
+            them left to answer on Deductions.
+          </InApp>
+        </>
+      ),
+    },
+    {
+      id: "educator-expenses",
+      title: "Educator expenses",
+      body: (
+        <>
+          <p>
+            An eligible educator, a kindergarten through grade 12 teacher, instructor, counselor, principal or aide who worked at least 900 hours
+            in a school during a school year, may be able to deduct some of what they paid for classroom materials and professional development
+            courses on Schedule 1, line 11: up to $300 for 2025. The Instructions for Form 1040, at Schedule 1, line 11, say who can take it and
+            which expenses count. From 2026 the limit is $350 and early childhood educators are included; qualifying expenses not deducted on
+            Schedule 1, and those of a school's sports administrators and coaches, may be deductible on Schedule A.
+          </p>
+          <InApp>
+            Taxi doesn't ask about educator expenses or take the deduction (nor, from 2026, the itemized one on Schedule A). A return with a Form
+            W-2 says so on Finish and on the worksheet, and names the instructions that say who can take it.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "ira",
       title: "IRA contributions and student loan interest",
       body: (

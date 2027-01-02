@@ -236,7 +236,9 @@
 "notaryFees":false,
 "qbiLossCarryforward":false,
 "hasSaverContributions":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 }
 }
 },
@@ -1917,7 +1919,9 @@
 "businessOtherExpenses":"0",
 "notaryFees":false,
 "qbiLossCarryforward":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }

@@ -390,6 +390,19 @@ describe("printing a US return", () => {
       }
     });
 
+    it("names educator expenses on the worksheet of a single and a joint return with a W-2, once, in 2025's words (SUG-7739)", async () => {
+      // 2025's words name only Schedule 1, line 11: Schedule A's educator deduction starts in 2026 (rules/us/2026/adjustments.yaml).
+      const EDUCATOR =
+        "Taxi doesn't take the deduction for educator expenses (Schedule 1, line 11). Who can take it, and how, is in the Instructions for Form 1040 (2025), Schedule 1, line 11";
+      for (const joint of [false, true]) {
+        await fresh();
+        const { alex } = await finished(joint, "FL", { name: joint ? "Alex Joint" : "Alex Single" });
+        const text = (await printed(alex.id)).text.replace(/\s+/g, " ");
+        expect(text.split(EDUCATOR).length - 1, String(joint)).toBe(1);
+        expect(text, String(joint)).not.toContain("Schedule A. Who can take them");
+      }
+    });
+
     it("never lists a registered domestic partner's or a partner's answer on the worksheet, and notes Marketplace coverage", async () => {
       const { alex } = await finished(false, "FL", { answers: { hasMarketplace: true, marketplaceAdvance: "no" } });
       const { text, answers } = await printed(alex.id);

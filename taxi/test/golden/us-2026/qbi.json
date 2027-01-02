@@ -65,7 +65,17 @@
 {"id":"p1","name":"Jordan Vale","role":"self","birthDate":"1980-03-15","province":"FL","residentAllYear":true}
 ],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasWages":false,"hasForeignAssets8938Us":false},"absent":["inmateWages"]}},
+"answers":{
+"p1":{
+"differ":{
+"hasWages":false,
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
+},
+"absent":["inmateWages"]
+}
+},
 "slips":[{"id":"p1-nec-0","person":"p1","type":"NEC","issuer":"Harbor Studio","boxes":{"1A":"8000"}}]
 },
 "expected":{
@@ -97,7 +107,14 @@
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
 "p1":{
-"differ":{"hasWages":false,"hasDividends":true,"nomineeAmounts":false,"hasForeignAssets8938Us":false},
+"differ":{
+"hasWages":false,
+"hasDividends":true,
+"nomineeAmounts":false,
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
+},
 "absent":["inmateWages"]
 }
 },
@@ -241,7 +258,9 @@
 "careOwnBusinessBenefits":false,
 "priorDisallowedCtc":false,
 "hasSaverContributions":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -288,7 +307,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{
+"qbiLossCarryforward":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",
@@ -348,7 +377,17 @@
 "year":2026,
 "people":[{"id":"p1","name":"Robin Hale","role":"self","birthDate":"1988-06-06","province":"FL","residentAllYear":true}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qbiLossCarryforward":false,"hasSaverContributions":false,"hasForeignAssets8938Us":false}}},
+"answers":{
+"p1":{
+"differ":{
+"qbiLossCarryforward":false,
+"hasSaverContributions":false,
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
+}
+}
+},
 "slips":[
 {
 "id":"p1-w2-0",

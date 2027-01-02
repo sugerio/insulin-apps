@@ -13,8 +13,12 @@ import { goldenCase, goldenNames } from "../support/golden.ts";
 // tables of dependants.
 
 const rules = rulesFor("us", 2025)!;
-/** The note on every US return of the credits it doesn't take (forms.yaml notes.CREDITS, SUG-8975), left out where a test lists a return's own notes. */
-const notOnEveryReturn = (note: string) => !note.startsWith("This return doesn't claim these credits, which this app doesn't work out yet:");
+/**
+ * The note on every US return of the credits it doesn't take (forms.yaml notes.CREDITS, SUG-8975), and on every one with a
+ * W-2 of educator expenses (notes.EDUCATOR, SUG-7739), left out where a test lists a return's own notes.
+ */
+const notOnEveryReturn = (note: string) =>
+  !note.startsWith("This return doesn't claim these credits, which this app doesn't work out yet:") && !note.startsWith("Taxi doesn't take the deduction for educator expenses");
 
 interface Golden {
   input: EngineInput & { people: { id: string; role: string }[] };

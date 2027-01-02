@@ -5,8 +5,10 @@
 #
 # Not worked out, said on the return instead: a loss, more than one business, depreciation (Form 4562), a home office
 # (Form 8829), inventory and cost of goods sold (Part III), notary public fees (no self-employment tax), a loss carried
-# forward to Form 8995 from last year, and taxable income over the Form 8995 threshold (Form 8995-A). Not asked:
-# self-employed health insurance and retirement plans (Schedule 1, lines 16 and 17).
+# forward to Form 8995 from last year, and taxable income over the Form 8995 threshold (Form 8995-A). Asked on
+# Deductions (adjustments.yaml), each a refusal: self-employed health insurance (Schedule 1, line 17) and contributions to
+# a SEP, SIMPLE or qualified plan for oneself (line 16), of each person whose business has a profit
+# (SCOPE.selfEmployedPlans).
 
 params:
   mealsDeductible:
@@ -309,6 +311,26 @@ lines:
     source: >-
       Instructions for Schedule SE, Income and Losses Not Included in Net Earnings From Self-Employment, item 2: fees
       received for services performed as a notary public; Instructions for Schedule C, line 31, Notary public
+
+  # Schedule 1, lines 16 and 17 (SUG-7739, figures SUG-7738 §2 and §3): asked only of a person whose own Schedule C has
+  # a net profit, read after its own refusals, as both deductions need one (Instructions, line 17; Pub. 560, ch. 4: "only
+  # if you have net earnings"): a profit of 0 or a loss asks neither. A profit under $400 of net earnings asks both: neither
+  # has a floor. Each person's own, and on a joint return the spouse's, read from this side.
+  SCOPE.selfEmployedPlans:
+    label: Self-employed retirement plans and health insurance this app doesn't work out
+    formula: >-
+      if(answer.hasSelfEmployment, if(line.SC.31 > 0,
+      if(answer.businessRetirementPlan, unsupported("Contributions to a SEP, SIMPLE or qualified plan for yourself (Schedule 1, line 16, as Pub. 560 explains) aren't worked out by this app yet"), 0)
+      + if(answer.businessHealthInsurance, unsupported("The self-employed health insurance deduction (Schedule 1, line 17, with the worksheet in the Instructions for Form 1040 or Form 7206) isn't worked out by this app yet"), 0), 0), 0)
+      + if(line.US.joint == 1, if(spouse.answer.hasSelfEmployment, if(spouse.line.SC.31 > 0,
+      if(spouse.answer.businessRetirementPlan, unsupported("Your spouse's contributions to a SEP, SIMPLE or qualified plan for themselves (Schedule 1, line 16, as Pub. 560 explains) aren't worked out by this app yet"), 0)
+      + if(spouse.answer.businessHealthInsurance, unsupported("Your spouse's self-employed health insurance deduction (Schedule 1, line 17, with the worksheet in the Instructions for Form 1040 or Form 7206) isn't worked out by this app yet"), 0), 0), 0), 0)
+    source: >-
+      Instructions, Schedule 1, line 16: "If you were self-employed or a partner, you may be able to take this deduction.
+      See Pub. 560"; line 17 and its worksheet: self-employed with a net profit for the year reported on Schedule C,
+      the deduction limited to that profit less lines 15 and 16 (Form 7206 in some cases); Pub. 560, ch. 4: contributions
+      for yourself "only if you have net earnings (compensation) from self-employment in the trade or business for which
+      the plan was set up"
 
   # Each person's earned income: wages and the business's net profit, less the deductible half of the tax.
   US.ownEarned:

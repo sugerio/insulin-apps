@@ -8809,7 +8809,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "nyTuitionPaid":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages","nycLivingQuarters"]
 }
@@ -8941,7 +8943,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "nyTuitionPaid":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -10416,7 +10420,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "nyTuitionPaid":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages","nycLivingQuarters"]
 }
@@ -11995,7 +12001,9 @@
 "qbiLossCarryforward":false,
 "notaryFees":false,
 "nyTuitionPaid":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },

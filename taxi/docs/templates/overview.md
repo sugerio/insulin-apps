@@ -297,7 +297,9 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   deduction (Form 8995) when taxable income is at or below $197,300 ($394,600 jointly), without the business's tips
   deducted on Schedule 1-A. The profit counts as earned
   income for the earned income credit, the child tax credit and the care credit. A loss, depreciation, a home office,
-  inventory and more than one business come in later versions.
+  inventory and more than one business come in later versions. Deductions asks the owner of a business with a profit
+  about health insurance they paid for (Schedule 1, line 17) and about contributions to a SEP, a SIMPLE IRA or a solo
+  401(k) for themselves (line 16): Taxi doesn't work out either yet, and a Yes says so on the return.
 - Filing status: single, married filing jointly, married filing separately, head of household, or qualifying
   surviving spouse. A married couple chooses on Personal info. Jointly, both spouses are on one return, the person
   preparing's: each enters their own W-2s and answers on it. Separately, each spouse prepared here gets their own
@@ -483,6 +485,8 @@ the basis left in the shares they were paid on (a No is a note that they lower i
 held 45 days or less or owed to someone else (not qualified REIT dividends for Form 8995), a distribution from, or being a grantor of or transferor to, a foreign
 trust (Form 3520; a Canadian RRSP, RRIF or other Canadian retirement plan, which needs none, doesn't count), accrued interest, savings bond interest reported in an earlier year, the Form 8815 exclusion and
 frozen deposits (named in the interest help, not taken), notary public fees in a business, a loss carried forward to Form 8995 from last year,
+the self-employed health insurance deduction (Schedule 1, line 17, Form 7206), contributions to a SEP, SIMPLE or
+qualified plan for yourself (line 16),
 nontaxable Medicaid waiver payments in W-2 wages or a business's income (Schedule 1, line 8s), wages earned as an
 inmate in a penal institution (Schedule 1, line 8u), a plan's disability pension (Form 1099-R, code 3) received before
 the employer's minimum retirement age (earned income on line 1h), Forms RRB-1099 and RRB-1099-R from the Railroad
@@ -558,7 +562,9 @@ Taxi works it out. Finish and the worksheet of every US return name the credits 
 clean energy credit, the general business credit, the credit for prior year minimum tax, the adoption credit, the credit
 for the elderly or disabled, the clean vehicle credits, the mortgage interest credit, the District of Columbia
 first-time homebuyer credit, the credit for federal tax on fuels, and the other credits of Schedule 3, lines 6 and 13);
-a credit left out makes the tax higher, never lower, so the return still prints.
+a credit left out makes the tax higher, never lower, so the return still prints. Taxi doesn't ask about educator
+expenses (Schedule 1, line 11, and from 2026 the itemized deduction for them on Schedule A): a return with a Form W-2
+says so on Finish and on the worksheet, and names the instructions that say who can take the deduction.
 Where a W-2 shows them, Income asks whether your elective deferrals (box 12 codes D, E, F, G, S, AA, BB and EE, when
 they add up to more than the lowest plan limit and aren't all designated Roth contributions) were more than your plan's
 limit, and whether your moving expenses

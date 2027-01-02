@@ -2307,7 +2307,9 @@
 "paSeparateRequired":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["registeredPartnerInCommunityState"]
 },
@@ -2330,7 +2332,9 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":[
 "paidForCare",
@@ -3010,7 +3014,9 @@
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["inmateWages"]
 }
@@ -3300,7 +3306,9 @@
 "businessOtherExpenses":"250",
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938Us":false
+"hasForeignAssets8938Us":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 }
 }
 },

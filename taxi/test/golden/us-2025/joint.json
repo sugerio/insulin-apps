@@ -119,7 +119,9 @@
 "earlierMarriageInCommunityState":false,
 "qbiLossCarryforward":false,
 "notaryFees":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 }
 },
 "p2":{
@@ -141,7 +143,9 @@
 "businessUtilities":"0",
 "businessOtherExpenses":"0",
 "qbiLossCarryforward":false,
-"notaryFees":false
+"notaryFees":false,
+"businessRetirementPlan":false,
+"businessHealthInsurance":false
 },
 "absent":["paidForCare","inmateWages"]
 }

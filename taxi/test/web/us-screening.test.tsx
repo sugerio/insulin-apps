@@ -110,9 +110,14 @@ describe("the 2025 US screening on Finish", () => {
   ] as const) {
     it(`notes on Finish what a number answered ${tin} means, and prints`, async () => {
       const { forms, download } = await finishOf({ maritalStatus: "single", answers: { hasValidSSN: false, tin } });
-      // Then the note on every US return, of the credits it doesn't take (notes.CREDITS, SUG-8975).
+      // Then the note on every US return, of the credits it doesn't take (notes.CREDITS, SUG-8975), and the one on every
+      // return with a W-2, of educator expenses (notes.EDUCATOR, SUG-7739).
       const notes = within(within(forms).getByRole("list", { name: "Notes on filing" })).getAllByRole("listitem").map((item) => item.textContent);
-      expect(notes).toEqual([note, expect.stringMatching(/^This return doesn't claim these credits, which this app doesn't work out yet: /)]);
+      expect(notes).toEqual([
+        note,
+        expect.stringMatching(/^This return doesn't claim these credits, which this app doesn't work out yet: /),
+        "Taxi doesn't take the deduction for educator expenses (Schedule 1, line 11). Who can take it, and how, is in the Instructions for Form 1040 (2025), Schedule 1, line 11.",
+      ]);
       expect(within(forms).queryByRole("list", { name: "Forms to fill in yourself" })).toBeNull();
       expect(forms.textContent).toMatch(/mail it to the IRS/);
       await waitFor(() => expect(download()).not.toBeNull());

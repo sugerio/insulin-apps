@@ -754,11 +754,14 @@ lines:
     label: Your spouse's or partner's net income
     formula: "if(line.HH.partner == 1, if(family.partnerInYear, spouse.line.T1.23600, answer.spouseNetIncome), 0)"
     source: "Line 23600 of their return when both returns are prepared here; otherwise your answer, their net world income for {year}"
+  # The Canadian part is read only after an income from outside Canada, as RES.worldIncome reads your own: with none, it
+  # isn't asked of them (SUG-14779 N4).
   HH.spouseWorldIncome:
     label: Your spouse's or partner's net world income for {year}
     formula: >-
       if(line.HH.partner == 1, if(family.partnerInYear, spouse.line.T1.23600 + if(spouse.person.residentAllYear, 0,
-      max(0, spouse.answer.nonResidentIncome - spouse.answer.nonResidentCanadianIncome)), answer.spouseNetIncome), 0)
+      if(spouse.answer.nonResidentIncome > 0, max(0, spouse.answer.nonResidentIncome - spouse.answer.nonResidentCanadianIncome), 0)),
+      answer.spouseNetIncome), 0)
     source: "T1, Step 1, and canada.ca, Completing your return for newcomers: their net world income for {year} whatever their residency: line 23600 of their return, plus their income from outside Canada while not resident (the Canadian part is on line 23600 already); otherwise from your answer"
   HH.spouseIncomeForCredits:
     label: Your spouse's or partner's net income while you lived in Canada
@@ -1765,18 +1768,24 @@ lines:
       if(person.residentAllYear, line.T1.23600,
       line.T1.23600 + if(answer.nonResidentIncome > 0, max(0, answer.nonResidentIncome - answer.nonResidentCanadianIncome), 0))
     source: "ITA 118.91(b)(ii), and canada.ca, Federal non-refundable tax credits for newcomers and emigrants: line 23600, plus your income from outside Canada while not resident (the Canadian part is on line 23600 already; never less than nothing, as in your spouse's). Also the income of Nova Scotia's and Prince Edward Island's low-income tax reductions (NS ITA 35(2), PEI ITA 32(6))"
-  # A sale in {year} of property owned on coming (or coming back) to live in Canada that year: its gain on line 23600 is
-  # measured from its value that day (ITA 128.1(1)), which income as if resident in Canada all year (NS ITA 35(2), PEI
-  # ITA 32(6), BC ITA 8(1.2) and 8.3(3)) doesn't suppose, and the Acts don't say which cost it takes. Nova Scotia's and
-  # Prince Edward Island's reductions refuse it (NS428.84, PE428.87), and so do British Columbia's sales tax and renter's
-  # credits (BC479.13, BC479.44), which read this only where the reduction or credit would be more than $0, for a
-  # part-year resident who sold real estate (soldProperty) or shares, bonds or fund units (a T5008). Figures: SUG-11565
-  # §2, SUG-11939 §3.
+  # A sale in {year} of property owned on coming (or coming back) to live in Canada that year, other than real estate in
+  # Canada: its gain on line 23600 is measured from its value that day (ITA 128.1(1)(b), (c)), which income as if
+  # resident in Canada all year (NS ITA 35(2), PEI ITA 32(6), BC ITA 8(1.2) and 8.3(3)) doesn't suppose, and the Acts
+  # don't say which cost it takes. Real estate in Canada is taxable Canadian property, which keeps its cost on arriving
+  # (128.1(1)(b)(i); 248(1) "taxable Canadian property" (a)), so its gain is the same either way and the question leaves
+  # it out. Nova Scotia's and Prince Edward Island's reductions refuse it (NS428.84, PE428.87), and so do British
+  # Columbia's sales tax and renter's credits (BC479.13, BC479.44). Each reads this only where the reduction or credit
+  # could be more than $0 (in Nova Scotia and Prince Edward Island, with each mover's taxable capital gains taken out:
+  # NS.reductionWithoutGains, PE.reductionWithoutGains), for a part-year resident who sold real estate (soldProperty) or
+  # shares, bonds or fund units (a T5008): RES.soldSomething, which reads no answer of its own. Figures: SUG-11565 §2,
+  # SUG-11939 §3, SUG-14780 §2.
+  RES.soldSomething:
+    label: You moved to or from Canada in {year} and sold real estate, or shares, bonds or fund units (1 for yes)
+    formula: "if(person.residentAllYear, 0, if(answer.soldProperty or count(T5008.box21) > 0, 1, 0))"
+    source: "The sales the question about property owned on arriving is asked after: Schedule 3's real estate, or a T5008, for someone who didn't live in Canada all of {year}"
   RES.soldOnArrival:
-    label: You sold in {year} property you owned when you came (or came back) to live in Canada that year (1 for yes)
-    formula: >-
-      if(person.residentAllYear, 0, if(answer.soldProperty or count(T5008.box21) > 0,
-      if(answer.soldArrivalProperty == "yes", 1, 0), 0))
+    label: You sold in {year} property, other than real estate in Canada, you owned when you came (or came back) to live in Canada that year (1 for yes)
+    formula: "if(line.RES.soldSomething == 1, if(answer.soldArrivalProperty == \"yes\", 1, 0), 0)"
     source: "ITA 128.1(1): property owned on becoming resident is taken as bought at its value that day; NS ITA 35(2), PEI ITA 32(6) and BC ITA 8(1.2) and 8.3(3) count income as if resident in Canada all year"
   # Resident of Canada on December 31, {year}: someone who lived here all year, or who moved and answers residentDec31
   # Yes. Taxi's province is the one lived in on December 31, or on the day of leaving Canada, so with it this is each

@@ -305,13 +305,14 @@ lines:
   # eligible, nor take what is left of it (32(4): only a qualified relation who is also an eligible individual; figures,
   # SUG-11565 §5). Taxi's province is the one lived in on December 31, or on the day of leaving, so a part-year resident
   # is asked whether they were resident in Canada on December 31 (residentDec31), only where the family's reduction,
-  # before this test and before choosing who claims it, is more than $0, and their answer changes who claims it (the
-  # spouse with less tax, only when the other isn't eligible) or whether they take what is left of it (line 66, only
-  # when some is left).
+  # before this test and before choosing who claims it, is more than $0, or could be as if resident all year after a sale
+  # (PE.bandSale, asked first there, so someone who left isn't refused for a sale; figures, SUG-14780 §2b), and their
+  # answer changes who claims it (the spouse with less tax, only when the other isn't eligible) or whether they take what
+  # is left of it (line 66, only when some is left).
   PE.eligible:
     label: Resident in Prince Edward Island on December 31, {year}, for the low-income tax reduction (1 for yes)
-    formula: "if(person.residentAllYear or line.PE.familyReduction == 0, 1, if(answer.residentDec31, 1, 0))"
-    source: "PEI ITA 32(1)(b): an eligible individual is resident in Prince Edward Island on December 31st. Asked only of someone who moved to or from Canada in {year}, where the reduction would be more than $0"
+    formula: "if(person.residentAllYear or (line.PE.familyReduction == 0 and line.PE.bandSale == 0), 1, if(answer.residentDec31, 1, 0))"
+    source: "PEI ITA 32(1)(b): an eligible individual is resident in Prince Edward Island on December 31st. Asked only of someone who moved to or from Canada in {year}, where the reduction would be more than $0, or could be after a sale"
   PE.claimsReduction:
     label: This return claims the family's low-income tax reduction (1 for yes)
     formula: >-
@@ -353,19 +354,48 @@ lines:
     label: Prince Edward Island tax reduction clawback
     formula: "round(max(0, line.PE428.73 - param.peTaxReductionBase) * param.peTaxReductionRate, 2)"
     source: "PE428 lines 82 to 86: {param.peTaxReductionRate%} of adjusted family income over ${param.peTaxReductionBase}"
+  # The bound on the reduction as if resident all year after a sale of property owned on arriving, and the question about
+  # a spouse whose return isn't prepared here, as for Nova Scotia (ns.yaml NS.movedGains to NS.spouseSoldOnArrival; PEI
+  # ITA 32(6) is NS ITA 35(2) word for word; figures, SUG-14780 §1, §2b). A spouse who died before the end of the year
+  # isn't a qualified relation (32(7)(c), (d)), so Prince Edward Island has no late spouse to ask about.
+  PE.movedGains:
+    label: Taxable capital gains of each spouse whose income the reduction counts and who moved to or from Canada in {year}
+    formula: >-
+      if(person.residentAllYear, 0, line.T1.12700)
+      + if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.residentAllYear, 0, spouse.line.T1.12700), 0)
+    source: "Line 12700 of each return prepared here of someone who didn't live in Canada all of {year}: the part of line 73 a property's value on arriving can change (ITA 128.1(1)(c); ITA 3(b))"
+  PE.reductionWithoutGains:
+    label: The family's Prince Edward Island low-income tax reduction with those taxable capital gains taken out
+    formula: "max(0, line.PE428.81 - round(max(0, line.PE428.73 - line.PE.movedGains - param.peTaxReductionBase) * param.peTaxReductionRate, 2))"
+    source: "PE428 lines 81 to 86, with line 73 less the taxable capital gains of each spouse who moved: the most the reduction could be as if resident all year (PEI ITA 32(6))"
+  PE.bandSale:
+    label: The reduction could be more than $0 as if resident all year, and a spouse who moved sold property (1 for yes)
+    formula: >-
+      if(line.PE.reductionWithoutGains > 0 and (line.RES.soldSomething == 1
+      or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldSomething == 1)), 1, 0)
+  PE.spouseSoldOnArrival:
+    label: Your spouse or partner moved to or from Canada in {year} and sold property they owned that day, or had it counted as sold (1 for yes)
+    formula: "if(line.HH.partner == 1 and not family.partnerInYear, if(answer.spouseArrivalProperty == \"yes\", 1, 0), 0)"
+    source: "PEI ITA 32(1)(a) and 32(6); ITA 128.1(1), (4): a spouse or partner whose return isn't prepared here"
   PE.familyReduction:
     label: The family's Prince Edward Island low-income tax reduction, before the December 31 test and the choice of who claims it
     formula: "max(0, line.PE428.81 - line.PE428.86)"
     source: "PE428 line 81 less line 86"
-  # A sale of property owned on arriving in Canada in {year} is refused (federal.yaml RES.soldOnArrival), as for Nova
-  # Scotia: PEI ITA 32(6) is NS ITA 35(2) word for word (figures, SUG-11565 §2, §4).
+  # A sale of property owned on arriving in Canada in {year}, other than real estate in Canada, is refused (federal.yaml
+  # RES.soldOnArrival), as for Nova Scotia: PEI ITA 32(6) is NS ITA 35(2) word for word (figures, SUG-11565 §2, §4). Asked
+  # where the reduction could be more than $0 as if resident all year (PE.reductionWithoutGains), then for a spouse whose
+  # return isn't prepared here where the family's reduction is more than $0 (PE.spouseSoldOnArrival; figures, SUG-14780
+  # §1). Unlike Nova Scotia, with no Prince Edward Island tax to reduce the claimant's unused part goes to an eligible
+  # spouse (32(4), line 66), so the claimant's tax isn't tested.
   PE428.87:
     label: Prince Edward Island low-income tax reduction
     formula: >-
       if(line.PE.claimsReduction == 1 and line.PE.eligible == 1,
-      if(line.PE.familyReduction > 0 and (line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1)),
+      if(line.PE.reductionWithoutGains > 0 and (line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1)),
       unsupported("Prince Edward Island's low-income tax reduction for someone who sold in {year} property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet: it counts your income, and your spouse's or partner's, as if you had lived in Canada all year (Prince Edward Island Income Tax Act, s. 32(6)), and a gain on that property is measured from its value the day you arrived"),
-      line.PE.familyReduction), 0)
+      if(line.PE.familyReduction > 0 and line.PE.spouseSoldOnArrival == 1,
+      unsupported("Prince Edward Island's low-income tax reduction when your spouse or partner moved to or from Canada in {year} and sold property they owned that day, or had it counted as sold, isn't handled by this app yet: it counts their income as if they had lived in Canada all year (Prince Edward Island Income Tax Act, s. 32(6)), and the gain or loss on such property is worked out with its value on the day they moved"),
+      line.PE.familyReduction)), 0)
     source: "PE428 line 87: line 81 less line 86, on the return that claims it, for someone resident in Prince Edward Island on December 31 (PEI ITA 32(1)(b))"
   PE428.88:
     label: Prince Edward Island tax after the low-income tax reduction

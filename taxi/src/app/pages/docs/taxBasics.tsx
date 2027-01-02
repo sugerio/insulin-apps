@@ -648,9 +648,23 @@ export const taxBasics: DocTopic = {
             in Canada all year, or answered Yes), unless, in New Brunswick and Prince Edward Island, some of the reduction is left for them: their
             answer would change nothing. In Nova Scotia and Prince Edward Island, it takes the world income from your
             income for the rest of the year, which Personal info asks, less the part of it reported on this return, and Finish and the worksheet
-            say that line 65 or 68 holds it. Someone who moved and sold real estate or shares in the year is asked, where that reduction would be more than $0,
-            whether any of it was owned on the day they came to live in Canada: its gain is measured from its value that day, which the app doesn't
-            work out as if they had lived here all year yet, so after a Yes the reduction isn't worked out and Finish says so.
+            say that line 65 or 68 holds it. Someone who moved and sold real estate or shares in the year is asked whether any of it, other than
+            real estate in Canada, was owned on a day they came (or came back) to live in Canada: its gain is measured from its value that day,
+            which the app doesn't work out as if they had lived here all year yet, so after a Yes the reduction isn't worked out and Finish says so.
+            Real estate in Canada keeps its cost when someone arrives, so its gain is the same either way. It is asked where the reduction could be
+            more than $0 had they lived in Canada all year, worked out with the taxable capital gains of each spouse who moved taken out (property
+            worth less on arriving than it cost before has a smaller gain that way), and there the December 31 question comes first. Credits asks
+            whether your spouse or partner whose return isn't prepared here, or in Nova Scotia your spouse or partner who died in the year and counts,
+            moved to or from Canada in the year and sold property they owned on the day they moved, or had it counted as sold when they left or died,
+            where the family's reduction is more than $0: after a Yes, the reduction isn't worked out either. In Nova Scotia, neither question is
+            asked when the return that claims the reduction has no Nova Scotia tax for it to reduce.
+          </InApp>
+          <InApp>
+            Not worked out yet: property that your spouse or partner whose return isn't prepared here, or a late spouse, owned on moving and that
+            was worth less than it cost before, which could give a reduction where the app gives none; taxable Canadian property other than real
+            estate in Canada (such as shares of a private company that get most of their value from real estate in Canada), which a Yes still
+            refuses; a building's terminal loss counted as if resident all year; and business assets and the capital cost allowance of property
+            owned on arriving, which the app doesn't ask about. New Brunswick's reduction, whose reading is open, asks none of this.
           </InApp>
         </>
       ),
@@ -693,9 +707,11 @@ export const taxBasics: DocTopic = {
             credit isn't worked out. When both spouses' returns are prepared here, the spouse is asked after the person preparing, only where their
             answer can still change a credit. Finish and the worksheet say when line 1 of Form BC479 holds net world income. Someone who moved to
             or from Canada and sold real estate or shares in the year is asked, where the sales tax or renter's credit would be more than $0 (on their
-            return or their spouse's or partner's, as it counts both incomes), whether any of it was owned on the day they came to live in Canada:
-            after a Yes, those credits aren't worked out yet, and Finish says so. When your spouse's or partner's return isn't prepared here, the app
-            takes them to have lived with you in British Columbia on December 31.
+            return or their spouse's or partner's, as it counts both incomes), whether any of it, other than real estate in Canada, was owned on a
+            day they came (or came back) to live in Canada: after a Yes, those credits aren't worked out yet, and Finish says so. Where the credits
+            are $0 it isn't asked, so property worth less on arriving than it cost before, which could give a credit had they lived in Canada all
+            year, isn't counted yet. When your spouse's or partner's return isn't prepared here, the app takes them to have lived with you in
+            British Columbia on December 31.
           </InApp>
         </>
       ),

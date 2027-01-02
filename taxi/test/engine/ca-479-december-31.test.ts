@@ -71,7 +71,11 @@ const moved = (personId: string, days: string, abroad: string, dec31?: boolean):
   if (dec31 !== undefined) input.answers[personId]![DEC31] = dec31;
   else delete input.answers[personId]![DEC31];
 };
-/** A sale of real estate at what it cost, so no gain changes line 23600. */
+/**
+ * A sale of real estate at what it cost, so no gain changes line 23600. Taxi can't tell where it is: a test that answers
+ * the question about property owned on arriving Yes has it outside Canada, as the question leaves out real estate in
+ * Canada (it keeps its cost on arriving, ITA 128.1(1)(b)(i); SUG-14891).
+ */
 const soldRealEstate = (personId = "p1"): Change =>
   answering({ soldProperty: true, propertyUse: "personal_use", propertyProceeds: "50000", propertyCost: "50000", propertyOutlays: "0", loggingTax: false }, personId);
 /** The person's T4 wages, with the deductions at source worked out as the figures do (CPP 5.95% over $3,500, EI 1.63%). */

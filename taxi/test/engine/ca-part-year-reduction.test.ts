@@ -10,9 +10,12 @@ import { goldenInput } from "../support/golden.ts";
 // Newfoundland and Labrador keep line 23600. Each is only for someone resident in the province on December 31 (NL ITA
 // 21.1(1)(b); NS ITA 35(1)(b); NB ITA 49.1(1); PEI ITA 32(1)(b)), and what is left of it goes to a spouse only as each Act
 // says (NB 49.1(4) and PEI 32(4): only an eligible one; NL 21.1(4): any). Rules 2026 shares with 2025. Taxi Tax Analyst's
-// figures for SUG-11565 (revision 1a7de838), sections 2, 3, 5 and 7, with Taxi Lead's decisions on SUG-11940. The
-// amounts are the golden cases' (test/golden/ca-2026/*-low-income-reduction.json), or worked out below from each year's
-// parameters with the forms' rounding. Fictional people.
+// figures for SUG-11565 (revision 1a7de838), sections 2, 3, 5 and 7, with Taxi Lead's decisions on SUG-11940; and for
+// SUG-14780 (revision 0e2b572e), sections 1, 2 and 4, with Taxi Lead's decisions on SUG-14891: the question about property
+// owned on arriving leaves out real estate in Canada and is asked wherever the reduction could be more than $0 as if
+// resident all year, and a spouse whose return isn't prepared here, or a late spouse, is asked about moving with property.
+// The amounts are the golden cases' (test/golden/ca-2026/*-low-income-reduction.json, *-arrival-*.json), or worked out
+// below from each year's parameters with the forms' rounding. Fictional people.
 
 const YEARS = [2025, 2026] as const;
 type Year = (typeof YEARS)[number];
@@ -20,6 +23,7 @@ type Province = "NL" | "NS" | "NB" | "PE";
 
 const DEC31 = "residentDec31";
 const ARRIVAL = "soldArrivalProperty";
+const SPOUSE_ARRIVAL = "spouseArrivalProperty";
 
 const CASES = {
   nsNewcomer: "ns-newcomer-low-income-reduction",
@@ -32,6 +36,11 @@ const CASES = {
   nbEmigrant: "nb-emigrant-low-income-reduction",
   nbNewcomer: "nb-newcomer-low-income-reduction",
   nsSurvivor: "ns-survivor-low-income-reduction",
+  nsBand: "ns-newcomer-arrival-gain-band-refused",
+  nsUnprepared: "ns-unprepared-spouse-arrival-property-no",
+  peUnprepared: "pe-unprepared-spouse-arrival-property-refused",
+  peUnpreparedZero: "pe-unprepared-spouse-reduction-zero",
+  nsLateSpouse: "ns-survivor-arrival-property-refused",
 } as const;
 
 /** Each province's reduction, the line that works it out before the December 31 test, and the unused part lines. */
@@ -78,13 +87,22 @@ const withChanges = (input: EngineInput, ...changes: Change[]) => {
   for (const change of changes) change(input);
   return input;
 };
-/** A sale of real estate at what it cost, so no gain changes line 23600. */
+/**
+ * A sale of real estate at what it cost, so no gain changes line 23600. Taxi can't tell where it is: a test that answers
+ * the question about property owned on arriving Yes has it outside Canada, as the question leaves out real estate in
+ * Canada (it keeps its cost on arriving, ITA 128.1(1)(b)(i)).
+ */
 const soldRealEstate = (personId = "p1"): Change =>
   answering({ soldProperty: true, propertyUse: "personal_use", propertyProceeds: "50000", propertyCost: "50000", propertyOutlays: "0" }, personId);
 /** A T5008 for shares sold at what they cost. */
 const soldShares = (personId = "p1"): Change => (input) => {
   input.answers[personId]!.hasSoldInvestments = true;
   input.slips.push({ id: `${personId}-t5008`, person: personId, type: "T5008", issuer: "Harbour Securities Inc.", boxes: { "20": "4000.00", "21": "4000.00" } });
+};
+/** The person's employment insurance benefits on their T4E (box 14, line 11900), as the unprepared spouse's cases have. */
+const benefits = (amount: number): Change => (input) => {
+  const slip = input.slips.find((each) => each.person === "p1" && each.type === "T4E")!;
+  slip.boxes = { ...slip.boxes, "14": amount.toFixed(2), "15": amount.toFixed(2) };
 };
 /** The person's T4 wages, with the deductions at source worked out as the figures do (CPP 5.95% over $3,500, EI 1.63%). */
 const wages = (amount: number, personId = "p1"): Change => (input) => {
@@ -132,6 +150,10 @@ function params(year: Year) {
 const reduction = (most: number, income: number, base: number, rate: number) => Math.max(0, most - Math.floor((Math.max(0, income - base) * rate + 5_000) / 10_000));
 /** An amount in cents as the engine writes it: no trailing zeros. */
 const plain = (cents: number) => String(cents / 100);
+/** The last income over the base, in cents, at which `reduction` is still a cent or more: D × rate < most − ½ cent. */
+const lastOver = (most: number, rate: number) => Math.ceil((most * 10_000 - 5_000) / rate) - 1;
+/** An amount in cents as an answer: dollars and cents. */
+const dollars = (cents: number) => (cents / 100).toFixed(2);
 
 describe("the Atlantic low-income tax reductions of people who moved to or from Canada", () => {
   describe("2026's golden cases, as the figures work them out", () => {
@@ -355,14 +377,179 @@ describe("the Atlantic low-income tax reductions of people who moved to or from 
       });
 
       it("counts the net world income a spouse whose return isn't prepared here is asked for, and the person's own December 31", () => {
-        const input = withChanges(inputOf(CASES.nsNewcomer, year), answering({ spouseNetIncome: "2000", spouseIncomeWhileResident: "500" }));
+        const input = withChanges(inputOf(CASES.nsNewcomer, year), answering({ spouseNetIncome: "2000", spouseIncomeWhileResident: "500", [SPOUSE_ARRIVAL]: "no" }));
         input.family.maritalStatus = "married";
         const result = evaluate(input);
+        expect(result.asked()).toContain(SPOUSE_ARRIVAL);
         expect(result.value("NS428.70")).toBe("20895");
         expect(result.value("NS.claimsReduction")).toBe("1");
         expect(result.value("NS428.84")).toBe(plain(reduction(2 * cents("nsTaxReductionEach"), 2_089_500, cents("nsTaxReductionBase"), rate("nsTaxReductionRate"))));
         const left = evaluate(withChanges(structuredClone(input), answering({ [DEC31]: false })));
         expect(left.value("NS428.84")).toBe("0");
+      });
+
+      it("asks about a spouse whose return isn't prepared here only where the family's reduction is more than $0, to the last cent", () => {
+        // C1's Avery (PEI) and C3's Sam (NS), on employment insurance benefits, with the spouse's net world income moved
+        // to the last cent at which the family's reduction is a cent or more, and to a cent above it.
+        const provinces = [
+          { province: "PE" as const, name: CASES.peUnprepared, most: cents("peTaxReductionBasic") * 2, base: cents("peTaxReductionBase"), rate: rate("peTaxReductionRate") },
+          { province: "NS" as const, name: CASES.nsUnprepared, most: 2 * cents("nsTaxReductionEach") + cents("nsTaxReductionChild"), base: cents("nsTaxReductionBase"), rate: rate("nsTaxReductionRate") },
+        ];
+        for (const { province, name, most, base, rate: r } of provinces) {
+          const { reduction: line, family } = LINES[province];
+          const own = Math.round(Number(evaluate(inputOf(name, year)).value("T1.23600")) * 100);
+          const last = base + lastOver(most, r) - own;
+          const at = evaluate(withChanges(inputOf(name, year), without(SPOUSE_ARRIVAL), answering({ spouseNetIncome: dollars(last) })));
+          expect(at.value(family), province).toBe("0.01");
+          expect(at.asked(), province).toContain(SPOUSE_ARRIVAL);
+          expect(at.missing(), province).toContain(SPOUSE_ARRIVAL);
+          expect(at.status(line), province).toBe("missing");
+          const above = evaluate(withChanges(inputOf(name, year), without(SPOUSE_ARRIVAL), answering({ spouseNetIncome: dollars(last + 1) })));
+          expect(above.value(family), province).toBe("0");
+          expect(above.asked(), province).not.toContain(SPOUSE_ARRIVAL);
+          expect(above.status(line), province).toBe("complete");
+          expect(above.value(line), province).toBe("0");
+          // A Yes refuses it in the province's words; a No works it out.
+          const yes = evaluate(withChanges(inputOf(name, year), answering({ [SPOUSE_ARRIVAL]: "yes" })));
+          expect(yes.status(line), province).toBe("missing");
+          expect(yes.refused().join("\n"), province).toContain(`low-income tax reduction when your spouse or partner moved to or from Canada in ${year} and sold property they owned that day, or had it counted as sold, isn't handled by this app yet`);
+          const no = evaluate(withChanges(inputOf(name, year), answering({ [SPOUSE_ARRIVAL]: "no" })));
+          expect(no.status(line), province).toBe("complete");
+          expect(no.value(line), province).toBe(no.value(family));
+          expect(Number(no.value(line)), province).toBeGreaterThan(0);
+        }
+        // C5: the family's reduction is $0, so it isn't asked.
+        const zero = evaluate(inputOf(CASES.peUnpreparedZero, year));
+        expect(zero.value("PE.familyReduction")).toBe("0");
+        expect(zero.asked()).not.toContain(SPOUSE_ARRIVAL);
+        expect(zero.status("PE428.87")).toBe("complete");
+      });
+
+      it("asks it in Nova Scotia only where the claimant has Nova Scotia tax for the reduction to reduce", () => {
+        // C3's Sam on $11,000 of benefits: Nova Scotia tax of $0, a family reduction of more than $0, which changes nothing.
+        const noTax = evaluate(withChanges(inputOf(CASES.nsUnprepared, year), without(SPOUSE_ARRIVAL), benefits(11000)));
+        expect(noTax.value("NS428.64")).toBe("0");
+        expect(Number(noTax.value("NS.familyReduction"))).toBeGreaterThan(0);
+        expect(noTax.asked()).not.toContain(SPOUSE_ARRIVAL);
+        expect(noTax.status("NS428.84")).toBe("complete");
+        expect(noTax.value("NS428.85")).toBe("0");
+        // The person's own question too: C1's Noor on $3,000 of wages, who sold shares.
+        const own = evaluate(withChanges(inputOf(CASES.nsNewcomer, year), wages(3000), soldShares()));
+        expect(own.value("NS428.64")).toBe("0");
+        expect(Number(own.value("NS.familyReduction"))).toBeGreaterThan(0);
+        expect(own.asked()).not.toContain(ARRIVAL);
+        expect(own.status("NS428.84")).toBe("complete");
+        // Prince Edward Island passes the unused part to an eligible spouse (32(4)): asked with no tax to reduce.
+        const pe = evaluate(withChanges(inputOf(CASES.peUnprepared, year), without(SPOUSE_ARRIVAL), benefits(8000)));
+        expect(pe.value("PE428.63")).toBe("0");
+        expect(pe.asked()).toContain(SPOUSE_ARRIVAL);
+      });
+
+      it("never asks it about a spouse whose return is prepared here, nor outside Nova Scotia and Prince Edward Island", () => {
+        // C2's couple: both returns prepared here; each answers their own soldArrivalProperty.
+        const together = evaluate(inputOf(CASES.nsCouple, year));
+        for (const person of ["p1", "p2"]) expect(together.asked(person), person).not.toContain(SPOUSE_ARRIVAL);
+        // C1's Avery in Newfoundland and Labrador, New Brunswick or Ontario: no such rule, or none handled (New Brunswick's
+        // reading is open, SUG-11565 §4).
+        for (const province of ["NL", "NB", "ON"]) {
+          const input = withChanges(inputOf(CASES.peUnprepared, year), without(SPOUSE_ARRIVAL));
+          input.people[0]!.province = province as Province;
+          expect(evaluate(input).asked(), province).not.toContain(SPOUSE_ARRIVAL);
+        }
+      });
+
+      it("asks a part-year resident who sold where the reduction could be more than $0 as if resident all year, to the last cent, December 31 first", () => {
+        // C4's Noor: a $5,000 taxable capital gain on shares owned on arriving. With it the reduction is $0; without it,
+        // more. The income from abroad moves the reduction without the gain to its last cent, and to a cent above it.
+        for (const province of ["NS", "PE"] as const) {
+          const [most, base, r] = province === "NS"
+            ? [cents("nsTaxReductionEach"), cents("nsTaxReductionBase"), rate("nsTaxReductionRate")]
+            : [cents("peTaxReductionBasic"), cents("peTaxReductionBase"), rate("peTaxReductionRate")];
+          const { reduction: line, family } = LINES[province];
+          const at = (abroad: number, ...changes: Change[]) => {
+            const input = withChanges(inputOf(CASES.nsBand, year), answering({ nonResidentIncome: dollars(abroad) }), ...changes);
+            input.people[0]!.province = province;
+            return evaluate(input);
+          };
+          const withoutGains = Math.round((Number(at(0).value("T1.23600")) - Number(at(0).value("T1.12700"))) * 100);
+          const last = base + lastOver(most, r) - withoutGains;
+          const band = at(last);
+          expect(band.value(family), province).toBe("0");
+          expect(band.value(`${province}.reductionWithoutGains`), province).toBe("0.01");
+          expect(band.value(`${province}.eligible`), province).toBe("1");
+          expect(band.status(line), province).toBe("missing");
+          expect(band.refused().join("\n"), province).toContain(`low-income tax reduction for someone who sold in ${year} property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet`);
+          // December 31 first: unanswered, the sale isn't asked yet; after a No, it isn't asked at all.
+          const waiting = at(last, without(DEC31), without(ARRIVAL));
+          expect(waiting.missing(), province).toContain(DEC31);
+          expect(waiting.asked(), province).not.toContain(ARRIVAL);
+          const left = at(last, answering({ [DEC31]: false }), without(ARRIVAL));
+          expect(left.asked(), province).not.toContain(ARRIVAL);
+          expect(left.status(line), province).toBe("complete");
+          expect(left.value(line), province).toBe("0");
+          // Property bought after arriving: worked out, $0.
+          const bought = at(last, answering({ [ARRIVAL]: "no" }));
+          expect(bought.status(line), province).toBe("complete");
+          expect(bought.value(line), province).toBe("0");
+          // A cent above: $0 either way, so neither is asked.
+          const above = at(last + 1, without(DEC31), without(ARRIVAL));
+          expect(above.value(`${province}.reductionWithoutGains`), province).toBe("0");
+          for (const question of [DEC31, ARRIVAL]) expect(above.asked(), `${province} ${question}`).not.toContain(question);
+          expect(above.status(line), province).toBe("complete");
+        }
+      });
+
+      it("asks a spouse whose return is prepared here, in the band, when their sale alone takes the family's reduction to $0", () => {
+        // C2's couple: Sami claims it; Lina, who moved too, sold shares at a gain that takes the family's reduction to $0.
+        // Without her taxable capital gains it is more: she is asked, and a Yes refuses Sami's reduction.
+        const before = evaluate(inputOf(CASES.nsCouple, year));
+        const family = Number(before.value("NS.familyReduction"));
+        expect(family).toBeGreaterThan(0);
+        const gain = 2 * (Math.ceil(family * 20) + 100);
+        const sold: Change = (input) => {
+          input.answers.p2!.hasSoldInvestments = true;
+          input.slips.push({ id: "p2-t5008", person: "p2", type: "T5008", issuer: "Harbour Securities Inc.", boxes: { "20": "1000.00", "21": (1000 + gain).toFixed(2) } });
+        };
+        const waiting = evaluate(withChanges(inputOf(CASES.nsCouple, year), sold));
+        expect(waiting.value("NS.familyReduction")).toBe("0");
+        expect(waiting.value("NS.reductionWithoutGains")).toBe(before.value("NS.familyReduction"));
+        expect([waiting.value("NS.claimsReduction"), waiting.value("NS.claimsReduction", "p2")]).toEqual(["1", "0"]);
+        expect(waiting.asked("p2")).toContain(ARRIVAL);
+        expect(waiting.status("NS428.84")).toBe("missing");
+        const yes = evaluate(withChanges(inputOf(CASES.nsCouple, year), sold, answering({ [ARRIVAL]: "yes" }, "p2")));
+        expect(yes.status("NS428.84")).toBe("missing");
+        expect(yes.refused().join("\n")).toContain("as if you had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2))");
+        const no = evaluate(withChanges(inputOf(CASES.nsCouple, year), sold, answering({ [ARRIVAL]: "no" }, "p2")));
+        expect(no.status("NS428.84")).toBe("complete");
+        expect(no.value("NS428.84")).toBe("0");
+        // Without the sale, she isn't asked.
+        expect(before.asked("p2")).not.toContain(ARRIVAL);
+      });
+
+      it("works the reduction out after a sale of real estate in Canada answered No: the question leaves it out", () => {
+        const rules = rulesFor("ca", year)!;
+        expect(rules.questions.get(ARRIVAL)!.help!.replace(/\s+/g, " ")).toContain("Leave out real estate in Canada");
+        // Noor sold a cottage in Nova Scotia bought before arriving, at a gain: No, as the help says.
+        const sale = answering({ soldProperty: true, propertyUse: "personal_use", propertyProceeds: "60000", propertyCost: "50000", propertyOutlays: "0", [ARRIVAL]: "no" });
+        const result = evaluate(withChanges(inputOf(CASES.nsNewcomer, year), sale));
+        expect(result.value("T1.12700")).toBe("5000");
+        expect(result.asked()).toContain(ARRIVAL);
+        expect(result.status("NS428.84")).toBe("complete");
+        expect(result.refused()).toEqual([]);
+        expect(result.value("NS428.84")).toBe(result.value("NS.familyReduction"));
+      });
+
+      it("asks a spouse whose return is prepared here the Canadian part of their income from outside Canada only after such an income", () => {
+        // A couple in Nova Scotia: p2, who left, had no income from outside Canada while away. Their world income is line
+        // 23600, whether or not the Canadian part is answered (SUG-14779 N4).
+        const input = couple("NS", year, answering({ nonResidentIncome: "0" }, "p2"), without("nonResidentCanadianIncome", "p2"));
+        const result = evaluate(input);
+        expect(result.asked("p2")).not.toContain("nonResidentCanadianIncome");
+        expect(result.missing("p2")).toEqual([]);
+        expect(result.value("HH.spouseWorldIncome")).toBe(result.value("T1.23600", "p2"));
+        const answered = evaluate(withChanges(structuredClone(input), answering({ nonResidentCanadianIncome: "0" }, "p2")));
+        const values = (of: ReturnType<typeof evaluate>) => ["p1", "p2"].flatMap((person) => Object.keys(LINES).map((province) => of.value(LINES[province as Province].reduction, person)).concat(of.value("T1.43500", person), of.value("HH.spouseWorldIncome", person)));
+        expect(values(result)).toEqual(values(answered));
       });
 
       it("spouses in two provinces: each province's test is its own resident's", () => {
@@ -404,7 +591,13 @@ describe("the Atlantic low-income tax reductions of people who moved to or from 
         expect(text(DEC31, "help")).toContain("No if you left Canada in {year} and didn't come back to live here before the year ended.");
         expect(rules.questions.get(ARRIVAL)).toMatchObject({ type: "choice", module: "income", options: ["yes", "no"] });
         expect(rules.questions.get(ARRIVAL)!.default).toBeUndefined();
-        expect(text(ARRIVAL, "ask")).toBe("Did you own any of the property you sold in {year} when you came (or came back) to live in Canada in {year}?");
+        expect(text(ARRIVAL, "ask")).toBe("Did you own any of the property you sold in {year}, other than real estate in Canada, on a day you came (or came back) to live in Canada in {year}?");
+        expect(text(ARRIVAL, "help")).toContain("(any of those days, if you came more than once). Leave out real estate in Canada: it keeps its cost when you arrive, so its gain is the same either way.");
+        expect(rules.questions.get(SPOUSE_ARRIVAL)).toMatchObject({ type: "choice", module: "credits", options: ["yes", "no"] });
+        expect(rules.questions.get(SPOUSE_ARRIVAL)!.default).toBeUndefined();
+        expect(text(SPOUSE_ARRIVAL, "ask")).toBe("Did your spouse or partner move to or from Canada in {year} and, that year, sell property they owned on the day they moved, or have it counted as sold when they left Canada or died?");
+        expect(text(SPOUSE_ARRIVAL, "help")).toContain("Count a sale even if it made no gain. Leave out real estate in Canada: moving doesn't change its cost.");
+        expect(text(SPOUSE_ARRIVAL, "help")).toContain("If you aren't sure, answer Yes.");
         expect(text("nonResidentIncome", "help")).toContain("Your net income while you weren't a resident, from anywhere, in Canadian dollars: the income less the deductions it would have had in Canada.");
         expect(text("nonResidentCanadianIncome", "help")).toContain("The part of it reported on this return (line 23600)");
       });

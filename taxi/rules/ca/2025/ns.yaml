@@ -342,18 +342,53 @@ lines:
     label: Nova Scotia tax reduction clawback
     formula: "round(max(0, line.NS428.70 - param.nsTaxReductionBase) * param.nsTaxReductionRate, 2)"
     source: "NS428 lines 79 to 83: 5% of adjusted family income over $15,000"
+  # A gain on property owned on arriving is measured on line 23600 from its value that day (ITA 128.1(1)(c)), which can be
+  # less than its earlier cost, so income as if resident all year (35(2)) can be lower than line 70 and the reduction more
+  # than $0 where Taxi's is $0. Only the capital gains differ, and net taxable capital gains are never less than $0 (ITA
+  # 3(b)), so that income is at least line 70 less the taxable capital gains (line 12700) of each spouse who moved and
+  # whose return is prepared here: the reduction with them taken out bounds the Act's (figures, SUG-14780 §2b). A building's
+  # terminal loss, which Taxi doesn't work out, is outside the bound. The question about property owned on arriving is
+  # asked where that bound is more than $0, after a sale (NS.bandSale). The income of a spouse whose return isn't prepared
+  # here, or of a late spouse, is one figure, so no bound is known for them: their question (NS.spouseSoldOnArrival)
+  # keeps to a reduction of more than $0.
+  NS.movedGains:
+    label: Taxable capital gains of each spouse whose income the reduction counts and who moved to or from Canada in {year}
+    formula: >-
+      if(person.residentAllYear, 0, line.T1.12700)
+      + if(line.HH.partner == 1 and family.partnerInYear, if(spouse.person.residentAllYear, 0, spouse.line.T1.12700), 0)
+    source: "Line 12700 of each return prepared here of someone who didn't live in Canada all of {year}: the part of line 70 a property's value on arriving can change (ITA 128.1(1)(c); ITA 3(b))"
+  NS.reductionWithoutGains:
+    label: The family's Nova Scotia low-income tax reduction with those taxable capital gains taken out
+    formula: "max(0, line.NS428.76 - round(max(0, line.NS428.70 - line.NS.movedGains - param.nsTaxReductionBase) * param.nsTaxReductionRate, 2))"
+    source: "NS428 lines 76 to 83, with line 70 less the taxable capital gains of each spouse who moved: the most the reduction could be as if resident all year (NS ITA 35(2))"
+  NS.bandSale:
+    label: The reduction could be more than $0 as if resident all year, and a spouse who moved sold property (1 for yes)
+    formula: >-
+      if(line.NS.reductionWithoutGains > 0 and (line.RES.soldSomething == 1
+      or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldSomething == 1)), 1, 0)
+  # A spouse or partner whose return isn't prepared here, or who died in {year} and counts (NS.lateSpouse): their income
+  # counts as if resident all year too (35(1)(a), (d), 35(2)), and Taxi can't tell whether they moved to or from Canada.
+  # If they did and sold property they owned that day, or had it counted as sold on leaving or at death (ITA 128.1(1),
+  # (4), 70(5)), the income entered can hold a gain worked out with its value that day: asked in spouseArrivalProperty,
+  # only where the family's reduction is more than $0 and the claimant has Nova Scotia tax for it to reduce (NS428.84).
+  NS.spouseSoldOnArrival:
+    label: Your spouse or partner moved to or from Canada in {year} and sold property they owned that day, or had it counted as sold (1 for yes)
+    formula: "if((line.HH.partner == 1 and not family.partnerInYear) or line.NS.lateSpouse == 1, if(answer.spouseArrivalProperty == \"yes\", 1, 0), 0)"
+    source: "NS ITA 35(1)(a), (d) and 35(2); ITA 128.1(1), (4): a spouse or partner whose return isn't prepared here, or who died in {year} and was resident in Nova Scotia that day"
   # The reduction is only for someone resident in Nova Scotia on December 31 (NS ITA 35(1)(b); 5003-PC): someone who left
   # Canada in {year} gets none (figures, SUG-11565 §5). Taxi's province is the one lived in on December 31, or on the day
   # of leaving, so a part-year resident is asked whether they were resident in Canada on December 31 (residentDec31),
-  # only where the family's reduction, before this test and before choosing who claims it, is more than $0.
+  # only where the family's reduction, before this test and before choosing who claims it, is more than $0, or where it
+  # could be as if resident all year after a sale (NS.bandSale): asked first there, so someone who left isn't refused for
+  # a sale (figures, SUG-14780 §2b).
   NS.familyReduction:
     label: The family's Nova Scotia low-income tax reduction, before the December 31 test and the choice of who claims it
     formula: "max(0, line.NS428.76 - line.NS428.83)"
     source: "NS428 line 78 less line 83"
   NS.eligible:
     label: Resident in Nova Scotia on December 31, {year}, for the low-income tax reduction (1 for yes)
-    formula: "if(person.residentAllYear or line.NS.familyReduction == 0, 1, if(answer.residentDec31, 1, 0))"
-    source: "NS ITA 35(1)(b): an eligible individual is resident in the Province on December 31st. Asked only of someone who moved to or from Canada in {year}, where the reduction would be more than $0"
+    formula: "if(person.residentAllYear or (line.NS.familyReduction == 0 and line.NS.bandSale == 0), 1, if(answer.residentDec31, 1, 0))"
+    source: "NS ITA 35(1)(b): an eligible individual is resident in the Province on December 31st. Asked only of someone who moved to or from Canada in {year}, where the reduction would be more than $0, or could be after a sale"
   # A couple claims it on one return: the spouse who is eligible, or with both eligible, the one with more Nova Scotia tax
   # to reduce. With neither eligible, neither claims it. The spouse with less tax reads the other's December 31 first, so
   # they are asked their own only when the other isn't eligible: otherwise their answer changes nothing.
@@ -366,17 +401,23 @@ lines:
       and (spouse.line.T1.23600 > line.T1.23600 or (spouse.line.T1.23600 == line.T1.23600 and person.role == "spouse"))),
       if(spouse.line.NS.eligible == 1, 0, line.NS.eligible), line.NS.eligible), 1), 0)
     source: "Nova Scotia low-income tax reduction: for someone 19 or older, with a spouse or partner, or a parent, resident in Nova Scotia on December 31 (NS ITA 35(1)(b)); a couple claims it on one return (35(5))"
-  # A sale of property owned on arriving in Canada in {year} is refused (federal.yaml RES.soldOnArrival): its gain on line
-  # 23600 is measured from the property's value that day (ITA 128.1(1)), which income as if resident all year doesn't
-  # suppose, and the Act doesn't say which cost it takes (figures, SUG-11565 §2). Asked only where the reduction would
-  # be more than $0, of each spouse whose income the family's counts.
+  # A sale of property owned on arriving in Canada in {year}, other than real estate in Canada, is refused (federal.yaml
+  # RES.soldOnArrival): its gain on line 23600 is measured from the property's value that day (ITA 128.1(1)), which income
+  # as if resident all year doesn't suppose, and the Act doesn't say which cost it takes (figures, SUG-11565 §2). Asked of
+  # each spouse whose income the family's counts and whose return is prepared here, where the reduction could be more
+  # than $0 as if resident all year (NS.reductionWithoutGains). Then the same for a spouse whose return isn't prepared
+  # here, or a late spouse (NS.spouseSoldOnArrival), where the family's reduction is more than $0 (figures, SUG-14780 §1).
+  # Both only where the claimant has Nova Scotia tax for it to reduce (line 64): Nova Scotia passes no unused part to a
+  # spouse, so with none, neither answer changes the tax.
   NS428.84:
     label: Nova Scotia low-income tax reduction
     formula: >-
       if(line.NS.claimsReduction == 1 and line.NS.eligible == 1,
-      if(line.NS.familyReduction > 0 and (line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1)),
+      if(line.NS428.64 > 0 and line.NS.reductionWithoutGains > 0 and (line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1)),
       unsupported("Nova Scotia's low-income tax reduction for someone who sold in {year} property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet: it counts your income, and your spouse's or partner's, as if you had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2)), and a gain on that property is measured from its value the day you arrived"),
-      line.NS.familyReduction), 0)
+      if(line.NS428.64 > 0 and line.NS.familyReduction > 0 and line.NS.spouseSoldOnArrival == 1,
+      unsupported("Nova Scotia's low-income tax reduction when your spouse or partner moved to or from Canada in {year} and sold property they owned that day, or had it counted as sold, isn't handled by this app yet: it counts their income as if they had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2)), and the gain or loss on such property is worked out with its value on the day they moved"),
+      line.NS.familyReduction)), 0)
     source: "NS428 line 84: line 78 less line 83, on the return that claims it, for someone resident in Nova Scotia on December 31 (NS ITA 35(1)(b))"
   NS428.85:
     label: Nova Scotia tax after the low-income tax reduction

@@ -482,27 +482,69 @@ questions:
     help: The years you designate it as your principal residence (Form T2091(IND), line 3). One more year is added for you.
   # Nova Scotia's and Prince Edward Island's low-income tax reductions count a part-year resident's income as if they had
   # been resident in Canada all year (NS ITA 35(2); PEI ITA 32(6)). A gain on property owned on coming to live in Canada
-  # is measured from its value that day (ITA 128.1(1)), which that income doesn't suppose, and the Acts don't say which
-  # cost it takes: a Yes is refused (federal.yaml RES.soldOnArrival; figures, SUG-11565 §2). Asked of a part-year resident
-  # who sold real estate (soldProperty) or shares, bonds or fund units (a T5008), only where one of those reductions,
-  # before the December 31 test and before choosing who claims it, would be more than $0, on either spouse's return
-  # (NS428.84, PE428.87). British Columbia's sales tax and renter's credits count income the same way (BC ITA 8(1.2),
+  # is measured from its value that day (ITA 128.1(1)(b), (c)), which that income doesn't suppose, and the Acts don't say
+  # which cost it takes: a Yes is refused (federal.yaml RES.soldOnArrival; figures, SUG-11565 §2). Real estate in Canada
+  # is left out: it is taxable Canadian property, which keeps its cost and acquisition date on arriving (128.1(1)(b)(i);
+  # 248(1) "taxable Canadian property" (a)), so its gain, and its principal residence exemption (40(2)(b)), are the same
+  # either way. The rest of taxable Canadian property (rare) is still refused. The value deemed on arriving applies at
+  # each arrival, so someone who came, left and came back counts the second day too (figures, SUG-14780 §2a, §2c). Asked
+  # of a part-year resident who sold real estate (soldProperty) or shares, bonds or fund units (a T5008) (RES.soldSomething):
+  # for Nova Scotia's and Prince Edward Island's reductions, where the reduction could be more than $0 as if resident all
+  # year, with each mover's taxable capital gains taken out, before choosing who claims it, on either spouse's return
+  # (NS.reductionWithoutGains, PE.reductionWithoutGains; NS428.84 also where the claimant has Nova Scotia tax; PE428.87;
+  # figures, SUG-14780 §2b). British Columbia's sales tax and renter's credits count income the same way (BC ITA 8(1.2),
   # 8.3(3)) and ask it where either, as the return that claims it works it out, would be more than $0, of each spouse
   # whose income the family's counts (BC479.13, BC479.44; figures, SUG-11939 §3; SUG-12192). Beside the property group
   # rather than a part of it, as it is asked with a T5008 too. A choice with no default, as lateSpouseCohabiting: a card
   # left off the return would be saved as No, which works out the reduction the refusal is for. It stores "yes" or "no"
   # only, kept with the year, seen by whoever can open the profile, never in logs or usage counts (Taxi Lead's approval
-  # on SUG-11940, taxi-routine §4).
+  # on SUG-11940, taxi-routine §4). Its words were narrowed on SUG-14891 under the same id, so an answer saved under the
+  # old words stands (Taxi Lead's decision 3 there): a Yes given only for real estate in Canada still refuses until it is
+  # answered again, and a No from someone who came to Canada twice in the year may leave out property owned on the second
+  # day.
   soldArrivalProperty:
     type: choice
     module: income
-    ask: Did you own any of the property you sold in {year} when you came (or came back) to live in Canada in {year}?
+    ask: Did you own any of the property you sold in {year}, other than real estate in Canada, on a day you came (or came back) to live in Canada in {year}?
     help: >-
-      Real estate, shares, bonds, fund units or other property you sold in {year} that you already owned on the day you
-      came to live in Canada, or came back to live here, in {year}. Nova Scotia's and Prince Edward Island's low-income tax
-      reduction, and British Columbia's sales tax and renter's credits, count your income as if you had lived in Canada
-      all year (Nova Scotia Income Tax Act, s. 35(2); Prince Edward Island Income Tax Act, s. 32(6); British Columbia
-      Income Tax Act, ss. 8(1.2) and 8.3(3)), and this app doesn't work out a gain on such property that way yet.
+      Real estate outside Canada, shares, bonds, fund units or other property you sold in {year} that you already owned on
+      the day you came to live in Canada, or came back to live here, in {year} (any of those days, if you came more than
+      once). Leave out real estate in Canada: it keeps its cost when you arrive, so its gain is the same either way. Nova
+      Scotia's and Prince Edward Island's low-income tax reduction, and British Columbia's sales tax and renter's credits,
+      count your income as if you had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2); Prince Edward Island
+      Income Tax Act, s. 32(6); British Columbia Income Tax Act, ss. 8(1.2) and 8.3(3)), and this app doesn't work out a
+      gain on such property that way yet.
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+  # Nova Scotia's and Prince Edward Island's reductions count the income of a spouse or partner whose return isn't prepared
+  # here, and Nova Scotia's that of a spouse or partner who died in {year} and counts (ns.yaml NS.lateSpouse), as if they
+  # had lived in Canada all year too (NS ITA 35(1)(a), (d), 35(2); PEI ITA 32(1)(a), 32(6)). If they moved to or from
+  # Canada and sold property they owned that day, or had it counted as sold when they left or died (ITA 128.1(1), (4),
+  # 70(5)), the income entered for them (spouseNetIncome, formerSpouseIncome) holds a gain worked out with its value that
+  # day, which that income doesn't suppose: a Yes is refused (NS428.84, PE428.87; figures, SUG-14780 §1). Taxi can't tell
+  # whether they moved, so the question asks about the move and the sale, not a status. It asks about a sale even with no
+  # gain: one at the value on arriving has none on the income entered, and one as if resident all year. Asked only on the
+  # return that works the reduction out (claimsReduction and eligible), where the family's reduction is more than $0, and
+  # in Nova Scotia where the claimant has Nova Scotia tax for it to reduce; never about a spouse whose return is prepared
+  # here, whose own soldArrivalProperty and departure questions cover them. On Credits, where a late spouse's income is
+  # asked. A choice with no default, as soldArrivalProperty. It stores "yes" or "no" only, kept with the year, seen by
+  # whoever can open the profile, never in logs or usage counts (Taxi Lead's approval on SUG-14891, decision 1,
+  # taxi-routine §4).
+  spouseArrivalProperty:
+    type: choice
+    module: credits
+    ask: Did your spouse or partner move to or from Canada in {year} and, that year, sell property they owned on the day they moved, or have it counted as sold when they left Canada or died?
+    help: >-
+      Yes if they came to live in Canada, came back to live here, or left Canada in {year} (on any of those days, if
+      they moved more than once), and property they owned that day was sold in {year}, or counted as sold when they left
+      Canada or when they died. Count a sale even if it made no gain. Leave out real estate in Canada: moving doesn't
+      change its cost. Leave out property that went to you when they died at its cost (the spousal rollover), unless
+      their legal representative chose to count it as sold at its value. If you aren't sure, answer Yes. Nova Scotia's
+      and Prince Edward Island's low-income tax reduction counts their income as if they had lived in Canada all year
+      (Nova Scotia Income Tax Act, s. 35(2); Prince Edward Island Income Tax Act, s. 32(6)), and this app doesn't work
+      out such a sale that way yet.
     options: [yes, no]
     optionLabels:
       yes: "Yes"

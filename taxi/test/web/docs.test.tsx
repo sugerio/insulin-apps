@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DOC_TOPICS } from "../../src/app/pages/docs/topics.ts";
-import { fileRoutes } from "../../src/app/shared/routes.ts";
+import { fileRoutes, routes } from "../../src/app/shared/routes.ts";
 import { OTHER, OWNER, VIEWER } from "../support/server.ts";
 import { CAUTIONS, cautionOf } from "../support/state-caution.ts";
 import { docsList, docsPlaced, joined, STATES } from "../support/state-fixtures.ts";
@@ -527,6 +527,32 @@ describe("the in-app Docs", () => {
     const markdown = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8");
     const virginia = markdown.slice(markdown.indexOf("## Virginia's Form 760 (2026)"), markdown.indexOf("\n## ", markdown.indexOf("## Virginia's Form 760 (2026)") + 1)).replace(/\s+/g, " ");
     for (const each of said) expect(virginia).toMatch(each);
+  });
+
+  it("tell a box AI couldn't read from one marked with its amount, and say which files the check against a PDF's text leaves out, in the app and in the public docs (SUG-13549)", async () => {
+    await renderApp("/docs/getting-started");
+    const confirm = ((await screen.findAllByText(/^Confirm\.$/, { selector: "b" }))[0]!.closest("li")!.textContent ?? "").replace(/\s+/g, " ");
+    expect(confirm).toMatch(/A box AI couldn't read at all shows with no amount, as couldn't be read: enter it with Edit \(0 if it is blank on the paper slip\) before the slip can be confirmed/);
+    expect(confirm).toMatch(/A box marked \(check\) with its amount is one AI wasn't sure of, or one whose amount isn't in the file's own text: compare it with the document and change it if it differs; the slip can be confirmed as it stands/);
+    expect(confirm).toMatch(/it doesn't check PNG or JPEG files, scans and photos, a PDF with a blank or scanned page, one of more than 2 MiB or 50 pages, an encrypted PDF, a PDF that embeds its fonts, other PDFs whose reading it can't bound beforehand \(the Docs' How it works page says which\), or a slip none of whose other amounts is in the file, such as a slip with a single amount/);
+    const howItWorks = readFileSync(resolve(import.meta.dirname, "../../docs/public/how-it-works.md"), "utf8").replace(/\s+/g, " ");
+    expect(howItWorks).toMatch(/One with \*\*no amount\*\* is a box AI couldn't read at all/);
+    expect(howItWorks).toMatch(/One marked \*\*with its amount\*\*, shown with \(check\), is a box AI wasn't sure of, or one whose amount isn't in the file's text/);
+    expect(howItWorks).toMatch(/\*\*Not checked:\*\* PNG and JPEG files; scans and photos, so a PDF holding a picture of 400 pixels or more each way \(as a scanned page or a photo is, and a logo stored that large\), or with a page that has no number in its text \(a blank or scanned page\), isn't checked at all, even behind a digital cover page that prints the totals/);
+    expect(howItWorks).toMatch(/a slip none of whose other amounts is in the file, such as a slip with a single amount/);
+    // What the check leaves unchecked so that no file makes it take unbounded time or memory (text-layer.ts, opensSafely; SUG-14524).
+    expect(howItWorks).toMatch(/a PDF that is encrypted \(even one that opens without a password\), is damaged or is an XFA form/);
+    expect(howItWorks).toMatch(/one of more than 2 MiB or 50 pages, or of more than 2 MiB once what it holds compressed is inflated; one showing more text than Taxi reads \(100,000 pieces of text or 500,000 characters\)/);
+    expect(howItWorks).toMatch(/one that embeds its fonts \(as many programs' PDFs do\) or has Type 3 fonts, is compressed other than the usual way, maps very many codes in its fonts, or holds reusable drawings \(form XObjects\) when its pages draw anything from elsewhere in the file/);
+    // A save of the boxes sends every box with an amount, and each box sent is no longer marked (updateSlip): only a box that couldn't be read stays.
+    expect(howItWorks).toMatch(/Saving the slip's boxes \(Edit, or Save and continue\) takes the mark off every box that has an amount; a box that couldn't be read stays marked until it is entered/);
+    expect(howItWorks).not.toMatch(/leaves a box marked/);
+    // The file itself is stored and sent to AI: only what Taxi reads from its text is never stored or sent.
+    expect(howItWorks).toMatch(/What Taxi reads from the file's text stays in memory while the file is read: it is never stored, logged, put in a message or sent anywhere, AI included\. The file itself is handled as any upload is \(above\): kept as uploaded and sent to AI to be read/);
+    const page = (document.body.textContent ?? "").replace(/\s+/g, " ");
+    expect(page).toMatch(/What Taxi reads from a PDF's text to check AI's amounts stays in memory while the file is read, and is never stored, logged or sent anywhere; the file itself is kept and sent to Claude like any other/);
+    const api = readFileSync(resolve(import.meta.dirname, "../../docs/public/api.md"), "utf8").replace(/\s+/g, " ");
+    for (const text of [api, routes.listSlips.summary]) expect(text).toMatch(/with an amount,? [^;]*AI wasn't sure of, or (one )?whose amount isn't in the text of the digital PDF it was read from/);
   });
 
   it("say in the API's docs that a count starts at the least its question allows, such as 1 for Form T1032's months married (SUG-11552)", () => {

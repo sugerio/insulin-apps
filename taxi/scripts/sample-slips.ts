@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { storedRulesFor } from "./rules-source.ts";
 
-// npm run sample-slips -- [--country ca|us] [--state CA|NY] [--out <dir>] [--self <name>] [--spouse <name>] [--child <name>]
+// npm run sample-slips -- [--country ca|us] [--state CA|NY] [--out <dir>] [--self <name>] [--spouse <name>] [--child <name>] [--json]
 //
 // Writes sample 2025 slips as PDFs, for trying the app and for testing AI reading. Canada (the default): a T4 for each adult, two T5s (two banks) for the
 // person preparing, a T4E and a T2202 for the spouse, and receipts and notices: a donation receipt, a dental receipt for the
@@ -14,7 +14,8 @@ import { storedRulesFor } from "./rules-source.ts";
 // for a California household (--state CA, the default) or a New York City one (--state NY: the person preparing's W-2
 // also has New York City's local boxes 18 to 20). Every page says it is a synthetic sample. The repository keeps no
 // binary files, so the PDFs are made here and never committed; the default folder is ignored by git and by the app
-// checks. Box labels come from the year's rules (slips.yaml), so a sample shows the boxes the app reads.
+// checks. Box labels come from the year's rules (slips.yaml), so a sample shows the boxes the app reads. With --json, it
+// prints what each file holds instead, as AI reading it would answer (its type, person, issuer and boxes), for tests.
 
 const args = process.argv.slice(2);
 const option = (name: string, fallback: string) => {
@@ -134,6 +135,8 @@ interface Receipt {
   issuer: { name: string; lines: string[] };
   who: { label: string; name: string; lines: string[] };
   rows: [string, string][];
+  /** What reading it gives: its type and boxes (slips.yaml). */
+  reads: { type: string; boxes: Record<string, string> };
 }
 
 const usHome = ["123 Sample Street", cityLine(1)];
@@ -269,6 +272,7 @@ const receipts: Receipt[] = [
     issuer: { name: "Lakeview Food Bank", lines: ["Registered charity 12345 6789 RR0001", "20 Market Street, Toronto ON  M5E 1M6"] },
     who: { label: "Donor", name: self, lines: home },
     rows: [["Date the gift was received", `${YEAR}-11-20`], ["Total amount of the gift", "450.00"], ["Eligible amount of the gift", "450.00"]],
+    reads: { type: "DONATION", boxes: { 1: "450.00" } },
   },
   {
     file: `Medical-${slug(spouse)}-Lakeview-Dental.pdf`,
@@ -277,6 +281,7 @@ const receipts: Receipt[] = [
     issuer: { name: "Lakeview Dental Clinic", lines: ["300 Queen Street East", "Toronto ON  M5A 1S7"] },
     who: { label: "Patient", name: spouse, lines: home },
     rows: [["Date of service", `${YEAR}-05-14`], ["Service", "Dental cleaning and filling"], ["Amount paid", "1,280.00"]],
+    reads: { type: "MEDICAL", boxes: { 1: "1280.00" } },
   },
   {
     file: `RRSP-${slug(self)}-Lakeview-Credit-Union.pdf`,
@@ -285,6 +290,7 @@ const receipts: Receipt[] = [
     issuer: { name: "Lakeview Credit Union", lines: ["8 Lakeshore Boulevard", "Toronto ON  M5E 1A1"] },
     who: { label: "Annuitant and contributor", name: self, lines: home },
     rows: [["Contribution period", `First 60 days of ${YEAR + 1}`], ["Date of contribution", `${YEAR + 1}-02-10`], ["Amount of contribution", "2,000.00"]],
+    reads: { type: "RRSP", boxes: { 2: "2000.00" } },
   },
   {
     file: `NOA-${slug(self)}-${YEAR - 1}.pdf`,
@@ -297,6 +303,7 @@ const receipts: Receipt[] = [
       [`Unused RRSP contributions available to deduct for ${YEAR}`, "0.00"],
       ["Federal: unused tuition, education and textbook amounts available for future years", "0.00"],
     ],
+    reads: { type: "NOA", boxes: { 1: "17000.00", 2: "0.00", 3: "0.00" } },
   },
   {
     file: `NOA-${slug(spouse)}-${YEAR - 1}.pdf`,
@@ -309,6 +316,7 @@ const receipts: Receipt[] = [
       [`Unused RRSP contributions available to deduct for ${YEAR}`, "0.00"],
       ["Federal: unused tuition, education and textbook amounts available for future years", "1,500.00"],
     ],
+    reads: { type: "NOA", boxes: { 1: "5580.00", 2: "0.00", 3: "1500.00" } },
   },
 ];
 
@@ -407,12 +415,17 @@ function fit(value: string, font: PDFFont, size: number, width: number): string 
   return shown === value ? value : `${shown.slice(0, -1)}…`;
 }
 
+const json = args.includes("--json");
+const written: { file: string; type: string; person: string; issuer: string; boxes: Record<string, string> }[] = [];
 mkdirSync(out, { recursive: true });
 for (const sample of country === "us" ? usSamples : samples) {
   writeFileSync(join(out, sample.file), await render(sample));
-  console.log(`sample-slips: wrote ${join(out, sample.file)}`);
+  written.push({ file: sample.file, type: sample.type, person: sample.recipient.name, issuer: sample.issuer.name, boxes: sample.boxes });
+  if (!json) console.log(`sample-slips: wrote ${join(out, sample.file)}`);
 }
 for (const receipt of country === "us" ? [] : receipts) {
   writeFileSync(join(out, receipt.file), await renderReceipt(receipt));
-  console.log(`sample-slips: wrote ${join(out, receipt.file)}`);
+  written.push({ file: receipt.file, type: receipt.reads.type, person: receipt.who.name, issuer: receipt.issuer.name, boxes: receipt.reads.boxes });
+  if (!json) console.log(`sample-slips: wrote ${join(out, receipt.file)}`);
 }
+if (json) console.log(JSON.stringify(written));

@@ -287,7 +287,8 @@ export const routes = {
   listSlips: route({
     method: "GET",
     path: "/api/years/:year/slips",
-    summary: "Every slip of the year's adults: type, issuer, boxes as printed, and whether it was confirmed against the paper slip.",
+    summary:
+      "Every slip of the year's adults: type, issuer, boxes as printed, and whether it was confirmed against the paper slip. A slip read by AI lists in unsure the boxes to check against the document: with no amount, a box AI couldn't read; with an amount, one AI wasn't sure of, or whose amount isn't in the text of the digital PDF it was read from.",
     permission: "taxi.view",
     params: yearParams,
     body: null,

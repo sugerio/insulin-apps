@@ -7,11 +7,13 @@ import { audit, bumpRevision, getYear, runGuarded, yearRow, type YearRef, type Y
 import { ApiError, conflict, notFound } from "./http.ts";
 import type { Caller } from "./identity.ts";
 import type { FileToRead, ReadOutcome, ReadSlip, SlipReader } from "./reader.ts";
+import { fileNumbers, notInFile, type FileNumbers } from "./text-layer.ts";
 import { loadWorkspace } from "./workspace.ts";
 
 // Step 2: one uploaded file per request. The file is checked (type, name, size, its first bytes), read by AI into
 // slips, and stored in D1 in 256 KiB pieces. What comes back is checked against the year's slip types before anything
-// is saved; slips are added unconfirmed to the adult whose name is on them. The same file uploaded again (its SHA-256,
+// is saved; slips are added unconfirmed to the adult whose name is on them, with the amounts a digital PDF's own text
+// doesn't hold marked unsure (text-layer.ts). The same file uploaded again (its SHA-256,
 // whatever its name), or a file whose slips are all in the year already (same type, issuer and boxes), isn't saved. A
 // file with the name of one in the same return is a new version: it replaces that one and its slips, even unchanged.
 // A file that couldn't be read can be read again from its stored bytes; any file can be deleted with its slips.
@@ -125,7 +127,8 @@ export async function uploadDocument(db: Db, caller: Caller, year: YearRef, requ
   const before = await getYear(db, caller.owner, year);
   const stored = await storedLike(db, caller.owner, row.id, name, uploaderOf(before, personHeader).id, sha256);
   if (stored.earlier) return { status: "duplicate", message: alreadyHere(stored.earlier), document: null, replaced: [], year: before };
-  const outcome = await readFile(year.year, before, { bytes, contentType: contentType as FileToRead["contentType"] }, reader);
+  // The file's own numbers are read beside AI's reading, once: the attempts below only check what came back against them.
+  const [outcome, numbers] = await Promise.all([readFile(year.year, before, { bytes, contentType: contentType as FileToRead["contentType"] }, reader), fileNumbers(contentType, bytes)]);
 
   // Reading takes seconds and the page uploads several files at once, so what is stored is looked at again after it,
   // and the outcome is saved under the year's revision: of two copies uploaded together, the second sees the first.
@@ -142,7 +145,7 @@ export async function uploadDocument(db: Db, caller: Caller, year: YearRef, requ
       const { previous, earlier, unreadCopies } = await storedLike(db, caller.owner, row.id, name, uploader.id, sha256);
       if (earlier) return { status: "duplicate", message: alreadyHere(earlier), document: null, replaced: [], year: view };
       const { slips } = await loadWorkspace(db, caller.owner, row.id);
-      const reading = checkReading(outcome, year.year, view, uploader, slips, previous);
+      const reading = checkReading(outcome, numbers, year.year, view, uploader, slips, previous);
       // An earlier version is replaced only by a file read into slips: one that couldn't be read keeps it, and isn't saved.
       if (previous.length > 0 && reading.status !== "read" && reading.status !== "duplicate") {
         return { status: reading.status, message: `${reading.message} The earlier ${name} is kept.`, document: null, replaced: [], year: view };
@@ -295,7 +298,10 @@ export async function readDocumentAgain(db: Db, caller: Caller, year: YearRef, i
   const before = await getYear(db, caller.owner, year);
   // Refused before reading when the year has no adult left to read it into.
   uploadedFor(before, document);
-  const outcome = await readFile(year.year, before, { bytes: file.bytes, contentType: file.contentType as FileToRead["contentType"] }, reader);
+  const [outcome, numbers] = await Promise.all([
+    readFile(year.year, before, { bytes: file.bytes, contentType: file.contentType as FileToRead["contentType"] }, reader),
+    fileNumbers(file.contentType, file.bytes),
+  ]);
 
   for (let attempt = 1; ; attempt += 1) {
     // The revision first, then what it guards: a change saved after it makes the publish below a conflict.
@@ -303,7 +309,7 @@ export async function readDocumentAgain(db: Db, caller: Caller, year: YearRef, i
     const current = await documentRow(db, caller.owner, row.id, id);
     if (!isUnread(current.status)) throw conflict("This file was read already");
     const uploader = uploadedFor(view, current);
-    const reading = checkReading(outcome, year.year, view, uploader, (await loadWorkspace(db, caller.owner, row.id)).slips);
+    const reading = checkReading(outcome, numbers, year.year, view, uploader, (await loadWorkspace(db, caller.owner, row.id)).slips);
 
     const stillUnread = `EXISTS (SELECT 1 FROM documents WHERE id = ? AND org_id = ? AND status IN (${UNREAD_SQL}))`;
     const slipIds = reading.found.map(() => crypto.randomUUID());
@@ -382,12 +388,15 @@ function readFile(year: number, view: TaxYear, file: FileToRead, reader: SlipRea
   return reader.read(file, { year, rules: rulesFor(view.country, year)!, people: membersOf(view).map((person) => ({ name: person.name, relationship: person.relationship })) });
 }
 
-/** AI's reading of a file, checked against the year's rules and the slips already in it (less those of the files it replaces). */
-function checkReading(outcome: ReadOutcome, year: number, view: TaxYear, uploader: Person, slips: Slip[], replacing: string[] = []): Reading {
+/**
+ * AI's reading of a file, checked against the year's rules, the file's own numbers (null for a file that isn't checked)
+ * and the slips already in the year (less those of the files it replaces).
+ */
+function checkReading(outcome: ReadOutcome, numbers: FileNumbers | null, year: number, view: TaxYear, uploader: Person, slips: Slip[], replacing: string[] = []): Reading {
   const rules = rulesFor(view.country, year)!;
   if (outcome.kind !== "read") return { status: outcome.kind, message: outcome.message, modelId: null, found: [] };
   const modelId = outcome.model;
-  const read = plan(outcome.slips, view, year, uploader);
+  const read = plan(outcome.slips, numbers, view, year, uploader);
   // The year printed must be one each document's type may carry: the tax year, or last year on a notice of assessment.
   const printed = outcome.taxYear;
   const forYear = (slip: { type: string }) => printed === null || rules.slips.get(slip.type)!.printedYears.some((offset) => year + offset === printed);
@@ -471,12 +480,13 @@ function uploaderOf(view: TaxYear, header: string | null): Person {
 
 /**
  * What AI read, checked against the year's rules: a known type, only its boxes, amounts that are decimals (a box that
- * isn't is left out and marked unsure), and whose it is by the name on it, among everyone in the year. A slip goes to
+ * isn't is left out and marked unsure), amounts in the file's own text when it was checked (one that isn't is kept and
+ * marked unsure, notInFile), and whose it is by the name on it, among everyone in the year. A slip goes to
  * the adult named. One naming someone else in the year is skipped, unless it is a receipt (a child's medical or child
  * care receipt is claimed by an adult), which stays in the return it was uploaded in. A name that matches no one, or
  * several, leaves the slip in that return too, to be checked.
  */
-function plan(slips: ReadSlip[], view: TaxYear, year: number, uploader: Person): { planned: Planned[]; skipped: Skipped[] } {
+function plan(slips: ReadSlip[], numbers: FileNumbers | null, view: TaxYear, year: number, uploader: Person): { planned: Planned[]; skipped: Skipped[] } {
   const rules = rulesFor(view.country, year)!;
   const adults = new Set(view.adults.map((adult) => adult.personId));
   const members = membersOf(view);
@@ -503,6 +513,7 @@ function plan(slips: ReadSlip[], view: TaxYear, year: number, uploader: Person):
       if (/^\d{1,9}(\.\d{1,2})?$/.test(amount)) boxes[box] = Dec.from(amount).toString();
       else unsure.add(box);
     }
+    if (numbers) for (const box of notInFile(boxes, type.codes, numbers)) unsure.add(box);
     // A slip with no amount read is still kept when it names boxes it couldn't read: they are entered at Confirm.
     if (Object.keys(boxes).length === 0 && unsure.size === 0) continue;
     const issuer = slip.issuer.trim().slice(0, 100) || "Unknown issuer";

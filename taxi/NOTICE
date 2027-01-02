@@ -70,3 +70,29 @@ Where:     the server's bundle (src/app/server/lib/forms-pdf.ts), to embed
 Copyright: Devon Govett (fontkit); Andrew Dillon (the @pdf-lib fork)
 License:   MIT (its package.json); fontkit's licence text is at
            https://github.com/foliojs/fontkit/blob/master/LICENSE
+
+unpdf 3.1.1, with the PDF.js build it bundles
+---------------------------------------------
+
+Where:     the server's bundle (src/app/server/lib/text-layer.ts), to read an
+           uploaded PDF's text and form field values, in memory, and check the
+           amounts AI read against them
+Copyright: 2023-present Johann Schopplich (unpdf); Mozilla Foundation and the
+           PDF.js contributors (PDF.js)
+License:   MIT (unpdf); Apache License, Version 2.0 (PDF.js); the texts are in
+           node_modules/unpdf/LICENSE and
+           node_modules/unpdf/dist/licenses/LICENSE_PDFJS
+
+The licences of the third-party code in that PDF.js build, as unpdf ships them
+in node_modules/unpdf/dist/licenses/:
+
+- Brotli (PDF.js's BrotliDecode filter): the Brotli Authors; MIT
+  (LICENSE_BROTLI)
+- qcms (colour management): Mozilla Corporation and Marti Maria; MIT
+  (LICENSE_QCMS), and PDF.js's build of it, MIT (LICENSE_PDFJS_QCMS)
+- PDFium's JBIG2 decoder: The PDFium Authors; BSD 3-Clause (LICENSE_JBIG2),
+  and PDF.js's build of it: Mozilla Foundation; Apache License, Version 2.0
+  (LICENSE_PDFJS_JBIG2)
+- OpenJPEG (JPEG 2000 images): Université catholique de Louvain (UCL) and
+  the other OpenJPEG authors; BSD 2-Clause (LICENSE_OPENJPEG), and PDF.js's
+  build of it: Mozilla Foundation; BSD 2-Clause (LICENSE_PDFJS_OPENJPEG)

@@ -2469,7 +2469,8 @@
 "partnerNotMarried":false,
 "earlierMarriageInCommunityState":false,
 "nomineeAmounts":false,
-"hasForeignAssets8938JointUs":false
+"hasForeignAssets8938JointUs":false,
+"hdhpAllYear":"none"
 },
 "absent":["registeredPartnerInCommunityState"]
 },

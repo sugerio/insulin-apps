@@ -1212,24 +1212,29 @@ describe("spouses' HSAs: the family limit shared (Form 8889, lines 1 to 8)", () 
   it("filing separately with only one return here, asks whether the spouse was eligible too", () => {
     const separate = (answers: Record<string, string | boolean>) =>
       oneW2({ wages: "50000", married: true, answers: { hasHsa: true, hsaContributions: "3000", hsaCoverage: "self", hsaAllYear: "yes", hsaNonMedical: "no", hsaArcherMsa: "no", ...answers } });
-    expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).toContain("spouseHsaFamily");
-    // The spouse's months are asked only once the spouse's HSA is answered.
-    expect(new Evaluation(rules, separate({})).result().people[0]!.missing.map((each) => each.question)).not.toContain("spouseHsaAllYear");
-    expect(new Evaluation(rules, separate({ spouseHsaFamily: true })).result().people[0]!.missing.map((each) => each.question)).toContain("spouseHsaAllYear");
-    expect(new Evaluation(rules, separate({ spouseHsaFamily: false })).line("p1", "F8889.8").value?.toString()).toBe("4300");
+    const missing = (input: EngineInput) => new Evaluation(rules, input).result().people[0]!.missing.map((each) => each.question);
+    expect(missing(separate({}))).toContain("spouseHsaEligible");
+    // The spouse's coverage is asked once their eligibility is answered, and their HSA once either has family coverage.
+    expect(missing(separate({}))).not.toContain("spouseHsaCoverage");
+    expect(missing(separate({ spouseHsaEligible: "yes" }))).toContain("spouseHsaCoverage");
+    expect(missing(separate({ spouseHsaEligible: "yes" }))).not.toContain("spouseHasHsa");
+    expect(missing(separate({ spouseHsaEligible: "yes", spouseHsaCoverage: "family" }))).toContain("spouseHasHsa");
+    expect(new Evaluation(rules, separate({ spouseHsaEligible: "no" })).line("p1", "F8889.8").value?.toString()).toBe("4300");
+    expect(new Evaluation(rules, separate({ spouseHsaEligible: "yes", spouseHsaCoverage: "self" })).line("p1", "F8889.8").value?.toString()).toBe("4300");
     // Eligible in no month of 2025, there is no limit to share: the spouse's HSA isn't asked about.
     const never = separate({ hsaAllYear: "none" });
-    expect([...new Evaluation(rules, never).result().people[0]!.questions, ...new Evaluation(rules, never).result().people[0]!.missing.map((each) => each.question)]).not.toContain("spouseHsaFamily");
+    expect([...new Evaluation(rules, never).result().people[0]!.questions, ...missing(never)]).not.toContain("spouseHsaEligible");
     expect(new Evaluation(rules, never).line("p1", "F8889.8").value?.toString()).toBe("0");
     expect(new Evaluation(rules, never).result().people[0]!.unhandled.join(" ")).toMatch(/are an excess contribution \(Form 5329\)/);
-    // Self-only coverage, the spouse's family coverage: half the family limit, $4,275, or the share agreed.
-    expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: false })).line("p1", "F8889.8").value?.toString()).toBe("4275");
-    expect(new Evaluation(rules, separate({ spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: true, hsaFamilyShare: "1000" })).line("p1", "F8889.8").value?.toString()).toBe("1000");
+    // Self-only coverage, the spouse's family coverage and an HSA: half the family limit, $4,275, or the share agreed.
+    const shared = { spouseHsaEligible: "yes", spouseHsaCoverage: "family", spouseHasHsa: true };
+    expect(new Evaluation(rules, separate({ ...shared, hsaAgreedSplit: false })).line("p1", "F8889.8").value?.toString()).toBe("4275");
+    expect(new Evaluation(rules, separate({ ...shared, hsaAgreedSplit: true, hsaFamilyShare: "1000" })).line("p1", "F8889.8").value?.toString()).toBe("1000");
     // Sharing, your own eligibility for only part of 2025 is refused all the same.
-    const ownPartYear = separate({ hsaCoverage: "family", hsaAllYear: "no", spouseHsaFamily: true, spouseHsaAllYear: "yes", hsaAgreedSplit: false });
+    const ownPartYear = separate({ ...shared, hsaCoverage: "family", hsaAllYear: "no", hsaAgreedSplit: false });
     expect(new Evaluation(rules, ownPartYear).line("p1", "F8889.13").status).toBe("missing");
     // A spouse who could contribute for only part of 2025: refused, not the whole family limit.
-    const partYear = separate({ hsaCoverage: "family", spouseHsaFamily: true, spouseHsaAllYear: "no", hsaAgreedSplit: false });
+    const partYear = separate({ hsaCoverage: "family", spouseHsaEligible: "part", spouseHasHsa: true, hsaAgreedSplit: false });
     expect(new Evaluation(rules, partYear).line("p1", "F8889.8").status).toBe("missing");
     expect(new Evaluation(rules, partYear).result().people[0]!.unhandled.join(" ")).toMatch(/covered for only part of 2025/);
   });

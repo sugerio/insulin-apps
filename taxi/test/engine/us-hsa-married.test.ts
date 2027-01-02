@@ -30,8 +30,10 @@ function changed(year: 2025 | 2026, answers: Record<string, string | boolean | u
   return input;
 }
 
-/** The spouse's HSA not answered yet. */
-const UNANSWERED = { spouseHsaFamily: undefined, spouseHsaAllYear: undefined, hsaAgreedSplit: undefined };
+/** The spouse's eligibility, coverage and HSA not answered yet (SUG-7232 Q4's questions). */
+const UNANSWERED = { spouseHsaEligible: undefined, spouseHsaCoverage: undefined, spouseHasHsa: undefined, hsaAgreedSplit: undefined };
+/** The spouse eligible with no HSA of their own: nothing to split. */
+const NO_SPOUSE_HSA = { spouseHsaEligible: "yes", spouseHasHsa: false, hsaAgreedSplit: undefined };
 
 const person = (input: EngineInput) => new Evaluation(rulesFor("us", input.year)!, input).result().people[0]!;
 const missing = (input: EngineInput) => person(input).missing.map((each) => each.question);
@@ -49,24 +51,28 @@ for (const year of [2025, 2026] as const) {
     it("asks about the spouse's HSA on route (i), a spouse who is a nonresident alien", () => {
       const input = changed(year, UNANSWERED);
       expect(lines(input, ["US.hoh", "US.separate"])).toEqual(["1", "0"]);
-      expect(missing(input)).toContain("spouseHsaFamily");
-      // The spouse's months and an agreed split come once the spouse's HSA is answered.
-      expect(missing(input)).not.toContain("spouseHsaAllYear");
-      expect(missing(changed(year, { ...UNANSWERED, spouseHsaFamily: true }))).toEqual(expect.arrayContaining(["spouseHsaAllYear"]));
+      expect(missing(input)).toContain("spouseHsaEligible");
+      // The spouse's HSA comes once their eligibility is answered, and an agreed split once both have one. Rafe's own
+      // coverage is family, so the spouse's isn't asked.
+      expect(missing(input)).not.toContain("spouseHasHsa");
+      expect(missing(changed(year, { ...UNANSWERED, spouseHsaEligible: "yes" }))).toEqual(expect.arrayContaining(["spouseHasHsa"]));
+      expect(missing(changed(year, { ...UNANSWERED, spouseHsaEligible: "yes" }))).not.toContain("spouseHsaCoverage");
+      expect(missing(changed(year, { ...UNANSWERED, spouseHsaEligible: "yes", spouseHasHsa: true }))).not.toContain("hsaAgreedSplit");
+      expect(person(changed(year, { ...UNANSWERED, spouseHsaEligible: "yes", spouseHasHsa: true })).questions).toContain("hsaAgreedSplit");
     });
 
     it("asks about the spouse's HSA on route (ii), living apart from the spouse (IRC 7703(b) doesn't reach 223)", () => {
       const input = changed(year, { ...UNANSWERED, spouseNonresidentAlien: false, livedApartLastSixMonths: true });
       expect(lines(input, ["US.hoh", "US.livingApart", "US.separate"])).toEqual(["1", "1", "0"]);
-      expect(missing(input)).toContain("spouseHsaFamily");
+      expect(missing(input)).toContain("spouseHsaEligible");
       // Both routes at once (iii).
-      expect(missing(changed(year, { ...UNANSWERED, livedApartLastSixMonths: true }))).toContain("spouseHsaFamily");
+      expect(missing(changed(year, { ...UNANSWERED, livedApartLastSixMonths: true }))).toContain("spouseHsaEligible");
     });
 
     it("asks about the spouse's HSA on route (iv), abroad with a spouse who is a nonresident alien", () => {
       const input = changed(year, UNANSWERED, (each) => void (each.people[0]!.province = "ABROAD"));
       expect(lines(input, ["US.abroad", "US.considerUnmarried", "US.separate"])).toEqual(["1", "1", "0"]);
-      expect(missing(input)).toContain("spouseHsaFamily");
+      expect(missing(input)).toContain("spouseHsaEligible");
     });
 
     it("doesn't ask an unmarried head of household, who keeps their own coverage's limit", () => {
@@ -75,7 +81,7 @@ for (const year of [2025, 2026] as const) {
         delete each.family.filingStatus;
       });
       expect(lines(input, ["US.hoh", "US.hsaShared", "F8889.6", "F8889.8"])).toEqual(["1", "0", String(family), String(family)]);
-      expect([...person(input).questions, ...missing(input)]).not.toContain("spouseHsaFamily");
+      for (const id of ["spouseHsaEligible", "spouseHsaCoverage", "spouseHasHsa"]) expect([...person(input).questions, ...missing(input)]).not.toContain(id);
     });
 
     it("shares the family limit with a spouse who has an HSA, half each, and refuses contributions over the share", () => {
@@ -83,18 +89,19 @@ for (const year of [2025, 2026] as const) {
         "1", "1", String(family), String(family / 2), String(family / 2), "4000",
       ]);
       // Self-only, the spouse's family coverage: treated as family coverage, and the same half (route ii, case 5).
-      expect(lines(changed(year, { hsaCoverage: "self", spouseNonresidentAlien: false, livedApartLastSixMonths: true }), ["US.hsaFamily", "F8889.3", "F8889.6"])).toEqual([
+      expect(lines(changed(year, { hsaCoverage: "self", spouseHsaCoverage: "family", spouseNonresidentAlien: false, livedApartLastSixMonths: true }), ["US.hsaFamily", "F8889.3", "F8889.6"])).toEqual([
         "1", String(family), String(family / 2),
       ]);
-      // No HSA of the spouse's: this return's own coverage, the whole limit.
-      expect(lines(changed(year, { spouseHsaFamily: false, spouseHsaAllYear: undefined, hsaAgreedSplit: undefined }), ["US.hsaShared", "F8889.6"])).toEqual(["0", String(family)]);
+      // No HSA of the spouse's: the whole family limit is this return's (SUG-7266), without an agreement.
+      expect(lines(changed(year, NO_SPOUSE_HSA), ["US.hsaSpousesEligible", "US.hsaShared", "F8889.6"])).toEqual(["1", "0", String(family)]);
+      expect(missing(changed(year, NO_SPOUSE_HSA))).not.toContain("hsaAgreedSplit");
       const over = changed(year, { hsaContributions: String(family) });
       expect(line(over, "F8889.13").status).toBe("missing");
       expect(person(over).unhandled.join(" ")).toMatch(/are an excess contribution \(Form 5329\)/);
     });
 
     it("refuses sharing with a spouse covered for only part of the year, as filing separately does", () => {
-      const input = changed(year, { spouseHsaAllYear: "no" });
+      const input = changed(year, { spouseHsaEligible: "part" });
       expect(line(input, "F8889.8").status).toBe("missing");
       expect(person(input).unhandled.join(" ")).toMatch(new RegExp(`covered for only part of ${year}`));
     });
@@ -108,12 +115,12 @@ for (const year of [2025, 2026] as const) {
       const ids = ["F8889.3", "F8889.6", "F8889.7", "F8889.8"];
       // Sharing: line 3 is the family limit without it, line 6 half of it, and line 7 the $1,000, not divided.
       expect(lines(at57({}), ids)).toEqual([String(family), String(family / 2), "1000", String(family / 2 + 1000)]);
-      // Married, family coverage, nothing shared: line 7 all the same.
-      expect(lines(at57({ spouseHsaFamily: false, spouseHsaAllYear: undefined, hsaAgreedSplit: undefined }), ids)).toEqual([
+      // Married, family coverage, nothing split: line 7 all the same.
+      expect(lines(at57(NO_SPOUSE_HSA), ids)).toEqual([
         String(family), String(family), "1000", String(family + 1000),
       ]);
-      // Married with self-only coverage, nothing shared: line 3.
-      expect(lines(at57({ hsaCoverage: "self", spouseHsaFamily: false, spouseHsaAllYear: undefined, hsaAgreedSplit: undefined }), ids)).toEqual([
+      // Married with self-only coverage, the spouse not eligible, nothing shared: line 3.
+      expect(lines(at57({ hsaCoverage: "self", spouseHsaEligible: "no", spouseHasHsa: undefined, hsaAgreedSplit: undefined }), ids)).toEqual([
         String(selfOnly + 1000), String(selfOnly + 1000), "0", String(selfOnly + 1000),
       ]);
       // Unmarried with family coverage: line 3.
@@ -122,6 +129,32 @@ for (const year of [2025, 2026] as const) {
         delete input.family.filingStatus;
       });
       expect(lines(single, ids)).toEqual([String(family + 1000), String(family + 1000), "0", String(family + 1000)]);
+    });
+  });
+
+  describe(`a married head of household's HSA with the spouse's return here too, ${year} (SUG-10080 F4)`, () => {
+    /** Rhea, head of household living apart from Otto (IRC 7703(b), route ii), who files separately; each with an HSA. */
+    const apart = (p1: Record<string, string | boolean> = {}, p2: Record<string, string | boolean> = {}) => {
+      const input = { ...(goldenCase("us-2026/separate-spouse-hoh-apart-standard") as { input: EngineInput }).input, year };
+      const hsa = { hasHsa: true, hsaContributions: "2000", hsaCoverage: "family", hsaAllYear: "yes", hsaDistributed: "no", hsaOtherCases: "no", hsaArcherMsa: "no", hsaAgreedSplit: false };
+      input.answers = { p1: { ...input.answers.p1!, ...hsa, ...p1 }, p2: { ...input.answers.p2!, ...hsa, ...p2 } };
+      return input;
+    };
+    const both = (input: EngineInput, ids: string[]) => {
+      const evaluation = new Evaluation(rulesFor("us", input.year)!, input);
+      return ["p1", "p2"].map((id) => ids.map((line) => evaluation.line(id, line).value?.toString() ?? null));
+    };
+
+    it("shares the family limit, half each, as married people filing separately do", () => {
+      const input = apart();
+      expect(both(input, ["US.hoh", "US.separate"])).toEqual([["1", "0"], ["0", "1"]]);
+      expect(both(input, ["US.hsaSpousesEligible", "US.hsaShared", "F8889.3", "F8889.6", "F8889.8", "F8889.13"])).toEqual([
+        ["1", "1", String(family), String(family / 2), String(family / 2), "2000"],
+        ["1", "1", String(family), String(family / 2), String(family / 2), "2000"],
+      ]);
+      // An agreed split on both returns holds the same way.
+      const agreed = apart({ hsaAgreedSplit: true, hsaFamilyShare: "6000" }, { hsaAgreedSplit: true, hsaFamilyShare: String(family - 6000) });
+      expect(both(agreed, ["F8889.6"])).toEqual([["6000"], [String(family - 6000)]]);
     });
   });
 

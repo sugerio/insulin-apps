@@ -157,9 +157,10 @@ describe("the 2026 US rules", () => {
 
   it("ask with 2026's figures where 2025's questions quote 2025's, each question otherwise 2025's", () => {
     // Inherited word for word, these would name 2025's family HSA limit, which F8889.6 then refuses as a split that
-    // doesn't add up to 2026's, and 2025's most excluded foreign earned income.
+    // doesn't add up to 2026's, and 2025's most excluded foreign earned income. The HSA's quote the year's own
+    // (${param.hsaFamily}), so 2026 inherits them.
     const quoted = [
-      ["hsaAgreedSplit", "share one limit of $8,550: half each ($4,275)", "share one limit of $8,750: half each ($4,375)"],
+      ["hsaAgreedSplit", "share one limit of $8,550: half each", "share one limit of $8,750: half each"],
       ["hsaFamilyShare", "Your share of the $8,550 family limit", "Your share of the $8,750 family limit"],
       ["claimForeignExclusion", "leaves up to $130,000 of wages", "leaves up to $132,900 of wages"],
     ] as const;

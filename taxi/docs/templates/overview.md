@@ -457,10 +457,11 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   Finish names Form 8606 for contributions within the limit you can't deduct;
   and contributions to a health savings account made by you, or by someone else for
   you such as a parent, but not by your employer (Form 8889, line 2), up to the year's limit less what your employer put in (box 12 of the W-2, code W, which alone puts the
-  HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses can
-  contribute and either has family coverage, they share the family limit, half each unless they agree on another
-  split, whatever their filing status, a married head of household's included (with only your return here, Deductions
-  asks about your spouse's). Someone who can be claimed as a dependent, or wasn't eligible for an HSA in any month of
+  HSA on your return), with money taken out of it for qualified medical expenses on Form 8889, Part II. When both spouses are
+  eligible for an HSA and either has family coverage, they share the family limit, whatever their filing status, a
+  married head of household's included, and whether or not each has an HSA or put money in: half each unless they agree
+  on another split when each has an HSA, and all of it for the one who has an HSA when only one has (with only your
+  return here, Deductions asks whether your spouse was eligible, their coverage and whether they have an HSA). Someone who can be claimed as a dependent, or wasn't eligible for an HSA in any month of
   2025, gets no HSA deduction. Deductions also asks everyone with an HSA about contributions to an Archer MSA (Form
   8889, line 4), which Taxi doesn't work out.
 - Tax: the IRS Tax Table under $100,000 and the Tax Computation Worksheet from $100,000, the capital gain rates, the
@@ -526,7 +527,8 @@ and under 59½ on Form 5329 with exception 21), a
 conversion to a Roth IRA (Form 8606, Part II: Income asks about it where an IRA's 1099-R has code 2 or 7, and Finish
 names that part to attach), the statement Form 1040's instructions ask for when an IRA paid money directly into an
 employer's plan (code G on the IRA's 1099-R: Finish names it), an exception to the 10% tax (Form 5329), HSA coverage for
-part of the year or coverage that changed between self-only and family, HSA contributions over the limit, by someone
+part of the year or coverage that changed between self-only and family, yours or, sharing the family limit, your spouse's,
+HSA contributions over the limit, by someone
 who wasn't eligible in any month of 2025 or by someone who can be claimed as a dependent (an excess contribution, Form
 5329), HSA money not spent on qualified medical expenses,
 the HSA cases Deductions asks about together (box 12, code W, with another year's contributions, money moved from an
@@ -713,7 +715,7 @@ work out yet.
 whether your spouse has an HSA of their own only when you filed separately, so a married person filing as head of
 household, living apart from their spouse or with a spouse who is a nonresident alien, in the United States or abroad,
 kept their own coverage's whole HSA limit on Form 8889, and had the $1,000 at 55 or older on line 3 instead of line 7.
-Spouses who can both contribute share the family limit whatever their filing status. If you printed a 2025 US return as
+Spouses who are both eligible for an HSA share the family limit whatever their filing status. If you printed a 2025 US return as
 head of household while married, with an HSA, and you or your spouse had family coverage, check Deductions (with only
 your return here, answer the questions about your spouse's HSA) and print it again: Form 8889's lines 1, 3, 6, 7 and 8
 can change, and if what went into your HSA is more than your share, the return now says it's an excess contribution

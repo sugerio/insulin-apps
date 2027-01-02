@@ -763,9 +763,12 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   taken out of an HSA is reported on Form 8889 too: what paid qualified medical expenses isn't taxed; anything else is
   taxed, with 20% more unless an exception applies, which Taxi doesn't work out yet. Someone who can be claimed as a
   dependent, or who wasn't eligible for an HSA in any month of 2025, can't deduct any. When both
-  spouses can contribute and either has family coverage, both count as having family coverage and share one limit of
-  $8,550, half each unless they agree on another split, whatever their filing status (head of household while married
-  too); each keeps their own $1,000 at 55 or older and their employer's contributions. Contributions to an Archer MSA,
+  spouses are eligible for an HSA (each covered by a high-deductible health plan, with no other health coverage that
+  isn't allowed, not on Medicare and not anyone's dependent) and either has family coverage, both count as having family
+  coverage and share one limit of $8,550 ($8,750 for 2026), whatever their filing status (head of household while
+  married too), whether or not each of them has an HSA or put money in. If each has an HSA, it is half each unless they
+  agree on another split, even nothing to one of them; if only one has an HSA, Form 8889 gives that one the whole limit.
+  Each keeps their own $1,000 at 55 or older and their employer's contributions. Contributions to an Archer MSA,
   yours, your employer's or, with family coverage, your spouse's, lower the HSA limit (Form 8889, line 4).
 - **IRA contributions and student loan interest.** Contributions to a traditional IRA are deducted on Schedule 1, line
   20, up to $7,000 for 2025 ($8,000 at 50 or older) and never more than your compensation. Roth IRA contributions aren't

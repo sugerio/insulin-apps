@@ -68,6 +68,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "US.ownRetirementScope": "one person's Forms 1099-R this app doesn't work out: zero, or says so",
   "SA.8b": "mortgage interest not on a Form 1098: zero, or says so",
   "US.hsaScope": "the HSA cases this app doesn't work out (money not spent on medical expenses, the unusual cases asked together): zero, or says so (test/engine/us-2025.test.ts)",
+  "US.hsaSpouseScope": "sharing the family HSA limit with a spouse eligible for only part of the year: zero, or says so (test/engine/us-2026-hsa-spouses.test.ts, us-hsa-married.test.ts)",
   "SCOPE.communityProperty": "community property this app doesn't divide (Form 8958): zero, or says so (cp-*.json)",
   "US.cpMarried": "a married person's community property questions: zero, or says so (cp-*.json)",
   "US.cpPartnerScope": "a registered domestic partner with a home in California, Nevada or Washington: zero, or says so (cp-registered-partner-*.json)",

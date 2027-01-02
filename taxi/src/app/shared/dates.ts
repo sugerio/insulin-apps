@@ -68,3 +68,14 @@ export function formatDate(date: string): string {
   const parsed = new Date(`${date}T00:00:00Z`);
   return Number.isNaN(parsed.getTime()) ? date : DATE.format(parsed);
 }
+
+const MONTH_DAY = new Intl.DateTimeFormat("en-CA", { month: "long", day: "numeric", timeZone: "UTC" });
+
+/**
+ * A 'YYYY-MM-DD' date `days` later (earlier, when negative) as "April 30", without its year, read as a calendar date
+ * (never shifted by the time zone): a day of the year the text is about.
+ */
+export function formatMonthDay(date: string, days = 0): string {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ? date : MONTH_DAY.format(new Date(parsed.getTime() + days * DAY_MS));
+}

@@ -126,7 +126,9 @@ Form IT-201 yourself.
   the student as a dependent. A student the federal education answers already count is asked only the New York amount;
   any other is first asked whether such tuition was paid, then, only on Yes, the amount: yours on Credits, a dependent's
   on Personal info, under their name. Married and not filing jointly, Credits asks what you paid for your spouse's
-  courses, and for those the return counts only what you paid); the
+  courses, and for those the return counts only what you paid. Someone another person can claim as a dependent gets it
+  unless another taxpayer lists them as a dependent on a New York return (Form IT-272, question 1), which Credits asks
+  them once the return has such tuition; filing jointly, Taxi gives no credit if either of you is listed); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it (over
   $150,000 in each zone from 2026).
@@ -249,6 +251,14 @@ courses, which goes on their return), answer the new questions (your own on Cred
 print it again: Form IT-272 and line 68 of Form IT-201 can be higher, and the refund with them. If you already mailed it
 and it differs, New York corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi
 doesn't prepare.
+
+**A New York return of a student someone can claim, printed earlier.** Taxi used to give no college tuition credit to
+anyone another person could claim as a dependent, even when no one listed them as a dependent on a New York return. If
+that is you, with undergraduate tuition, and you printed a 2025 or 2026 New York return before this changed, answer the
+new questions on Credits and print it again: Form IT-272 and line 68 of Form IT-201 can be higher, and the refund with
+them. The 2025 Form IT-272 Taxi prints leaves question 1 blank for someone another person can claim: mark its "No" box
+before you sign. If you already mailed the return and it differs, New York corrects a return already filed with Form
+IT-201-X, the amended resident return, which Taxi doesn't prepare.
 
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
 tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It
@@ -508,6 +518,9 @@ the Regents accept accredits, and that offers a course of study leading to a pos
 not it takes part in federal student aid; the student can be of any age, and needn't be in such a program or attend full time. Tuition someone
 else pays for a student, such as a relative, and payments from a 529 account, are treated as paid by the student, or by whoever claims
 the student as a dependent; what a dependent pays from their own earnings or savings is treated as paid by whoever claims them.
+A student another taxpayer claims as a dependent on their New York return can't take the credit (Form IT-272, question 1): only that
+taxpayer can, for the student's tuition too. Someone who could claim the student but doesn't list them on a New York return, because
+they chose not to or file none, doesn't stop it, even if they claim the student on their federal return.
 
 In Taxi: Credits asks your own New York tuition, and Personal info each dependent's, under their name. A student the federal education
 answers already count (an amount above 0) is asked only the New York amount; any other is first asked whether tuition was paid at a
@@ -518,6 +531,14 @@ a dependent under 14, check the New York tuition you entered before for your own
 too) and for each dependent, and add what someone else or a 529 account paid for them (filing separately, not what your spouse paid for your courses, which goes on their return), answer
 the new questions and print it again. Line 68 and the refund can be higher. If you already mailed it and
 it differs, New York corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi doesn't prepare.
+
+In Taxi: Someone another person can claim as a dependent is asked their own tuition too, and then, only when the return's tuition
+(Form IT-272, line 3) is more than 0, whether someone lists them as a dependent on their New York return: Yes means no college
+tuition credit. Filing jointly, your spouse is asked too if someone can claim them, unless you answered Yes. New York's forms don't say
+what happens when only one of you is listed: Taxi then gives the joint return no credit. Taxi used to give no college tuition credit to anyone another
+person could claim: if you printed a 2025 or 2026 New York return that way, answer the new questions on Credits and print it again.
+Line 68 and the refund can be higher. The 2025 Form IT-272 Taxi prints leaves question 1 blank for someone another person can claim:
+mark its "No" box before you sign.
 
 In Taxi: When you itemize, Deductions asks for the real estate taxes you paid to another country. It asks for your STAR credits and other
 New York property tax credits and rebates when you entered real estate taxes, and for the long-term care insurance premiums in

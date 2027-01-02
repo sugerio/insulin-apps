@@ -105,4 +105,29 @@ describe("where you lived in 2026, on Personal info", () => {
     await router.navigate(`/returns/${seeded.key}/${seeded.ids.p1}/finish`);
     expect((await screen.findAllByText(/You didn't live in Illinois all of 2026, and lived in Ohio on January 1/)).length).toBeGreaterThan(0);
   });
+
+  it("names on Finish each state the couple lived in before Illinois whose return Taxi didn't prepare (SUG-14473)", async () => {
+    let seeded!: { ids: Record<string, string>; key: string };
+    const { router, server } = await renderApp("/returns", {
+      seed: async (s) => {
+        seeded = await seed(s);
+        // The person preparing lived in New Jersey until April 30, the spouse in Ohio until June 14: no W-2 of theirs
+        // reports New Jersey or Ohio wages, so Taxi prepares neither state's return.
+        for (const [personId, history] of [["p1", { residence1State: "NJ", residence2State: "IL", residence2From: "2026-05-01" }], ["p2", { residence1State: "OH", residence2State: "IL", residence2From: "2026-06-15" }]] as const) {
+          const year = (await (await s.call("GET", `/api/years/${seeded.key}`, { as: OWNER })).json()) as TaxYear;
+          const saved = await s.call("PUT", `/api/years/${seeded.key}/answers`, { as: OWNER, body: { revision: year.revision, personId: seeded.ids[personId], answers: { livedInStateAllYear: false, ...history } } });
+          expect(saved.status).toBeLessThan(300);
+        }
+      },
+    });
+    await screen.findByText(/United States\. File by April 15, 2027\./);
+    await router.navigate(`/returns/${seeded.key}/${seeded.ids.p1}/finish`);
+    const notes = await screen.findByRole("list", { name: "Notes on filing" });
+    expect(within(notes).getByText("You lived in New Jersey from January 1 to April 30: you may have to file its part-year resident return, which Taxi didn't prepare.")).toBeTruthy();
+    expect(within(notes).getByText("Your spouse lived in Ohio from January 1 to June 14: they may have to file its part-year resident return, which Taxi didn't prepare.")).toBeTruthy();
+    // Illinois, the state they lived in on December 31, says itself what it doesn't prepare.
+    expect(within(notes).queryByText(/lived in Illinois from/)).toBeNull();
+    const self = (await estimateOf(server, seeded.key)).result.people.find((each) => each.personId === seeded.ids.p1)!;
+    expect(self.questions).toEqual(expect.arrayContaining(["residence1State", "residence2State", "residence2From"]));
+  });
 });

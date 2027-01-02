@@ -61,8 +61,9 @@ async function start(){
   // While `codeFirst` is set, the document is refused (401) to a page session until its code is verified, as by a server
   // that shows the document only after the code: the page then asks for the code before Review.
   // `declineMs` holds every decline that long (a slow network), and while `holdPreviews` is set a signature preview waits
-  // for release() (one in flight); `api` records every API call the page made, in order.
-  const gate={codeFirst:false,verified:new Set<string>(),declineMs:0,holdPreviews:false,held:0,waiting:[] as (()=>void)[],release(){for(const go of this.waiting.splice(0))go();}};
+  // for release() (one in flight), as a page view does while `holdViews` is; `api` records every API call the page made,
+  // in the order the app answered them.
+  const gate={codeFirst:false,verified:new Set<string>(),declineMs:0,holdPreviews:false,held:0,holdViews:false,views:0,waiting:[] as (()=>void)[],release(){for(const go of this.waiting.splice(0))go();}};
   const api:{method:string;path:string;status:number}[]=[];
   const asset=async(path:string)=>{try{const data=await readFile(join(output,path));return new Response(data,{headers:{'content-type':path.endsWith('.html')?'text/html; charset=utf-8':path.endsWith('.css')?'text/css':path.endsWith('.js')||path.endsWith('.mjs')?'text/javascript':'application/octet-stream'}});}catch{return new Response(null,{status:404});}};
   const proxy=createServer(async(rq,rs)=>{try{
@@ -77,6 +78,7 @@ async function start(){
     if(url.pathname==='/api/public/page-sessions/exchange')counts.exchanges++;
     const session=headers.get('x-esign-session')??'';
     if(gate.holdPreviews&&url.pathname==='/api/public/signing/preview'){gate.held++;await new Promise<void>(r=>gate.waiting.push(r));}
+    if(gate.holdViews&&url.pathname==='/api/public/signing/page-views'){gate.views++;await new Promise<void>(r=>gate.waiting.push(r));}
     if(gate.declineMs&&url.pathname==='/api/public/signing/decline')await sleep(gate.declineMs);
     if(gate.codeFirst&&url.pathname==='/api/public/signing/current'&&!gate.verified.has(session))response=Response.json({error:'unavailable'},{status:401});
     else response=await app.fetch(new Request(url,{method:rq.method,headers,...(body.length?{body}:{})}),env);
@@ -102,10 +104,29 @@ async function start(){
   const target=await (await fetch(`http://127.0.0.1:${debug}/json/new?about:blank`,{method:'PUT'})).json() as {webSocketDebuggerUrl:string};
   const ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise<void>((r,j)=>{ws.onopen=()=>r();ws.onerror=()=>j(new Error('CDP unavailable'));});stops.push(async()=>ws.close());
   let seq=0;const pending=new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void}>();
-  // Chrome's console (Log.entryAdded: a failed request's "Failed to load resource" among them), kept in order.
-  const logged:{level:string;text:string}[]=[];
-  ws.onmessage=e=>{const m=JSON.parse(String(e.data));if(m.method==='Log.entryAdded')logged.push({level:m.params.entry.level,text:m.params.entry.text});if(m.id&&pending.has(m.id)){const p=pending.get(m.id)!;pending.delete(m.id);m.error?p.reject(new Error(m.error.message)):p.resolve(m.result);}};
-  const call=(method:string,params:Record<string,unknown>={})=>new Promise<any>((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+  // What Chrome logged and asked for, in order: each console entry (Log.entryAdded: a failed request's "Failed to load
+  // resource" among them) with the address it names and that request, and each request as it starts (Network; a redirect
+  // starts another under the same id), then answered with its status and done, failed or cancelled. `api` has only what
+  // reached the app, in the order it was answered.
+  type Sent={id:string;method:string;path:string;start:number;status?:number;answered?:number;done?:boolean;failed?:string;cancelled?:boolean};
+  const logged:({level:string;text:string;url?:string;request?:Sent}|{sent:Sent})[]=[],sent=new Map<string,Sent>();
+  const record=(event:string,p:any)=>{
+   if(event==='Log.entryAdded')logged.push({level:p.entry.level,text:p.entry.text,url:p.entry.url,request:sent.get(p.entry.networkRequestId)});
+   else if(event==='Network.requestWillBeSent'){
+    const hop=sent.get(p.requestId);if(hop&&!p.redirectResponse)return;
+    if(hop)Object.assign(hop,{status:p.redirectResponse.status,answered:p.timestamp,done:true});
+    const r={id:p.requestId,method:p.request.method,path:p.request.url.startsWith(APP)?new URL(p.request.url).pathname:p.request.url,start:p.timestamp};sent.set(r.id,r);logged.push({sent:r});}
+   else if(event==='Network.responseReceived'){const r=sent.get(p.requestId);if(r){r.status=p.response.status;r.answered=p.timestamp;}}
+   else if(event==='Network.loadingFinished'){const r=sent.get(p.requestId);if(r)r.done=true;}
+   else if(event==='Network.loadingFailed'){const r=sent.get(p.requestId);if(r){r.failed=p.errorText;r.cancelled=p.canceled===true;r.done=true;}}
+  };
+  // A page that crashed answers nothing more: what waits on it, and whatever is asked of it after, fails at once, saying
+  // so, rather than when the test times out.
+  let crashed:Error|undefined;
+  ws.onmessage=e=>{const m=JSON.parse(String(e.data));if(m.method)record(m.method,m.params);
+   if(m.method==='Inspector.targetCrashed'){crashed=new Error("Chrome's page crashed (Inspector.targetCrashed)");for(const p of pending.values())p.reject(crashed);pending.clear();}
+   if(m.id&&pending.has(m.id)){const p=pending.get(m.id)!;pending.delete(m.id);m.error?p.reject(new Error(m.error.message)):p.resolve(m.result);}};
+  const call=(method:string,params:Record<string,unknown>={})=>crashed?Promise.reject(crashed):new Promise<any>((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
   const evaluate=async(expression:string,contextId?:number)=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,...(contextId?{contextId}:{})});if(r.exceptionDetails)throw new Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
   // The signing page's frame (same site as the host, so in the host's process), and a world to read and click in it.
   const signingFrame=async()=>((await call('Page.getFrameTree')).frameTree.childFrames??[]).map((f:any)=>f.frame).find((f:any)=>f.url.startsWith(APP)||f.url.startsWith('chrome-error:'));
@@ -113,7 +134,7 @@ async function start(){
   const waitFor=async(read:()=>Promise<any>,label:string,ms=30000)=>{const end=Date.now()+ms;let last:unknown;while(Date.now()<end){try{last=await read();if(last)return last;}catch(error){last=String(error);}await sleep(100);}throw new Error(`Timed out: ${label} (${JSON.stringify(last)})`);};
   /** Opens a link in the host's frame `width` px wide, on a fresh page. */
   const openFramed=async(url:string,width:number)=>{await call('Page.navigate',{url:'about:blank'});await call('Page.navigate',{url:`${HOST}/host.html?w=${width}&src=${encodeURIComponent(url)}`});await waitFor(()=>inFrame(`Boolean(${button('Continue')})`),'the framed page opens');};
-  await call('Log.enable');
+  await call('Log.enable');await call('Network.enable');await call('Inspector.enable');
   return {view,pages,counts,gate,api,logged,call,evaluate,signingFrame,inFrame,waitFor,openFramed,stop};
  }catch(error){await stop();throw error;}
 }
@@ -281,31 +302,51 @@ test('declining after the code asks for no signature preview, and a preview in f
  const declineWithReason=async()=>{await click('Decline to sign');await fill('textarea[aria-label="Reason for declining"]','Synthetic reason');await click('Decline');};
  const declined=()=>s.waitFor(async()=>/You declined to sign\. The sender has been told\./.test(await text()),'the decline is confirmed');
  const previews=(from:number)=>s.api.slice(from).filter(c=>c.path==='/api/public/signing/preview');
- const failed=(from:number)=>s.logged.slice(from).filter(e=>e.level==='error');
+ // From a mark in s.logged: the requests Chrome started, in order, and each console error with the request it names. A
+ // page view the app refuses (401) once the signer's decline is on its way is no failure: the page sends one a second
+ // after a page comes on screen, declining or not, and a page view is best-effort (one refused records nothing). Nor is
+ // a `blob:` address the page let go of, drawn again (a preview's image, its address revoked while it is still shown):
+ // no request to the app.
+ type Sent={method:string;path:string;start:number;status?:number;answered?:number;done?:boolean;failed?:string;cancelled?:boolean};
+ const outcome=(r:Sent)=>`${r.method} ${r.path} ${r.status??(r.cancelled?'cancelled':r.failed??'unanswered')}`;
+ const asked=(from:number)=>s.logged.slice(from).flatMap(e=>'sent' in e?[e.sent]:[]);
+ const failed=(from:number)=>{
+  const decline=asked(from).find(r=>r.path==='/api/public/signing/decline');
+  const refusedView=(r?:Sent)=>!!decline&&r?.path==='/api/public/signing/page-views'&&r.status===401&&r.answered!>decline.start;
+  return s.logged.slice(from).flatMap(e=>'level' in e&&e.level==='error'&&!refusedView(e.request)&&!e.url?.startsWith(`blob:${APP}/`)?[`${e.text}${e.request?` (${outcome(e.request)})`:e.url?` (${e.url})`:''}`]:[]);
+ };
  s.gate.declineMs=300;
  try{
-  // Declining first, then the code: Verify code sends the decline and nothing else, however long it takes.
+  // Declining first, then the code: Verify code sends the decline and nothing else for signing, however long it takes
+  // (the document is on screen again meanwhile, and a page view can go too).
   let api=s.api.length,log=s.logged.length;
   await s.call('Page.navigate',{url:'about:blank'});await s.call('Page.navigate',{url:(await s.view({},{fields:true})).url});
   await declineWithReason();
   assert.match(await text(),/Confirm it's you to decline\./);
   await enterCode();await click('Verify code');await declined();await sleep(500);
-  assert.deepEqual(s.api.slice(api).filter(c=>c.path.startsWith('/api/public/signing/')&&c.path!=='/api/public/signing/pdf').map(c=>`${c.path.slice('/api/public/signing/'.length)} ${c.status}`),['current 200','otp 202','otp/verify 204','decline 200'],'the code and the decline only');
+  assert.deepEqual(s.api.slice(api).filter(c=>c.path.startsWith('/api/public/signing/')&&!['/api/public/signing/pdf','/api/public/signing/page-views'].includes(c.path)).map(c=>`${c.path.slice('/api/public/signing/'.length)} ${c.status}`),['current 200','otp 202','otp/verify 204','decline 200'],'the code and the decline only');
   assert.deepEqual(previews(api),[],'no signature preview');
   assert.deepEqual(failed(log),[],'no failed request in the console');
 
-  // The code first, on to Sign (the previews of the signer's name and the date are asked for there); a new name's
-  // preview is still on its way when the signer goes back and declines: it is cancelled, never answered "declined".
-  api=s.api.length;
+  // The code first, on to Sign (the previews of the signer's name and the date are asked for there, and the page on
+  // screen there is recorded as viewed); a new name's preview and that page view are still on their way when the signer
+  // goes back and declines. The preview is cancelled, never answered "declined"; the page view, which nothing cancels,
+  // reaches the app after the decline and is refused, and nothing else fails.
+  api=s.api.length;s.gate.holdViews=true;const views=s.gate.views,section=s.logged.length;
   await s.call('Page.navigate',{url:'about:blank'});await s.call('Page.navigate',{url:(await s.view({},{fields:true})).url});
   await click('Continue');await enterCode();await click('Verify code');
   await s.waitFor(()=>s.evaluate(`Boolean(document.querySelector('input[aria-label="Full name"]'))`),'the Sign step');
   await s.waitFor(async()=>previews(api).length>=2&&previews(api).every(c=>c.status===200),'the Sign step\'s previews');
   s.gate.holdPreviews=true;const held=s.gate.held;log=s.logged.length;
   await fill('input[aria-label="Full name"]','Ana Examples');
-  await s.waitFor(async()=>s.gate.held>held,'a new name\'s preview on its way');
+  await s.waitFor(async()=>s.gate.held>held&&s.gate.views>views,'a new name\'s preview and a page view on their way');
   await click('Back');await declineWithReason();await declined();
-  s.gate.holdPreviews=false;s.gate.release();await sleep(500);
-  assert.deepEqual(failed(log),[],'the preview on its way is cancelled: no 422 in the console');
- }finally{s.gate.declineMs=0;s.gate.holdPreviews=false;s.gate.release();}
+  s.gate.holdPreviews=false;s.gate.holdViews=false;s.gate.release();
+  // Once Chrome has the outcome of both, the app answering them now (and half a second for anything they log).
+  const onItsWay=()=>asked(log).filter(r=>r.path==='/api/public/signing/preview'),view=()=>asked(section).filter(r=>r.path==='/api/public/signing/page-views');
+  await s.waitFor(async()=>onItsWay().length&&onItsWay().every(r=>r.done)&&view().some(r=>r.done),'Chrome has the outcome of the preview and the page view');await sleep(500);
+  assert.ok(onItsWay().every(r=>r.cancelled&&r.status===undefined),`the preview on its way is cancelled, never answered: ${onItsWay().map(outcome).join(', ')}`);
+  assert.ok(view().some(r=>r.status===401),`the page view on its way is refused after the decline: ${view().map(outcome).join(', ')}`);
+  assert.deepEqual(failed(log),[],'no other failed request in the console');
+ }finally{s.gate.declineMs=0;s.gate.holdPreviews=false;s.gate.holdViews=false;s.gate.release();}
 });

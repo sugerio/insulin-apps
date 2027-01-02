@@ -995,8 +995,15 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   January 1, then each state they moved to, in order, up to the December 31 one (three states at most), and the day they
   started living in each, never an address. A move from or to another country is asked apart. Each state counts its own
   days or months from those dates; until Taxi prepares a state's part-year return, the return names the state they lived in
-  on January 1, and isn't printed. A state's form can come out after its rules: Finish names
-  it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
+  on January 1, and isn't printed. Finish and the worksheet also name each state they lived in before the December 31
+  one whose return Taxi didn't prepare, with the days they lived there (a spouse's too, filing jointly): they may have to
+  file its part-year resident return. A state with no income tax isn't named, nor one whose part-year resident return
+  is already named for a W-2. Taxi asks where someone lived only where a return it prepares needs it (their state's on
+  December 31, or another state's for its wages on a W-2, such as New Jersey's or New York's), so it names none of these
+  states for someone who lived outside the United States on December 31, or in a state whose return Taxi doesn't
+  prepare with no such W-2. A state's form
+  can come out after its rules: Finish names it as not out yet, by its agency. See
+  [Taxi overview](/docs/taxi/overview#united-states).
 {{lines tax-basics.items}}
 - **Community property.**
   In Arizona, California, Idaho, Louisiana, Nevada, New Mexico, Texas, Washington and Wisconsin, income a married

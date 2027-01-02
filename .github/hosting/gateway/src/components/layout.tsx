@@ -68,19 +68,23 @@ export function AuthCard({
   children?: React.ReactNode
   below?: React.ReactNode
 }) {
+  // Below 24rem the framed card can leave less than the 300px Cloudflare Turnstile's flexible widget takes at the least
+  // (238px at 320px, and the page scrolled sideways): the card then spans the screen, without its side borders and
+  // rounded corners, and its content keeps 0.5rem from each edge, 304px at 320px. At 24rem the framed card leaves 302px
+  // (with a 16px root font).
   return (
-    <Container width="narrow" className="flex flex-col gap-6 py-10 sm:py-16">
-      <Card>
-        <CardHeader>
+    <Container width="narrow" className="flex flex-col gap-6 py-10 max-[24rem]:px-0 sm:py-16">
+      <Card className="max-[24rem]:rounded-none max-[24rem]:border-x-0">
+        <CardHeader className="max-[24rem]:px-2">
           <CardTitle className="text-xl leading-snug">
             <h1>{title}</h1>
           </CardTitle>
           {description ? <CardDescription>{description}</CardDescription> : null}
         </CardHeader>
-        {children ? <CardContent className="flex flex-col gap-6">{children}</CardContent> : null}
+        {children ? <CardContent className="flex flex-col gap-6 max-[24rem]:px-2">{children}</CardContent> : null}
       </Card>
       {below ? (
-        <div className={cn("flex flex-col gap-2 text-center text-sm text-muted-foreground", proseLinks)}>{below}</div>
+        <div className={cn("flex flex-col gap-2 text-center text-sm text-muted-foreground max-[24rem]:px-2", proseLinks)}>{below}</div>
       ) : null}
     </Container>
   )

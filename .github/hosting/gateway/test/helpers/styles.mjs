@@ -24,8 +24,12 @@ function attributes(source) {
   return attrs
 }
 
-/** The link whose text is `label`: its attributes, and those of every element it is in, outermost first. */
-export function linkIn(html, label) {
+/**
+ * Every opening tag of the markup, in order: the whole tag, its name and attributes, where it starts and ends, and
+ * every element it is in, outermost first, each as `{ name, attrs, at }` (`at`, where its opening tag starts, tells
+ * one element from another across scans).
+ */
+function* tagsOf(html) {
   const open = []
   for (const tag of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
     const [whole, closing, name, rest] = tag
@@ -35,12 +39,43 @@ export function linkIn(html, label) {
       continue
     }
     const attrs = attributes(rest)
-    if (name === 'a') {
-      const start = tag.index + whole.length
-      const text = decode(html.slice(start, html.indexOf('</a>', start)).replace(/<[^>]*>/g, '')).trim()
-      if (text === label) return { attrs, ancestors: open.map((element) => element.attrs) }
-    }
-    if (!VOID.has(name) && !rest.endsWith('/')) open.push({ name, attrs })
+    yield { whole, name, attrs, at: tag.index, end: tag.index + whole.length, ancestors: [...open] }
+    if (!VOID.has(name) && !rest.endsWith('/')) open.push({ name, attrs, at: tag.index })
+  }
+}
+
+/**
+ * The first tag that `pattern` matches (its whole opening tag), inside the element `within` when one is given (an
+ * ancestor an earlier `tagIn` returned): its attributes, where it starts, and every element it is in, outermost first,
+ * each as `{ name, attrs, at }` (`linkIn` gives the attributes alone).
+ */
+export function tagIn(html, pattern, within) {
+  const matches = new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''))
+  for (const { whole, attrs, at, ancestors } of tagsOf(html)) {
+    if (matches.test(whole) && (!within || ancestors.some((element) => element.at === within.at))) return { attrs, at, ancestors }
+  }
+  return null
+}
+
+/**
+ * The media blocks of the stylesheet whose condition is exactly one of `conditions`, with where each starts and ends
+ * and its rules. For the minified utilities Tailwind writes: a block of plain rules, with no nested block, comment or
+ * brace in a string.
+ */
+export function mediaRules(css, conditions) {
+  return [...css.matchAll(/@media\s*([^{]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g)]
+    .filter(([, condition]) => conditions.includes(condition.trim()))
+    .map((block) => ({ at: block.index, end: block.index + block[0].length, rules: block[2] }))
+}
+
+export { classesOf }
+
+/** The link whose text is `label`: its attributes, and those of every element it is in, outermost first. */
+export function linkIn(html, label) {
+  for (const { name, attrs, end, ancestors } of tagsOf(html)) {
+    if (name !== 'a') continue
+    const text = decode(html.slice(end, html.indexOf('</a>', end)).replace(/<[^>]*>/g, '')).trim()
+    if (text === label) return { attrs, ancestors: ancestors.map((element) => element.attrs) }
   }
   return null
 }
@@ -68,16 +103,27 @@ const unescape = (name) => name.replace(/\\([0-9a-fA-F]{1,6}\s?|[^0-9a-fA-F])/g,
   /^[0-9a-fA-F]/.test(char) ? String.fromCodePoint(parseInt(char, 16)) : char
 ))
 
-/** Every selector of the stylesheet with its declarations (the minifier lists the selectors of equal rules together). */
+/**
+ * Every selector of the stylesheet with its declarations and where its rule starts (the minifier lists the selectors
+ * of equal rules together).
+ */
 function* selectorsOf(css) {
   // Innermost blocks only (an at-rule's block holds rules, not declarations); a statement before a rule ends at `;`.
-  for (const [, prelude, declarations] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    for (const selector of splitTop(prelude.slice(prelude.lastIndexOf(';') + 1), ',')) yield { selector, declarations }
+  // Comments become spaces, so each rule keeps its place in the stylesheet.
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, (comment) => ' '.repeat(comment.length))
+  for (const rule of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const [, prelude, declarations] = rule
+    for (const selector of splitTop(prelude.slice(prelude.lastIndexOf(';') + 1), ',')) yield { selector, declarations, at: rule.index }
   }
 }
 
+/** Each rule of the stylesheet for the class `name` alone, in order (grouped selectors count too): where it starts and its declarations. */
+export const classRules = (css, name) => [...selectorsOf(css)]
+  .filter(({ selector }) => /^\.(?:\\.|[\w-])+$/.test(selector) && unescape(selector.slice(1)) === name)
+  .map(({ at, declarations }) => ({ at, declarations }))
+
 /** Whether the stylesheet has a rule for the class `name` alone. */
-const hasClassRule = (css, name) => [...selectorsOf(css)].some(({ selector }) => /^\.(?:\\.|[\w-])+$/.test(selector) && unescape(selector.slice(1)) === name)
+const hasClassRule = (css, name) => classRules(css, name).length > 0
 
 /**
  * Every selector of the stylesheet that styles links inside an element of one class: the class, whether the link must

@@ -3,7 +3,8 @@
 # writes each amount one digit to a box, its cents in the cents boxes and nothing the form prints (no comma or point:
 # J1, digitCells); it takes no loss ("Do not report a loss on Form NJ-1040"), so it is negative: marked with no box on
 # any line, and a negative amount stops the printing (J2); line 51 says "If no Use Tax, enter 0.00" (J3). An X in its
-# ovals, as the Division's fill-in draws one.
+# ovals, as the Division's fill-in draws one. A part-year resident's dates at the top, "From: MM/DD/26 To: MM/DD/26",
+# each month and day in its two boxes (part-year.yaml NJ.residentFrom; Build SUG-14471).
 forms:
   NJ1040:
     title: Form NJ-1040, New Jersey Resident Income Tax Return
@@ -11,6 +12,10 @@ forms:
     applies: 'line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0)'
     negative: marked
     fields:
+      fromMonth: { date: line.NJ.residentFrom, format: MM }
+      fromDay: { date: line.NJ.residentFrom, format: DD }
+      toMonth: { date: line.NJ.residentTo, format: MM }
+      toDay: { date: line.NJ.residentTo, format: DD }
       single: { tick: "line.US.single == 1" }
       joint: { tick: "line.NJ.joint == 1" }
       # Status 3 for the separate NJ-1040 of a resident whose spouse lived in another state all year, too (NJ.mfs).
@@ -119,12 +124,16 @@ forms:
   # 40 are 0 at or under the filing threshold ([NRI-26] p.23); line 41 the percentage, to two decimals of a percent (the
   # ratio's four). Its page 1 questions: a part-year nonresident's dwelling is Yes (the New Jersey home they lived in,
   # Part IV left for them), a nonresident's No (a Yes is refused, NJSCOPE.nr4); telecommuting No (a Yes is refused,
-  # NJSCOPE.nr1). Lines 6 to 12 are numbers of exemptions, 13a to 13c their totals by amount, line 30 the amount.
+  # NJSCOPE.nr1). Lines 6 to 12 are numbers of exemptions, 13a to 13c their totals by amount, line 30 the amount. NJ
+  # Residency Status: a part-year resident's period of New Jersey residency, the NJ-1040's dates ("From", "To", over MONTH
+  # DAY YEAR; [NRI-26] p.4: "8/4/26 to 12/31/26"; Build SUG-14471).
   NJ1040NR:
     title: Form NJ-1040NR, New Jersey Nonresident Income Tax Return
     url: https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf
     applies: 'line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0)'
     fields:
+      from: { date: line.NJ.residentFrom, format: MM/DD/YY }
+      to: { date: line.NJ.residentTo, format: MM/DD/YY }
       single: { tick: "line.US.single == 1" }
       joint: { tick: "line.NJ.joint == 1" }
       separate: { tick: "line.NJ.mfs == 1" }

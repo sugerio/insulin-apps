@@ -3,7 +3,7 @@ import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { functionsCalled, parseFormula, percentToDecimal, references, type Formula } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
-import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, MONTH_FUNCTIONS, PERSONAL_FACTS, STATE_FUNCTIONS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { DATE_FORMAT, DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, MONTH_FUNCTIONS, PERSONAL_FACTS, STATE_FUNCTIONS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -157,7 +157,8 @@ const sourceNegativeMark = z.union([z.strictObject({ fill: z.string().min(1) }),
  * a whole number (`count`, with `digits` for the digits of a decimal written with their zeros, such as 075 of 0.075),
  * a tick (`tick`, a yes/no formula), a personal fact as text (`text`), the form's own words (`write`, such as the
  * country a column of Form 1116 is for), or the names of the return's dependants for whom a yes/no formula is yes from
- * their side (`names`, such as Form 1040's head of household's child who isn't a dependent), when `when` is yes.
+ * their side (`names`, such as Form 1040's head of household's child who isn't a dependent), or a date (`date`, a day of
+ * the year, written in its `format`: rules.ts DATE_FORMAT, such as MM in a comb or MM/DD/YY in a box), when `when` is yes.
  */
 const sourceField = z.union([
   sourceFormula,
@@ -179,6 +180,11 @@ const sourceField = z.union([
   z.strictObject({ text: z.enum(PERSONAL_FACTS), when: sourceFormula.optional() }),
   z.strictObject({ write: z.string().min(1), when: sourceFormula.optional() }),
   z.strictObject({ names: sourceFormula, when: sourceFormula.optional() }),
+  z.strictObject({
+    date: sourceFormula,
+    format: z.string().regex(DATE_FORMAT, "A date's format is its MM, DD, YY or YYYY in the form's order, with \"/\", \"-\", \".\", a space or nothing between them"),
+    when: sourceFormula.optional(),
+  }),
 ]);
 /**
  * A field of a form's table of dependants, by its place's name (each column's place is `<name>@<column>`, or
@@ -1079,6 +1085,14 @@ function placeForm(form: z.infer<typeof sourceForm>, layout: z.infer<typeof sour
       if ("write" in spec) {
         const [page, x, y, width] = layout!.text?.[key] ?? fail(`The form has no text box ${key} (form-layout.yaml)`);
         return { key, kind: "write", page, x, y, value: spec.write, width, ...(spec.when === undefined ? {} : { when: spec.when }) };
+      }
+      if ("date" in spec) {
+        // In a text box, or in a comb one character per cell (New Jersey's MM and DD): never more characters than the
+        // comb has cells, when the layout measured them.
+        const place = layout!.text?.[key] ?? layout!.combs?.[key] ?? fail(`The form has no text box or date boxes ${key} (form-layout.yaml)`);
+        const [page, x, y, size, cells] = place;
+        if (cells !== undefined && spec.format.length > cells) fail(`${key} is a comb of ${cells} cells, and a date written ${spec.format} has ${spec.format.length} characters`);
+        return { key, kind: "date", page, x, y, value: spec.date, format: spec.format, ...(key in (layout!.text ?? {}) ? { width: size } : { cell: size }), ...(spec.when === undefined ? {} : { when: spec.when }) };
       }
       if ("names" in spec) {
         const [page, x, y, width] = layout!.text?.[key] ?? fail(`The form has no text box ${key} (form-layout.yaml)`);

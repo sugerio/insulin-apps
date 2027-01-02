@@ -139,7 +139,9 @@ at once. A state's rules for a year are in `rules/us/<year>/states/<code>/` (`st
   state that prepares a nonresident's return too (and, in some of its tests, a part-year resident's). Someone who didn't
   live all year in their state on December 31 is asked where they lived (SUG-12314): each state in order, at most three,
   and the day each move's period starts (a `date` question), checked by `ST.residence`; a state's lines read the days and
-  months they lived there as `state.days` and `stateMonths(n)` (and the months away as `stateMonthsAway(n)`), and a state whose `kinds` has `partYear` gets a part-year
+  months they lived there as `state.days` and `stateMonths(n)` (and the months away as `stateMonthsAway(n)`), and the first
+  and last day of their one period there as `state.from` and `state.to`, which a form's `date` field prints (New Jersey's
+  residency dates, SUG-14471), and a state whose `kinds` has `partYear` gets a part-year
   resident's return (`rules/README.md`, "Where each adult lived in the year").
 
 **A state's Docs** are in its folder too, `docs.md` (Chengjun Yuan's decision of 2026-12-28, SUG-11535): front matter

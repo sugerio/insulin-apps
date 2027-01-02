@@ -237,9 +237,9 @@ lines:
   NJNR.net:
     label: New Jersey nonresident refund less the amount owed
     formula: "line.NJNR.64 - line.NJNR.63"
-  # The worksheet's notes: a part-year nonresident writes the residency dates and Part IV's dwelling by hand (Taxi ticks
-  # the dwelling question's Yes); a nonresident files a copy of the federal return with a refund at or under the
-  # threshold ([NRI-26] p.23).
+  # The worksheet's notes: a part-year nonresident writes Part IV's dwelling by hand (Taxi ticks the dwelling question's
+  # Yes, and prints the residency dates: part-year.yaml NJ.residentFrom); a nonresident files a copy of the federal return
+  # with a refund at or under the threshold ([NRI-26] p.23).
   NJNR.partYearFiler:
     label: The NJ-1040NR is a part-year nonresident's (1 for yes)
     formula: 'if(line.NJNR.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.partYear == 1, 1, 0)'

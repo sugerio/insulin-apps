@@ -1131,12 +1131,12 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
   Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
   and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
-  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
+  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, the dates printed at its top, with only the
   income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
   those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New
   Jersey, or kept a New Jersey job after moving away, gets the NJ-1040NR, New Jersey's nonresident return, which taxes
   income from everywhere as a resident's and keeps New Jersey's share of it; a mover who needs both gets both, each with
-  its own balance and mailing, and the New Jersey tax withheld split between them. Taxi looks for a New Jersey return of
+  its own balance and mailing, the dates they lived in New Jersey printed on both, and the New Jersey tax withheld split between them. Taxi looks for a New Jersey return of
   someone outside New Jersey on December 31 only when a W-2 of theirs, or of their spouse's filing jointly, reports New
   Jersey wages or tax. A couple filing jointly, one a New Jersey resident all year and the other living in another state
   all year, chooses their New Jersey return: Taxi prepares the resident's separate NJ-1040, not the joint one that taxes

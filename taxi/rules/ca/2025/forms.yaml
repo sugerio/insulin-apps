@@ -1783,7 +1783,7 @@ forms:
       # The low-income tax reduction: worked out only by the spouse who claims it, and only when they are eligible.
       # The chart's rows 70 to 74 have a column for each spouse, which the layout can't place; their total is row 75.
       "75": { value: "line.NB428.75", when: "line.NB428.86 > 0" }
-      "76": { value: "line.NB428.69", when: "line.NB.claimsReduction == 1" }
+      "76": { value: "line.NB428.69", when: "line.NB.claimsReduction == 1 and line.NB.eligible == 1" }
       "77": { value: "param.nbLowIncomeReduction", when: "line.NB428.86 > 0" }
       "78": { value: "param.nbLowIncomeReduction", when: "line.NB428.86 > 0 and (line.HH.partner == 1 or line.HH.lateSpouse == 1)" }
       "79": { value: "param.nbLowIncomeReduction", when: "line.NB428.86 > 0 and line.HH.partner == 0 and line.HH.lateSpouse == 0 and line.T1.30400 > 0" }
@@ -1791,7 +1791,7 @@ forms:
       "81": { value: "line.NB428.75", when: "line.NB428.86 > 0" }
       "83": { value: "max(0, line.NB428.75 - param.nbLowIncomeBase)", when: "line.NB428.86 > 0" }
       "85": { value: "line.NB428.85", when: "line.NB428.86 > 0" }
-      "86": { value: "line.NB428.86", when: "line.NB.claimsReduction == 1" }
+      "86": { value: "line.NB428.86", when: "line.NB.claimsReduction == 1 and line.NB.eligible == 1" }
       "87": line.NB428.87
       # Lines 88 to 90 are for a spouse or common-law partner on December 31 (NB428's part introduction; 5004-PC, lines
       # 88 to 90): not for one who died in the year, whose final return's claim comes from NB ITA 49.1(4), and which
@@ -1932,7 +1932,7 @@ forms:
       # The low-income tax reduction: worked out only by the spouse who claims it, and only when they are eligible.
       # The chart's rows 88 to 92 have a column for each spouse, which the layout can't place; their total is row 93.
       "93": { value: "line.NL428.93", when: "line.NL428.104 > 0" }
-      "94": { value: "line.NL428.87", when: "line.NL.claimsReduction == 1" }
+      "94": { value: "line.NL428.87", when: "line.NL.claimsReduction == 1 and line.NL.eligible == 1" }
       "95": { value: "param.nlLowIncomeBasic", when: "line.NL428.104 > 0" }
       "96": { value: "param.nlLowIncomeFamily", when: "line.NL428.104 > 0 and (line.HH.partner == 1 or line.HH.lateSpouse == 1)" }
       "97": { value: "param.nlLowIncomeFamily", when: "line.NL428.104 > 0 and line.HH.partner == 0 and line.HH.lateSpouse == 0 and line.NL428.23 > 0" }
@@ -1941,7 +1941,7 @@ forms:
       "100": { value: "line.NL428.100", when: "line.NL428.104 > 0" }
       "101": { value: "max(0, line.NL428.93 - line.NL428.100)", when: "line.NL428.104 > 0" }
       "103": { value: "line.NL428.103", when: "line.NL428.104 > 0" }
-      "104": { value: "line.NL428.104", when: "line.NL.claimsReduction == 1" }
+      "104": { value: "line.NL428.104", when: "line.NL.claimsReduction == 1 and line.NL.eligible == 1" }
       "105": line.NL428.105
     tables:
       # Part A – Newfoundland and Labrador tax on taxable income, in two printed tables
@@ -2238,7 +2238,7 @@ forms:
       # family income table (lines 68 to 72) has a column for each spouse and the layout knows only the right one, so it
       # is left blank; its total is line 73.
       "73": { value: "line.PE428.73", when: "line.PE428.87 > 0" }
-      "74": { value: "line.PE428.67", when: "line.PE.claimsReduction == 1" }
+      "74": { value: "line.PE428.67", when: "line.PE.claimsReduction == 1 and line.PE.eligible == 1" }
       "75": { value: "param.peTaxReductionBasic", when: "line.PE428.87 > 0" }
       "76": { value: "if(person.age >= 65, param.peTaxReductionAge, 0)", when: "line.PE428.87 > 0" }
       "77": { value: "if(line.HH.partner == 1, param.peTaxReductionBasic, 0)", when: "line.PE428.87 > 0" }
@@ -2251,7 +2251,7 @@ forms:
       "82": { value: "line.PE428.73", when: "line.PE428.87 > 0" }
       "84": { value: "max(0, line.PE428.73 - param.peTaxReductionBase)", when: "line.PE428.87 > 0" }
       "86": { value: "line.PE428.86", when: "line.PE428.87 > 0" }
-      "87": { value: "line.PE428.87", when: "line.PE.claimsReduction == 1" }
+      "87": { value: "line.PE428.87", when: "line.PE.claimsReduction == 1 and line.PE.eligible == 1" }
       "88": line.PE428.88
       "89": line.PE428.89
       "90": line.PE428.90
@@ -3672,6 +3672,28 @@ notes:
     more:
       - when: "line.NB428.90 > 0"
         text: "If they were resident in New Brunswick on the day they died, their final return may claim the part this return doesn't use: {line.NB428.90}, line 86 less the New Brunswick tax it reduced"
+  # Nova Scotia's and Prince Edward Island's low-income tax reductions count the income of someone who didn't live in
+  # Canada all year as if they had (NS ITA 35(2), PEI ITA 32(6)): their net world income for the year. NS428 line 65 and
+  # PE428 line 68 say line 23600 and are silent on it, so whoever checks them against line 23600 is told why they differ
+  # (figures, SUG-11565 §1). Only on the return that works the reduction out.
+  WORLDINCOMENS:
+    text: "Your Nova Scotia low-income tax reduction counts each net income on Form NS428, line 65 (and so lines 70 and 79), as if you had lived in Canada all of {year} (Nova Scotia Income Tax Act, s. 35(2)): net world income, not line 23600 of the return. Yours is {line.RES.worldIncome}"
+    applies: >-
+      person.province == "NS" and line.NS.claimsReduction == 1 and line.NS.eligible == 1
+      and (line.RES.worldIncome != line.T1.23600 or (line.HH.partner == 1 and line.HH.spouseWorldIncome != line.HH.spouseNetIncome))
+    worksheet: true
+    more:
+      - when: "line.HH.partner == 1"
+        text: "Your spouse's or partner's is {line.HH.spouseWorldIncome}"
+  WORLDINCOMEPE:
+    text: "Your Prince Edward Island low-income tax reduction counts each net income on Form PE428, line 68 (and so lines 73 and 82), as if you had lived in Canada all of {year} (Prince Edward Island Income Tax Act, s. 32(6)): net world income, not line 23600 of the return. Yours is {line.RES.worldIncome}"
+    applies: >-
+      person.province == "PE" and line.PE.claimsReduction == 1 and line.PE.eligible == 1
+      and (line.RES.worldIncome != line.T1.23600 or (line.HH.partner == 1 and line.HH.spouseWorldIncome != line.HH.spouseNetIncome))
+    worksheet: true
+    more:
+      - when: "line.HH.partner == 1"
+        text: "Your spouse's or partner's is {line.HH.spouseWorldIncome}"
   # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)"). In Quebec, the
   # federal return's only: no source read says the TP-1 takes the CRA's number (Taxi Lead's decision, SUG-8020).
   TTNITN:

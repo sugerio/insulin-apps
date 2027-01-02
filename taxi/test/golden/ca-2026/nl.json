@@ -380,6 +380,49 @@
 }
 }
 },
+"nl-emigrant-low-income-reduction":{
+"about":"A single person who left Newfoundland and Labrador and Canada on April 30, 2026 (120 days), with $12,100 of wages here and $4,000 abroad afterwards: the low-income tax reduction is for someone resident in the province on December 31 (NL Income Tax Act, 2000, 21.1(1)(b)), so there is none. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Declan Furlong","role":"self","birthDate":"1997-12-11","province":"NL","residentAllYear":false}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{"daysResident":"120","nonResidentIncome":"4000","nonResidentCanadianIncome":"0","residentDec31":false},
+"absent":["hasPensionIncome","hasEiBenefits"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Signal Hill Hardware Ltd.",
+"boxes":{"14":"12100.00","16":"511.70","18":"197.23","22":"500.00","24":"12100.00","26":"12100.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"RES.factor":"0.328767123288",
+"T1.22215":"86",
+"T1.23600":"12014",
+"T1.26000":"12014",
+"NL428.8":"1045.22",
+"NL428.85":"616.5",
+"NL428.87":"616.5",
+"NL428.104":"0",
+"NL428.105":"616.5",
+"NL428.108":"0",
+"T1.42000":"627.37",
+"T1.42800":"616.5",
+"T1.43500":"1243.87",
+"T1.48500":"743.87"
+}
+}
+},
 "nl-senior-couple":{
 "about":"A senior couple in Newfoundland and Labrador, both returns prepared: Alex has a pension, eligible and other dividends, foreign interest with tax withheld, donations and medical expenses; Sam's unused Newfoundland and Labrador age and pension amounts move to Alex through NL(S2). Their family income is too high for the low-income tax reduction. Synthetic data.",
 "input":{

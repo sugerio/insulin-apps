@@ -7,10 +7,12 @@
 import type { Context } from '../context.ts'
 import { apexUrl } from '../context.ts'
 import { base64url, isId, newId, randomToken, sha256, sha256Hex, unseal } from '../crypto.ts'
+import { confirmationStored, startConfirmationStatement } from '../db/sessions.ts'
 import {
-  accountBySso, consumePendingSignIn, domainOf, findConnectionById, insertPendingSignIn, markSsoLinked,
+  accountBySso, consumePendingSignIn, domainOf, findConnectionById, markSsoLinked, pendingSignInStatement,
   providerForAddress, providersForDomain, touchProviderUse, type PendingSignIn, type SignInAuthority, type SsoConnectionRow,
 } from '../db/sso.ts'
+import { ssoConfirmed, ssoConfirmFailed } from '../auth/confirm.ts'
 import { cookieValues, serializeCookie } from '../http/cookies.ts'
 import { field } from '../http/request.ts'
 import { htmlResponse } from '../http/response.ts'
@@ -129,27 +131,57 @@ export async function ssoChoose(ctx: Context): Promise<Response> {
   return htmlResponse(ssoContinuePage(ctx, target))
 }
 
-async function orgStanding(ctx: Context, orgId: string): Promise<'active' | 'suspended' | 'disabled'> {
+export async function orgStanding(ctx: Context, orgId: string): Promise<'active' | 'suspended' | 'disabled'> {
   const row = await ctx.config.db.prepare('SELECT status FROM orgs WHERE id = ?1').bind(orgId).first<{ status: string }>()
   return row?.status === 'suspended' || row?.status === 'disabled' ? row.status : 'active'
 }
 
+/** Confirm it's you through single sign-on (auth/confirm.ts): the session it makes fresh, as the request found it. */
+export interface SsoConfirmation {
+  sessionHash: string
+  userId: string
+  credentialVersion: number
+  /** A path on the apex, kept server-side. */
+  returnTo: string
+}
+
 /**
- * Records the pending sign-in (bound to the provider, its version, the address's domain and this browser), sets the
- * flow cookie, and returns the identity provider's address for the browser.
+ * Records the pending request (bound to the provider, its version, the address's domain and this browser), sets the
+ * flow cookie, and returns the identity provider's address for the browser. A sign-in, unless `confirm` is given:
+ * Confirm it's you (DESIGN.md §5.1) then records its confirmation in the same batch, with the request's purpose, and
+ * asks the provider to sign the person in again (SAML's ForceAuthn; OIDC's prompt=login, max_age and the auth_time
+ * claim); a sign-in's request stays as it was. Null when the provider can't be reached, or the confirmation wasn't
+ * stored (the session ended meanwhile).
  */
-async function beginSignIn(ctx: Context, connection: SsoConnectionRow, domain: string, returnTo: string | null): Promise<string | null> {
+export async function beginSignIn(ctx: Context, connection: SsoConnectionRow, domain: string, returnTo: string | null, confirm: SsoConfirmation | null = null): Promise<string | null> {
   const db = ctx.config.db
   const binding = randomToken()
   const pending = {
-    connectionId: connection.id, domain, providerVersion: connection.version, bindingHash: await sha256Hex(binding), returnTo, now: ctx.now,
-    expiresAt: ctx.now + FLOW_TTL_SECONDS * 1000,
+    connectionId: connection.id, domain, providerVersion: connection.version, bindingHash: await sha256Hex(binding),
+    returnTo: confirm ? confirm.returnTo : returnTo, now: ctx.now, expiresAt: ctx.now + FLOW_TTL_SECONDS * 1000, purpose: confirm ? 'confirm' as const : 'sign_in' as const,
+  }
+  // The request and, for a confirmation, the confirmation waiting for its answer, in one batch.
+  const store = async (idHash: string, fields: { nonce: string | null; verifier: string | null }): Promise<boolean> => {
+    const request = pendingSignInStatement(db, { ...pending, idHash, ...fields })
+    if (!confirm) {
+      await request.run()
+      return true
+    }
+    await db.batch([
+      startConfirmationStatement(db, {
+        sessionHash: confirm.sessionHash, userId: confirm.userId, credentialVersion: confirm.credentialVersion, method: 'sso',
+        authority: { provider: connection.id, version: connection.version }, requestHash: idHash, returnTo: confirm.returnTo, now: ctx.now,
+        expiresAt: pending.expiresAt,
+      }),
+      request,
+    ])
+    return confirmationStored(db, idHash)
   }
   let target: string
   if (connection.protocol === 'saml') {
     const id = newRequestId()
-    await insertPendingSignIn(db, { ...pending, idHash: await sha256Hex(id), nonce: null, verifier: null })
-    target = await redirectUrl(connection.saml_sso_url!, authnRequest(serviceProvider(ctx, connection.id), id, connection.saml_sso_url!, ctx.now))
+    if (!(await store(await sha256Hex(id), { nonce: null, verifier: null }))) return null
+    target = await redirectUrl(connection.saml_sso_url!, authnRequest(serviceProvider(ctx, connection.id), id, connection.saml_sso_url!, ctx.now, { forceAuthn: confirm !== null }))
   } else {
     const discovery = await discover(connection.oidc_issuer!)
     if (!discovery) {
@@ -159,7 +191,7 @@ async function beginSignIn(ctx: Context, connection: SsoConnectionRow, domain: s
     const state = randomToken()
     const nonce = randomToken()
     const verifier = randomToken()
-    await insertPendingSignIn(db, { ...pending, idHash: await sha256Hex(state), nonce, verifier })
+    if (!(await store(await sha256Hex(state), { nonce, verifier }))) return null
     const url = new URL(discovery.authorizationEndpoint)
     for (const [name, value] of Object.entries({
       response_type: 'code',
@@ -170,11 +202,14 @@ async function beginSignIn(ctx: Context, connection: SsoConnectionRow, domain: s
       nonce,
       code_challenge: base64url(await sha256(verifier)),
       code_challenge_method: 'S256',
+      // A confirmation asks for a new sign-in and when it happened, which it checks itself: max_age=0 would get an ID
+      // token that expires as it arrives from some providers, so the ten minutes are the upper bound, not the check.
+      ...(confirm ? { prompt: 'login', max_age: '600', claims: JSON.stringify({ id_token: { auth_time: { essential: true } } }) } : {}),
     })) url.searchParams.set(name, value)
     target = url.href
   }
   ctx.setCookies.push(flowCookie(ctx, binding, FLOW_TTL_SECONDS))
-  log('sso_started', { connection: connection.id, protocol: connection.protocol })
+  log(confirm ? 'confirm_started' : 'sso_started', { connection: connection.id, protocol: connection.protocol, ...(confirm ? { method: 'sso' } : {}) })
   return target
 }
 
@@ -214,11 +249,14 @@ export async function samlAcs(ctx: Context, [connectionId]: string[]): Promise<R
     log('sso_saml_refused', { connection: connection.id, code: error.code })
     return failed(ctx, 400, `Your organization's identity provider sent an answer we can't accept: ${error.message}.`)
   }
-  const pending = binding ? await consumePendingSignIn(db, await sha256Hex(identity.inResponseTo), connection.id, await sha256Hex(binding), ctx.now) : null
+  const requestHash = await sha256Hex(identity.inResponseTo)
+  const pending = binding ? await consumePendingSignIn(db, requestHash, connection.id, await sha256Hex(binding), ctx.now) : null
   if (!pending) {
     log('sso_saml_unmatched', { connection: connection.id })
     return failed(ctx, 400, 'This sign-in expired, was already used, or was started in another browser. Please start again.')
   }
+  // The pending request decides what the answer is for, before anything else: a confirmation never becomes a sign-in.
+  if (pending.purpose === 'confirm') return ssoConfirmed(ctx, connection, { email: identity.email, instants: identity.authnInstants }, pending, requestHash)
   return completeSignIn(ctx, connection, identity, pending)
 }
 
@@ -237,30 +275,35 @@ export async function oidcCallback(ctx: Context, [connectionId]: string[]): Prom
   const binding = flowBinding(ctx)
   const state = params.get('state') ?? ''
   // The state is checked first, for errors too: a link that doesn't carry this browser's pending state changes nothing.
-  const pending = binding && state.length <= 200 ? await consumePendingSignIn(db, await sha256Hex(state), connection.id, await sha256Hex(binding), ctx.now) : null
+  const requestHash = await sha256Hex(state)
+  const pending = binding && state.length <= 200 ? await consumePendingSignIn(db, requestHash, connection.id, await sha256Hex(binding), ctx.now) : null
   if (!pending?.nonce || !pending.verifier) {
     log('sso_oidc_unmatched', { connection: connection.id })
     return failed(ctx, 400, 'This sign-in expired, was already used, or was started in another browser. Please start again.')
   }
   ctx.setCookies.push(flowCookie(ctx, '', 0))
-  if (params.get('error')) return failed(ctx, 400, 'Your organization\'s identity provider didn\'t sign you in.')
+  // A confirmation's failures lead back to Confirm it's you, never to a sign-in.
+  const confirming = pending.purpose === 'confirm'
+  const failedHere = (status: number, text: string) => (confirming ? ssoConfirmFailed(ctx, status, text, pending.return_to) : failed(ctx, status, text))
+  if (params.get('error')) return failedHere(400, 'Your organization\'s identity provider didn\'t sign you in.')
   const code = params.get('code') ?? ''
   const key = ctx.config.secretKey
   const secret = key && connection.oidc_client_secret ? await unseal(key, 'oidc-client-secret', connection.oidc_client_secret) : null
-  if (!code || code.length > 4096 || !secret) return failed(ctx, 400, 'The identity provider didn\'t send a sign-in code. Please try again.')
+  if (!code || code.length > 4096 || !secret) return failedHere(400, 'The identity provider didn\'t send a sign-in code. Please try again.')
   const discovery = await discover(connection.oidc_issuer!)
   const claims = discovery ? await exchangeCode(discovery, { id: connection.oidc_client_id!, secret }, code, pending.verifier, oidcRedirectUri(ctx, connection.id)) : null
   if (!claims) {
     log('sso_oidc_exchange_failed', { connection: connection.id })
-    return failed(ctx, 502, 'We couldn\'t complete the sign-in with your organization\'s identity provider. Please try again.')
+    return failedHere(502, 'We couldn\'t complete the sign-in with your organization\'s identity provider. Please try again.')
   }
   const identity = checkIdToken(claims, { issuer: connection.oidc_issuer!, clientId: connection.oidc_client_id!, nonce: pending.nonce }, Math.floor(ctx.now / 1000))
   if (typeof identity === 'string') {
     log('sso_oidc_refused', { connection: connection.id, code: identity })
-    return failed(ctx, 400, identity === 'email'
+    return failedHere(400, identity === 'email'
       ? 'Your identity provider didn\'t confirm your e-mail address.'
       : 'Your organization\'s identity provider sent a sign-in we can\'t accept. Please try again.')
   }
+  if (confirming) return ssoConfirmed(ctx, connection, { email: identity.email, authTime: identity.authTime }, pending, requestHash)
   return completeSignIn(ctx, connection, identity, pending)
 }
 

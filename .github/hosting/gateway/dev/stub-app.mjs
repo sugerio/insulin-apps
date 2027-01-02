@@ -42,6 +42,13 @@ async function digest(stream) {
 export default {
   async fetch(request) {
     const url = new URL(request.url)
+    // As a personal app that opts in to AI agents must (DESIGN.md §2.6): a person's own agent (x-suger-client-id, on
+    // mcp) only as Viewer or Editor, and a Viewer only reads. An organization's agent never carries a client id.
+    if (request.headers.get('x-suger-access-via') === 'mcp' && request.headers.has('x-suger-client-id')) {
+      const role = request.headers.get('x-suger-app-role')
+      const reading = request.method === 'GET' || request.method === 'HEAD'
+      if ((role !== 'VIEWER' && role !== 'EDITOR') || (role === 'VIEWER' && !reading)) return Response.json({ error: 'forbidden', role }, { status: 403 })
+    }
     if (request.headers.get('x-suger-access-via') === 'schedule') {
       ticks.push({ ...received(request), path: url.pathname, body: await request.text() })
     }

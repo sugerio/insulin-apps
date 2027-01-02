@@ -27,6 +27,9 @@ agent works in that app, in that organization, **as you**: with your role there,
 Each app is connected separately. Connecting Cap Table doesn't connect Esign, and an agent you connect in one
 organization can't see another.
 
+A personal app, such as Taxi, has no organization. Agents connect to one only once the app turns them on, and then act
+as you with the access you choose: see [Personal apps](#personal-apps).
+
 ## The Connect AI page
 
 Every app has a **Connect AI** page with everything you need to connect an agent to it:
@@ -51,6 +54,9 @@ Everyone who can use the app can open it, Viewers and people with access to spec
   to this app, with who connected it, each with **Disconnect**.
 
 ![The Connect AI page of Cap Table with the MCP server address, the setup for each AI client and the agents connected](/docs/assets/screenshots/platform-connect-ai.png "An app's Connect AI page")
+
+A personal app's Connect AI page is there only once the app turns AI agents on, and it lists only your own agents (see
+[Personal apps](#personal-apps)).
 
 ## Connect your agent
 
@@ -218,7 +224,8 @@ and the agent must connect again. After 30 days, the agent asks you to sign in a
 **Account** → **AI agents** (`https://insulinapps.com/account/agents`) lists every agent you connected, in every app and
 organization, with its app, organization, when it was connected, until when, and when it was last used. **Disconnect**
 stops it at once. Under **Connect an agent**, it lists the apps you can use in your active organization, each with its
-MCP address and a **Connect AI** button that opens that app's Connect AI page.
+MCP address and a **Connect AI** button that opens that app's Connect AI page. Agents you connected to a personal app
+are listed apart, under **Personal apps** (see [Personal apps](#personal-apps)).
 
 ![The AI agents page listing a connected agent with its app and organization, and the apps to connect an agent to](/docs/assets/screenshots/platform-agents.png "Account → AI agents")
 
@@ -243,6 +250,79 @@ A grant also ends when:
   connected by someone who took over your account doesn't survive your recovery);
 - the agent presents a used refresh token or sign-in code;
 - you delete your account.
+
+## Personal apps
+
+A personal app, such as [Taxi](/docs/taxi/overview), is yours alone, not an organization's (see
+[Personal apps](/docs/platform/organizations-and-roles#personal-apps)). You can connect your own AI agents to one only
+once the app turns AI agents on. Until then the app has no Connect AI page, and an agent that tries to connect gets a
+page saying AI agents aren't turned on for the app.
+
+### What turning AI agents on means
+
+An app that turns AI agents on checks, on its own server, what an agent may do there. Each agent acts as you, with the
+access you chose for it:
+
+- **Viewer**: reads.
+- **Editor**: reads and changes.
+
+An agent never gets more than that access, and never more than you can do in the app yourself. The app decides which
+of its records an agent reaches, never more than you can open in your browser; its docs say which. No agent can share
+your records: sharing stays in the browser.
+
+If the app turns AI agents off again, your agents are refused at once but stay connected. They work again if the app
+turns AI agents back on before their 30 days end.
+
+### Connect an agent to a personal app
+
+1. Open the app's Connect AI page: **Settings** → **Connect AI** in the app, or
+   `https://insulinapps.com/apps/<app>/settings/connect-ai`. It has the same setup as every app's, with the app's MCP
+   server, `https://<app>.insulinapps.com/mcp`.
+2. When the agent connects, you may first be asked to **confirm it's you**: an agent that acts as you needs a recent
+   sign-in with your password, your two-step code or a link from your mailbox. See
+   [Confirm it's you](/docs/platform/sign-in-and-security#confirm-its-you).
+3. Your browser then asks **Allow** the agent **to use** the app **as you?** There is no organization to choose. Under
+   **Access**, choose **Viewer** (the default) or **Editor**. **Allow** gives the agent that access for 30 days.
+
+If more than ten minutes have passed since you signed in or confirmed, **Allow** sends you to confirm it's you again,
+then back to a new consent page.
+
+Each time an agent connects, Insulin Apps e-mails you: **An AI agent can now use** the app **as you**, with the
+agent's name, its access and when. If it wasn't you, disconnect the agent on the app's Connect AI page, then change
+your password, which disconnects every AI agent you connected. The e-mail is only a notice: if it can't be sent, the
+agent is still connected, and listed on both pages below.
+
+You can have at most 20 agents connected to one personal app. To connect another, disconnect one first.
+
+### What the agent and the app see
+
+- The agent gets the same four tools. `whoami` shows you, the app and your agent's access, and no organization.
+- The app receives `x-suger-access-via: mcp`, your agent's access as `x-suger-app-role` (`VIEWER` or `EDITOR`) and
+  `x-suger-client-id`, the agent's client id, so its records can show which agent did what. It gets no organization
+  role.
+- Your agents' requests and tool calls count against a rate of their own, for you in that app, apart from your
+  browser and your other apps.
+- While the app has AI agents turned off, the agent's calls get `403` with `{"error":"agent_access_off"}`.
+
+### See and disconnect your personal agents
+
+- On the app's Connect AI page, **Your agents** lists the agents you connected to it: the name each gave itself, its
+  access, when it was connected, last used and when it expires, each with **Disconnect**. **Disconnect all** above the
+  list disconnects every one of them at once.
+- There is no **Everyone's agents**: nobody else sees your agents or can end them. They aren't on any organization's
+  **Settings › OAuth clients**.
+- **Account** → **AI agents** lists them too, under **Personal apps**, each with **Disconnect**. This also works while
+  the app has AI agents turned off.
+
+A personal agent's access also ends when:
+
+- 30 days have passed;
+- you set, change or reset your password, or turn two-step sign-in on or off (this ends **all** your agents);
+- the agent presents a used refresh token or sign-in code;
+- you delete your account, or the operators disable it.
+
+While your account is suspended, your agents are refused; they work again once it is reinstated. Leaving an
+organization doesn't touch them.
 
 ## For MCP client developers
 

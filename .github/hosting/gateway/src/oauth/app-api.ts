@@ -23,9 +23,9 @@ const BROWSER_HEADERS = /^(?:cookie|authorization|origin|referer|sec-fetch-.*|x-
 
 /** The headers every bearer request carries to the app, besides its own content headers. */
 export function bearerHeaders(ctx: Context, app: HostedApp, identity: BearerIdentity, via: AccessVia): Record<string, string> {
-  const client = identity.kind === 'person' ? `Insulin Apps MCP: ${identity.clientName}` : `Insulin Apps API: ${identity.actor.name}`
+  const client = identity.kind === 'service' ? `Insulin Apps API: ${identity.actor.name}` : `Insulin Apps MCP: ${identity.clientName}`
   return {
-    ...identityHeaders(identity.actor, identity.orgId, app, identity.access, via),
+    ...identityHeaders(identity.actor, identity.orgId, app, identity.access, via, { clientId: identity.kind === 'personal' ? identity.clientId : null }),
     Origin: originOf(ctx, app.host),
     'Sec-Fetch-Site': 'same-origin',
     // Header values must be Latin-1 and on one line: anything else in a client's self-given name becomes "?".

@@ -122,7 +122,7 @@ function StartSetupForm({ needsPassword, label }: { needsPassword: boolean; labe
         <TextField id="field-setup-password" label="Your password" name="password" type="password" autoComplete="current-password" maxLength={200}
           hint="To make sure it's you, not someone using a session left open." />
       ) : (
-        <p className="text-sm text-muted-foreground">Your account has no password, so this works within ten minutes of signing in.</p>
+        <p className="text-sm text-muted-foreground">Your account has no password, so this works within ten minutes of <a className="font-medium text-foreground underline underline-offset-4" href="/account/confirm?return=%2Faccount%2Fsecurity">confirming it's you</a>.</p>
       )}
       <div>
         <Button type="submit">{label}</Button>

@@ -312,6 +312,11 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // qc-work-premium-student-parent.json, qc-adapted-work-premium-full-time-student.json and
       // qc-work-premium-couple-student-spouse.json; 2025's cases carry the new answers.
       "QCP.student",
+      // The NL, NS and NB low-income tax reductions with a spouse or partner who died in the year (SUG-11567): ca-2026's
+      // nl-survivor-low-income-reduction.json, ns-survivor-low-income-reduction*.json and
+      // nb-survivor-low-income-reduction.json; 2025's are tested a year back in ca-late-spouse-reduction.test.ts.
+      "HH.lateSpouse",
+      "NS.lateSpouse",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

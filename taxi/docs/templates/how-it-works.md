@@ -386,7 +386,10 @@ document.
     (Income Tax Act, s. 118.91). In Newfoundland and Labrador, Nova Scotia, New Brunswick and Prince Edward Island, the
     low-income tax reduction is only for someone resident in the province on December 31 (Personal info asks, where it
     would be more than $0), and Nova Scotia's and Prince Edward Island's count each spouse's net world income for the
-    year (NS Income Tax Act, s. 35(2); PEI Income Tax Act, s. 32(6));
+    year (NS Income Tax Act, s. 35(2); PEI Income Tax Act, s. 32(6)). So are Nova Scotia's volunteer firefighters and
+    sports and arts credits, Newfoundland and Labrador's physical activity credit and British Columbia's sales tax and
+    renter's credits (Form 479; asked where one would be more than $0), British Columbia's at each spouse's net world
+    income (BC Income Tax Act, ss. 8(1.2) and 8.3(3)); the other Form 479 credits test the last day in Canada;
   - pension income splitting (Form T1032) in a year the couple weren't married or common-law partners all year:
     Personal info asks the spouse who splits, then the months they were, even for a day (line 18), and the split is
     held to half the eligible pension income times those months over 12. Revenu Québec's Schedule Q takes the same
@@ -395,8 +398,8 @@ document.
   31, a split with the final return of a spouse or common-law partner who died (Personal info asks someone widowed on
   December 31; a survivor who married again, or became a common-law partner, in the year of the death isn't asked, and
   such a split isn't handled for them either), property treated as sold when you leave Canada (Forms T1243 and T1161),
-  Nova Scotia's and Prince Edward Island's low-income tax reduction after a sale of property owned on coming to live in
-  Canada in the year, a T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a class 1
+  Nova Scotia's and Prince Edward Island's low-income tax reduction and British Columbia's sales tax and renter's
+  credits after a sale of property owned on coming to live in Canada in the year, a T4 with both CPP and QPP (Form RC381), capital cost allowance for more than one class, a class 1
   building in a separate class chosen for it (Income Tax Regulations 1101(5b.1), with an extra 6% or 2%), a building for
   manufacturing or processing bought or built in the year after November 3, 2025 (with a first-year deduction of up to
   100%), a new purpose-built rental building on Form T776 (1101(1ac.1), with an extra 6%), a farming loss, an amount in a

@@ -486,7 +486,9 @@ questions:
   # cost it takes: a Yes is refused (federal.yaml RES.soldOnArrival; figures, SUG-11565 §2). Asked of a part-year resident
   # who sold real estate (soldProperty) or shares, bonds or fund units (a T5008), only where one of those reductions,
   # before the December 31 test and before choosing who claims it, would be more than $0, on either spouse's return
-  # (NS428.84, PE428.87). Beside the property group rather than a part of it, as it is asked with a T5008 too. A choice
+  # (NS428.84, PE428.87). British Columbia's sales tax and renter's credits count income the same way (BC ITA 8(1.2),
+  # 8.3(3)) and ask it where either, worked out as if eligible, would be more than $0 (BC479.13, BC479.44; figures,
+  # SUG-11939 §3; SUG-12192). Beside the property group rather than a part of it, as it is asked with a T5008 too. A choice
   # with no default, as lateSpouseCohabiting: a card left off the return would be saved as No, which works out the
   # reduction the refusal is for. It stores "yes" or "no" only, kept with the year, seen by whoever can open the profile,
   # never in logs or usage counts (Taxi Lead's approval on SUG-11940, taxi-routine §4).
@@ -497,8 +499,9 @@ questions:
     help: >-
       Real estate, shares, bonds, fund units or other property you sold in {year} that you already owned on the day you
       came to live in Canada, or came back to live here, in {year}. Nova Scotia's and Prince Edward Island's low-income tax
-      reduction counts your income as if you had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2); Prince
-      Edward Island Income Tax Act, s. 32(6)), and this app doesn't work out a gain on such property that way yet.
+      reduction, and British Columbia's sales tax and renter's credits, count your income as if you had lived in Canada
+      all year (Nova Scotia Income Tax Act, s. 35(2); Prince Edward Island Income Tax Act, s. 32(6); British Columbia
+      Income Tax Act, ss. 8(1.2) and 8.3(3)), and this app doesn't work out a gain on such property that way yet.
     options: [yes, no]
     optionLabels:
       yes: "Yes"
@@ -1252,7 +1255,7 @@ questions:
     type: money
     module: credits
     ask: Public transit paid as a senior
-    help: Passes, tickets and fares for local public transit you used in {year}, at the senior fare where there is one, less any amount paid back to you. Ontario gives 15% of up to $3,000 if you were 65 or older on December 31, {lastYear}.
+    help: Passes, tickets and fares for local public transit you used in {year}, at the senior fare where there is one, less any amount paid back to you. Ontario gives 15% of up to $3,000 if you were 65 or older on December 31, {lastYear}. If you moved to or from Canada in {year}, only what you paid while you lived here.
     default: 0
   teacherSupplies:
     type: money
@@ -1385,7 +1388,7 @@ questions:
     type: money
     module: credits
     ask: Physical activity fees to claim on this return
-    help: Fees paid in {year} to register you, your spouse or your children in a program of physical activity, or for membership in an eligible organization. In Newfoundland and Labrador your family can claim up to $2,000 in all; in Manitoba up to $500 for each person (you or your spouse under 25, each child under 18). Claim on one return or split between yours and your spouse's.
+    help: Fees paid in {year} to register you, your spouse or your children in a program of physical activity, or for membership in an eligible organization. In Newfoundland and Labrador your family can claim up to $2,000 in all; in Manitoba up to $500 for each person (you or your spouse under 25, each child under 18). Claim on one return or split between yours and your spouse's. If you moved to or from Canada in {year}, only what you paid while you lived here.
     default: 0
   donations:
     type: money
@@ -1420,7 +1423,7 @@ questions:
       ($300 in Saskatchewan, or $400 for a child with the disability tax credit; $500 in Nova Scotia; $500 in Quebec, for a
       child born from {year-16} to {year-6}; $1,000 in Prince Edward Island). A spouse or partner who lives in another
       province or territory has their own limit. Enter only the part you claim on this return. If your spouse's or
-      partner's return isn't prepared here, what they claim counts in the same limit: this app can't see it.
+      partner's return isn't prepared here, what they claim counts in the same limit: this app can't see it. If you moved to or from Canada in {year}, only what you paid while you lived here.
     default: 0
   homeRenovationExpenses:
     type: money
@@ -2006,6 +2009,11 @@ questions:
   # date of entry or departure (Step 1). A yes or a no only, kept with the year, seen by whoever can open the profile,
   # never in logs or usage counts (Taxi Lead's approval on SUG-11940, taxi-routine §4). No default: unanswered, the
   # reduction isn't worked out.
+  # The Form 479 credits whose Acts name December 31 or the end of the taxation year read it too (federal.yaml RES.dec31;
+  # figures, SUG-11939 §3): of a part-year resident of Nova Scotia with volunteer service or sports and arts fees to claim
+  # (NS479.1, NS479.4), of Newfoundland and Labrador with physical activity fees (NL479.7), and of British Columbia whose
+  # sales tax or renter's credit, worked out as if eligible, would be more than $0 (BC.eligible, BC.spouseQualified).
+  # The same answer, asked in more places, within that approval (SUG-12192, Taxi Lead's decision 2).
   residentDec31:
     type: boolean
     module: about
@@ -2014,7 +2022,9 @@ questions:
       No if you left Canada in {year} and didn't come back to live here before the year ended. Residence for tax, as on
       the rest of this return: someone away for a while who kept their home here is still a resident. The low-income tax
       reduction of Newfoundland and Labrador, Nova Scotia, New Brunswick and Prince Edward Island is only for someone
-      resident in the province on December 31.
+      resident in the province on December 31, and so are Nova Scotia's volunteer firefighters and ground search and
+      rescue credit and children's sports and arts credit, Newfoundland and Labrador's physical activity credit, and
+      British Columbia's sales tax credit and renter's tax credit.
   departureProperty:
     type: boolean
     module: income

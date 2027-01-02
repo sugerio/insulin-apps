@@ -29,12 +29,14 @@ questions:
     help: Its cost. For a class 10.1 car, at most $39,000 plus GST/HST and PST.
   # From 2026, an expense claimed as a medical expense (anyone's, in any year) isn't a qualifying expenditure for the home
   # accessibility tax credit: Income Tax Act 118.041(1) "qualifying expenditure" (k), and 118.041(4) repealed, by
-  # Bill C-15, S.C. 2026, c. 3, s. 42, in force January 1, 2026.
+  # Bill C-15, S.C. 2026, c. 3, s. 42, in force January 1, 2026. Someone who moved to or from Canada enters only what they
+  # paid while resident, as for every credit here (federal.yaml, above RES.days; BC ITA 143 for British Columbia's home
+  # renovation credit, which reads it; figures, SUG-11939 §3).
   homeAccessibility:
     type: money
     module: credits
     ask: Home accessibility renovations not claimed as medical expenses
-    help: Up to $20,000 to make a home safer or easier to use for someone 65 or older or with the disability tax credit. From {year}, leave out what you or anyone else claims as a medical expense, in any year; it can't be claimed here too.
+    help: Up to $20,000 to make a home safer or easier to use for someone 65 or older or with the disability tax credit. From {year}, leave out what you or anyone else claims as a medical expense, in any year; it can't be claimed here too. If you moved to or from Canada in {year}, only what you paid while you lived here.
     default: 0
   # The Bank of Canada's 2026 average isn't published until the last business day of 2026 (federal.yaml, bocCadPerUsd):
   # no 2025 rate here.

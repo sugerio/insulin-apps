@@ -880,7 +880,7 @@ lines:
     formula: >-
       line.ST.scope + line.CALSCOPE.coverage + line.CALSCOPE.youngChild + line.CALSCOPE.hsa + line.CALSCOPE.agiLimitation
       + line.CALSCOPE.militaryPay + line.CALSCOPE.kiddie + line.CALSCOPE.credits + line.CALSCOPE.scheduleCa
-      + line.CALSCOPE.amtiExclusion + if(line.F3514.1a >= 0, 0, 0)
+      + line.CALSCOPE.amtiExclusion + line.CALSCOPE.f3532 + if(line.F3514.1a >= 0, 0, 0)
   # A Form 1099-R marked as a Form RRB-1099-R: California subtracts its taxable part (Schedule CA instructions, line
   # 5a/5b), but a Form RRB-1099-R has no distribution code and no taxable amount for Taxi's 1099-R to carry, and its
   # taxable part is figured with the Simplified Method or the General Rule (IRS Pub. 575, "Form RRB-1099-R"), which Taxi

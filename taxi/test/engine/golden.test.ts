@@ -274,6 +274,12 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "S3.4",
       "NYS.ownClaimedOnNyReturn",
       "NYS.claimedOnNyReturn",
+      // FTB 3532 (SUG-9232): lines 3a, 3b and 4 of someone 19 or older or with income, and line 5's half days with a
+      // spouse in the home: non-zero in us-2026's ca-hoh-*.json; 2025's figures cases are run in its PR (SUG-9177 §5).
+      "DEP.f3532SpouseInHome",
+      "F3532.3a",
+      "F3532.3b",
+      "F3532.4",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },
@@ -315,6 +321,10 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // nb-survivor-low-income-reduction.json; 2025's are tested a year back in ca-late-spouse-reduction.test.ts.
       "HH.lateSpouse",
       "NS.lateSpouse",
+      // Nova Scotia's and Prince Edward Island's reductions refuse a sale of property owned on coming to live in Canada in
+      // the year (SUG-11940): ca-2026's ns-newcomer-arrival-property-refused.json; 2025's are tested a year back in
+      // ca-part-year-reduction.test.ts.
+      "RES.soldOnArrival",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

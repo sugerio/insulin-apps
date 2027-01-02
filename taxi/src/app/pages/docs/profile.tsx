@@ -153,6 +153,17 @@ export const profile: DocTopic = {
             resident's spouse amount, not prorated, can take up more of it. Where a limit lowers an amount, Finish and the worksheet say so,
             and Schedule 5 and the Form 428 show a full-year resident's working wherever the rows can still add up.
           </p>
+          <p>
+            In Newfoundland and Labrador, Nova Scotia, New Brunswick and Prince Edward Island, the low-income tax reduction is only for someone
+            resident in the province on December 31: Personal info asks a person who moved whether they were a resident of Canada on December 31,
+            where the reduction would be more than $0 (when both spouses' returns are prepared here in the same province, the one with less of the
+            province's tax isn't asked once the other is known to have been resident then, unless in New Brunswick or Prince Edward Island some of
+            it is left for them). Someone who left Canada in the year and didn't come back before it ended can't claim it
+            (in Newfoundland and Labrador, they can still take the part their spouse or partner doesn't use). In Nova Scotia and Prince Edward Island,
+            it counts each spouse's income as if they had lived in Canada all year: their net world income, line 23600 plus their income from
+            outside Canada while not resident. See{" "}
+            <DocLink to="tax-basics" section="moved-reduction">The low-income tax reduction of someone who moved to or from Canada</DocLink>.
+          </p>
         </>
       ),
     },

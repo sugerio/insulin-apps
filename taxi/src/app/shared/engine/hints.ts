@@ -65,7 +65,7 @@ export function findHints(rules: RuleSet, input: EngineInput, refile: Refile = r
         const after = leastOutcome(rules, changedInput);
         effect = after === null ? null : after.sub(before);
         if (hint.unanswered && (effect === null || effect.lt(SMALLEST_SAVING))) {
-          const atBest = combinedOutcome(rules, decide(rules, whatIfInput(rules, changedInput, "atBest")));
+          const atBest = combinedOutcome(rules, decide(rules, whatIfInput(rules, changedInput, "atBest", hint.unanswered.questions)));
           if (atBest !== null && atBest.sub(before).gte(SMALLEST_SAVING)) [words, effect] = [hint.unanswered, null];
         }
       }

@@ -371,9 +371,11 @@ export interface Hint {
   /**
    * For such a hint, with no `amount`: what it says instead, with no amount, when its what-if saves $1 or more only once
    * the questions with a `whatIf` it reads unanswered are answered at best (Filing jointly may raise your refund through
-   * Schedule 3-A).
+   * Schedule 3-A). With `questions`, only those are answered at best, the others counted as their `counts` answer, so
+   * the words speak only of the questions they name: another rule set's question with a `whatIf` (New Jersey's
+   * exemptions, which its NJ-1040NR's own hints speak of) can't make them show (SUG-14470).
    */
-  unanswered?: { title: string; text: string };
+  unanswered?: { title: string; text: string; questions?: string[] };
 }
 
 /**
@@ -1249,7 +1251,7 @@ export const compiledRulesSchema = z.strictObject({
       effectLabel: z.string().optional(),
       filingStatus: z.enum(["joint", "separate"]).optional(),
       onlyIfSaving: z.boolean().optional(),
-      unanswered: z.strictObject({ title: z.string(), text: z.string() }).optional(),
+      unanswered: z.strictObject({ title: z.string(), text: z.string(), questions: z.array(z.string()).optional() }).optional(),
     }),
   ),
   outcome: z.string().optional(),
@@ -1576,7 +1578,15 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(hint.effectLabel === undefined ? {} : { effectLabel: text(entry, hint.effectLabel) }),
       ...(hint.filingStatus === undefined ? {} : { filingStatus: hint.filingStatus }),
       ...(hint.onlyIfSaving === undefined ? {} : { onlyIfSaving: hint.onlyIfSaving }),
-      ...(hint.unanswered === undefined ? {} : { unanswered: { title: text(entry, hint.unanswered.title), text: text(entry, hint.unanswered.text) } }),
+      ...(hint.unanswered === undefined
+        ? {}
+        : {
+            unanswered: {
+              title: text(entry, hint.unanswered.title),
+              text: text(entry, hint.unanswered.text),
+              ...(hint.unanswered.questions === undefined ? {} : { questions: hint.unanswered.questions }),
+            },
+          }),
     });
   }
 
@@ -2426,6 +2436,11 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (hint.filingStatus !== undefined && hint.kind !== "info") fail(entry, "Only an info hint changes the filing status: the person changes it on Personal info");
     if (hint.onlyIfSaving && (hint.kind !== "info" || !whatIf)) fail(entry, "onlyIfSaving is for an info hint with a change");
     if (hint.unanswered && (!hint.onlyIfSaving || hint.amount)) fail(entry, "unanswered is for an info hint shown only when it saves (onlyIfSaving), with no amount");
+    for (const id of hint.unanswered?.questions ?? []) {
+      const question = ruleSet.questions.get(id);
+      if (question === undefined) fail(entry, `unanswered.questions: no question ${id}`);
+      else if (question.whatIf === undefined || question.dependant || question.type === "count") fail(entry, `unanswered.questions: ${id} is an adult's yes/no or choice with a whatIf`);
+    }
   }
 
   // A form's formulas: which returns get it (yes/no), each amount and count a number, each tick and condition yes/no. A bracket table

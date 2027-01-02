@@ -1038,6 +1038,29 @@ export class Evaluation {
           const issuers = new Set((node.items ?? []).filter((item) => !item.value.isZero()).map((item) => item.issuer!.trim().toLowerCase()));
           return { value: Dec.of(issuers.size), status: node.status };
         }
+        if (formula.name === "anyYounger") {
+          // The dependants on this one's return who are younger (a later birth date, or the same one and before it in the
+          // year's order, as forms.ts lists a table's youngest first), youngest first: each one's line is read only while
+          // none read before it is 1, so an older one's questions wait for the younger ones'.
+          const id = (formula.args[0] as Extract<Formula, { kind: "ref" }>).path.slice(2).join(".");
+          const self = this.input.family.dependants.find((each) => each.id === personId);
+          if (self === undefined) throw new EngineError("ENGINE_RULES", "anyYounger is read in a line for each dependant");
+          const claimed = this.dependantsOf(self.claimedBy ?? this.selfId());
+          const at = claimed.indexOf(self);
+          const younger = claimed
+            .filter((each, index) => each.birthDate > self.birthDate || (each.birthDate === self.birthDate && index < at))
+            .sort((one, two) => (one.birthDate === two.birthDate ? 0 : one.birthDate < two.birthDate ? 1 : -1));
+          const statuses: Status[] = [];
+          for (const each of younger) {
+            const key = `${each.id}:line.${id}`;
+            reads.push(key);
+            const node = this.node(key);
+            if (node.value === null) return MISSING;
+            statuses.push(node.status);
+            if (node.value instanceof Dec && node.value.eq(1)) return { value: Dec.of(1), status: worst(...statuses) };
+          }
+          return { value: Dec.of(0), status: worst(...statuses) };
+        }
         if (formula.name === "sumBefore") {
           // The return's list of a dependant line holds one value per dependant on it, in the year's order: the values
           // before this dependant's are added up.

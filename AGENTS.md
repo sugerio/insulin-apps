@@ -124,10 +124,11 @@ client registration per agent, and API clients (OAuth clients, stored as service
 - **Connect AI.** Every app's Connect AI page (`insulinapps.com/apps/<app>/settings/connect-ai`, open to everyone who
   can use the app) gives the MCP server and the setup for Claude Code, Codex, Gemini CLI, opencode, Claude.ai and
   ChatGPT, and lists the person's agents; the organization's owners and admins see and disconnect everyone's there.
-- **API clients are the organization's.** Only the organization's Owners and Admins create, rename, change the role of,
-  rotate and delete an app's OAuth clients, on its API access page (`/apps/<app>/settings/api`); an app's Admins by
-  grant can't. Everyone who can use the app sees the list, never a secret. Rotating keeps the previous secret valid for
-  24 hours. Stored credentials stay with the app's admins, on the integrations page.
+- **API clients are the organization's** (a personal app's are each person's own, above). Only the organization's
+  Owners and Admins create, rename, change the role of, rotate and delete an app's OAuth clients, on its API access page
+  (`/apps/<app>/settings/api`); an app's Admins by grant can't. Everyone who can use the app sees the list, never a
+  secret. Rotating keeps the previous secret valid for 24 hours. Stored credentials stay with the app's admins, on the
+  integrations page.
 - **The organization's OAuth clients.** Its Owners and Admins, and no one else, see every app's OAuth clients and
   everyone's AI agents at `insulinapps.com/settings/oauth-clients`, with who created each, when and when it was last
   used. They revoke one there (its access ends at once and it stays listed, marked revoked) or delete it; nobody sees

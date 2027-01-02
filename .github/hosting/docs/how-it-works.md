@@ -85,7 +85,8 @@ and **Connect AI** pages on `insulinapps.com`, which show the app's first level 
 
 An app learns where those pages are from `/__insulin/me`, whose `settings` gives each page's address, or null where you
 can't use it. A personal app, such as Taxi, has no **People** page: its `settings` come from you alone, never from an
-organization. Of its other three pages, only **Connect AI** is there, and only once the app turns AI agents on.
+organization. Of its other three pages, only **API access** and **Connect AI** are there, and only once the app turns AI
+agents and API clients on.
 
 ## How a request reaches an app
 
@@ -112,8 +113,8 @@ These headers reach the app on every request from a person, an AI agent or an OA
 
 | Header | Value |
 |---|---|
-| `x-suger-user-id` | The person's id, or the OAuth client's |
-| `x-suger-user-email` | Their e-mail address, URL-encoded. An OAuth client's is `<id>@service-accounts.invalid` |
+| `x-suger-user-id` | The person's id, or an organization's OAuth client's (a personal app's API client sends its person's) |
+| `x-suger-user-email` | Their e-mail address, URL-encoded. An organization's OAuth client's is `<id>@service-accounts.invalid`; a personal app's API client sends its person's |
 | `x-suger-user-name` | Their name, URL-encoded |
 | `x-suger-organization-id` | The organization the request acts in; for a personal app, the person's own id |
 | `x-suger-app-id` | `insulin-apps-<app>` |

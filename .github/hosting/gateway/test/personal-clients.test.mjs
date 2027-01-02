@@ -652,6 +652,30 @@ test('T-PAGE-8, T-PAGE-9: another person\'s client id, and the person\'s own cli
   assert.notEqual((await unconfirmed.client.get(apiPage())).status, 200)
 })
 
+test('T-PAGE-9: a session that ends between loading the request and its write changes nothing, and Sign in again comes back to the page', async () => {
+  const person = await h.user()
+  const made = await created(person)
+  const [{ id_hash: session }] = await h.sql('SELECT id_hash FROM sessions WHERE user_id = ?1', person.id)
+  // The request loads the session, touching it (last seen over an hour ago), and then it ends before the write, as a
+  // sign-out in another tab would: a trigger on that touch, for this session only.
+  await h.sql('UPDATE sessions SET last_seen_at = ?2 WHERE id_hash = ?1', session, Date.now() - 2 * HOUR)
+  await h.sql(`CREATE TRIGGER test_session_ends_mid_request AFTER UPDATE OF last_seen_at ON sessions WHEN NEW.id_hash = '${session}' BEGIN UPDATE sessions SET expires_at = 1 WHERE id_hash = NEW.id_hash; END`)
+  try {
+    const before = JSON.stringify(await h.sql('SELECT * FROM personal_clients WHERE id = ?1', made.id))
+    const ended = await post(person, made.id, 'delete')
+    assert.equal(ended.status, 409, ended.text.slice(0, 400))
+    assert.match(ended.text, /Your session ended or your sign-in details changed: sign in again/)
+    assert.equal(JSON.stringify(await h.sql('SELECT * FROM personal_clients WHERE id = ?1', made.id)), before, 'nothing changed')
+    const href = unescape(/href="([^"]*\/login\?return_to=[^"]*)"/.exec(ended.text)?.[1] ?? '')
+    const back = apiPage()
+    assert.equal(new URL(href, h.url('apex', '/')).searchParams.get('return_to'), back)
+    const login = await h.client().get(new URL(href, h.url('apex', '/')).href)
+    assert.ok(unescape(login.text).includes(`name="return_to" value="${back}"`), 'the sign-in comes back to the API access page')
+  } finally {
+    await h.sql('DROP TRIGGER test_session_ends_mid_request')
+  }
+})
+
 test('T-PAGE-10: an organization app\'s page is as before, and New secret is a 404 there', async () => {
   const owner = await h.user()
   const orgId = await h.org(owner.client, 'Org Page Org')

@@ -282,8 +282,8 @@ section open in it).
     person can't use the app, and the apex's origin as `apex`), and they render with that app's own level 1, so they
     read as part of the app. A personal app (§2.6) puts a switcher of its own (the person's records and those shared
     with them) in the organization switcher's place, and its level 2 never has People: `/__insulin/me` gives its
-    `settings` from the person alone, never from an organization, with `users` always null, Connect AI given when the
-    app opts in to AI agents (`agentAccess`, §2.6), integrations and API access null. The app shows Settings only when
+    `settings` from the person alone, never from an organization, with `users` always null, API access and Connect AI
+    given when the app opts in (`agentAccess`, §2.6), and integrations null. The app shows Settings only when
     its level 2 has an item, and links only the pages it is given;
   - at the bottom, the person: their initials and name, with Account and Sign out.
 - **Level 2, the section column** (224px; 56px collapsed): shown when the open level-1 item has sub-items, which it
@@ -318,10 +318,10 @@ pages (landing, sign-in, the docs), invitations, the consent page and the messag
   children (they are the app's own level 2); then Docs (`https://<app>.insulinapps.com/docs`) and Settings. Settings'
   level 2 is the app's own settings items that role reaches, on the app's host, then People, Integrations, API access
   and Connect AI; Settings links to its first item. A personal app's is built from the person alone, with no
-  organization needed: its settings items, then only the pages that serve a personal app (Connect AI when it opts in;
-  any other answers 404, §2.6), never People. The breadcrumb starts with the app: Cap Table › Settings › People. A
-  personal app's settings pages have no organization switcher: in its place, the app's menu, with Open <App> and All
-  apps; Account and Sign out stay in the person's menu.
+  organization needed: its settings items, then only the pages that serve a personal app (API access and Connect AI
+  when it opts in; any other answers 404, §2.6), never People. The breadcrumb starts with the app: Cap Table ›
+  Settings › People. A personal app's settings pages have no organization switcher: in its place, the app's menu,
+  with Open <App> and All apps; Account and Sign out stay in the person's menu.
 - The open level-1 item whose level 2 holds the page has `aria-current="true"`; the page's own item `"page"`.
 - The organization switcher also links **All apps** (the home page). Switching from a page opened with `?org=` comes
   back without it, so the page shows the organization just chosen.
@@ -404,7 +404,8 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
   session exists. Codes are RFC 6238, SHA-1, 6 digits, 30 seconds, ±1 step, and a used step is never accepted twice.
   Ten wrong app codes in a row, across sign-ins, pause app codes for an hour (recovery codes still work) and e-mail the
   person once. The secret is stored encrypted (AES-256-GCM with `GATEWAY_SECRET_KEY`).
-- **Confirm it's you** (`/account/confirm`). Allowing an AI agent for a personal app (§2.6) needs a session whose
+- **Confirm it's you** (`/account/confirm`). Allowing an AI agent for a personal app (§2.6), and creating a personal
+  app's API client, rotating its secret, giving it a new one or raising it to Editor (§5.3.2), need a session whose
   holder proved a credential in the last ten minutes: a password, a two-step code, a link from their mailbox, or an
   identity provider's own report of a sign-in in the last five minutes. Signing in through Google or single sign-on
   alone doesn't count, since an existing session there would. Otherwise the person confirms, on the apex, with the

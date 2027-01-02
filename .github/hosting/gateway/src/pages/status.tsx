@@ -245,7 +245,7 @@ export function sessionEndedPage(ctx: Context, returnTo: string): Response {
   return messagePage(ctx, 409, "Please sign in again", (
     <>
       <p>Your session ended or your sign-in details changed: sign in again. Nothing was changed.</p>
-      <ButtonLink href={withReturnTo("/login", returnTo)} primary>
+      <ButtonLink href={withReturnTo("/login", apexUrl(ctx, returnTo))} primary>
         Sign in again
       </ButtonLink>
     </>

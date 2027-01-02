@@ -209,13 +209,14 @@ The app's own answers pass through unchanged. These come from Insulin Apps befor
 | `401 invalid_request` | The path isn't under `/api/`. |
 | `403 no_app_access` | The OAuth client no longer has a role in the app. |
 | `403 agent_access_off` | A personal app that has API access turned off. |
-| `429 rate_limited` | Too many requests from this OAuth client; wait for `Retry-After` (60 seconds). |
+| `429 rate_limited` | Too many requests from this OAuth client (for a personal app, from all your API clients and AI agents in that app together); wait for `Retry-After` (60 seconds). |
 | `502 bad_gateway`, `503 unavailable` | The app can't be reached right now; try again later. |
 
 ## What the app sees
 
 The app gets the same identity headers as for a person, with the OAuth client in place of the person. Apps call it a
-service account:
+service account. (A personal app's API client acts as you instead: see
+[API clients for a personal app](#api-clients-for-a-personal-app).)
 
 | Header | Value |
 |---|---|

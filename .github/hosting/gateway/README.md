@@ -94,7 +94,7 @@ The deploy pipeline generates the production wrangler config from this list; kee
 | crons | trigger | `*/5 * * * *` (the apps' tick, `src/scheduled.ts`) and `17 3 * * *` (the daily cleanup) |
 | `APP_<APP>` | service | one per app, e.g. `APP_CAPTABLE` → `insulin-apps-captable` |
 | `SITE_DOMAIN` | var | e.g. `insulinapps.com` |
-| `SITE_APP_<APP>` | var | one per app, named like its binding (`SITE_APP_CAPTABLE`): JSON (a string, or an already-parsed object) `{ "name", "title", "summary", "binding", "source", "permissions", "publicPaths", "scheduled", "navigation", "clientSettings", "personal", "agentAccess", "mailSender" }`; `permissions` is the app's catalog from its `package.json` (`insulin.permissions`), `publicPaths` its paths for people without an account (`insulin.publicPaths`), `scheduled` the path its tick goes to, or null (`insulin.scheduled`), `navigation` its level 1 and its own settings items (`section: "settings"`, at most 4), which the app's settings pages show in level 1 and first in Settings' level 2 (`insulin.navigation`, DESIGN.md §3.2; missing in an older list, it is empty), and `clientSettings` its page for each OAuth client, `{path, description?}` or null (`insulin.clientSettings`, DESIGN.md §5.3.1), which the API access page links for owners and admins, and `personal` true for a personal app (`insulin.personal`, DESIGN.md §2.6), which may then have no `permissions` or `clientSettings`, `agentAccess` true for a personal app that lets people connect their own AI agents (`insulin.agentAccess`, DESIGN.md §2.6), left out otherwise, and `mailSender` the local part its mail goes from at `EMAIL_FROM`'s domain (`insulin.mailSender`, DESIGN.md §8.2), 1 to 64 lowercase letters, digits or hyphens; a malformed list fails closed. The deploy leaves out `binding` (the gateway takes `APP_<APP>` from the name; one given must match) and every field that is null or empty, so the list fits Cloudflare's 5 KB a variable, and refuses one over 5,000 bytes |
+| `SITE_APP_<APP>` | var | one per app, named like its binding (`SITE_APP_CAPTABLE`): JSON (a string, or an already-parsed object) `{ "name", "title", "summary", "binding", "source", "permissions", "publicPaths", "scheduled", "navigation", "clientSettings", "personal", "agentAccess", "mailSender" }`; `permissions` is the app's catalog from its `package.json` (`insulin.permissions`), `publicPaths` its paths for people without an account (`insulin.publicPaths`), `scheduled` the path its tick goes to, or null (`insulin.scheduled`), `navigation` its level 1 and its own settings items (`section: "settings"`, at most 4), which the app's settings pages show in level 1 and first in Settings' level 2 (`insulin.navigation`, DESIGN.md §3.2; missing in an older list, it is empty), and `clientSettings` its page for each OAuth client, `{path, description?}` or null (`insulin.clientSettings`, DESIGN.md §5.3.1), which the API access page links for owners and admins, and `personal` true for a personal app (`insulin.personal`, DESIGN.md §2.6), which may then have no `permissions` or `clientSettings`, `agentAccess` true for a personal app that lets people connect their own AI agents and use their own API clients (`insulin.agentAccess`, DESIGN.md §2.6), left out otherwise, and `mailSender` the local part its mail goes from at `EMAIL_FROM`'s domain (`insulin.mailSender`, DESIGN.md §8.2), 1 to 64 lowercase letters, digits or hyphens; a malformed list fails closed. The deploy leaves out `binding` (the gateway takes `APP_<APP>` from the name; one given must match) and every field that is null or empty, so the list fits Cloudflare's 5 KB a variable, and refuses one over 5,000 bytes |
 | `GOOGLE_CLIENT_ID` | var | optional; empty hides Google sign-in |
 | `GOOGLE_CLIENT_SECRET` | secret | required when `GOOGLE_CLIENT_ID` is set |
 | `TURNSTILE_SITE_KEY` | var | required |
@@ -128,9 +128,10 @@ the expiry five minutes ahead in epoch seconds and the signature an HMAC-SHA256 
 `v1|<app>|<organization>|<person>|<expiry>` with a key derived from `GATEWAY_SECRET_KEY` (HKDF-SHA256, info
 `insulin-apps:member-lookup`). A request on a public path carries only `x-suger-app-id` and
 `x-suger-access-via: public`, and the five-minute tick only `x-suger-app-id` and `x-suger-access-via: schedule`. A
-personal app that opts in to AI agents (`agentAccess`) also receives `x-suger-client-id` on `mcp`, the agent's
-registration id (`mcp_…`, opaque, the same across its grants), with `x-suger-app-role` `VIEWER` or `EDITOR` and no
-organization role, permissions or member lookup; no organization's app ever receives it. The
+personal app that opts in (`agentAccess`) also receives `x-suger-client-id`: on `mcp` the agent's registration id
+(`mcp_…`, opaque, the same across its grants), on `api` the person's API client's id (`ia_psa_…`, the same across its
+secrets), with `x-suger-app-role` `VIEWER` or `EDITOR` and no organization role, permissions or member lookup; no
+organization's app ever receives it. The
 app role is `ADMIN`, `EDITOR` or `VIEWER`: organization owners and admins are admins in every app, and a custom role is
 sent as the least built-in role that has its permissions (DESIGN.md §2.4). Every incoming `x-suger-*` header and the gateway's cookies are removed first. User, organization and
 invitation ids are random UUIDs (`crypto.randomUUID()`), so apps receive UUIDs as user and organization ids.
@@ -248,13 +249,15 @@ keys: in a browser the widget loads from `challenges.cloudflare.com` and always 
 `cf-turnstile-response=XXXX.DUMMY.TOKEN.XXXX`. With `SITE_ENV=test` that token is checked locally, with no network
 call. Google sign-in is off locally.
 
-### A personal app that lets AI agents in
+### A personal app that lets AI agents and API clients in
 
 `npm run dev` runs the stub app twice: as `captable`, an organization's app, and as `diary` (stub-personal), a personal
 app that sets `agentAccess` (DESIGN.md §2.6), as no app on `main` does yet. So a person can connect an MCP client to
 `http://diary.insulinapps.localhost:8787/mcp` on the local stack: Confirm it's you, the consent page with Viewer or Editor,
-the personal Connect AI page and Account → AI agents. The stub behaves as such an app must: it answers 403 to an agent
-(a request on `mcp` with `x-suger-client-id`) whose role isn't `VIEWER` or `EDITOR`, and to a Viewer's change.
+the personal Connect AI page and Account → AI agents; and make their own API clients on Diary's API access page, then
+call `http://diary.insulinapps.localhost:8787/api/echo` with a client's token. The stub behaves as such an app must, on
+`mcp` and `api` alike: to a request for the person (their own id as the organization's), it answers 403 when the role
+isn't `VIEWER` or `EDITOR`, when `x-suger-client-id` is missing or malformed, and to a Viewer's change.
 
 ### With Cap Table
 
@@ -371,7 +374,8 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   |---|---|---|
   | Create, New secret | the new one | none yet |
   | Rotate | the new one, and the replaced one for 24 hours | the current secret's and the replaced one's, until it ends |
-  | Revoke previous secret now, or a second rotation | the current one | the current secret's |
+  | Revoke previous secret now | the current one | the current secret's |
+  | A second rotation | the new one, and the one it replaced for 24 hours; the one before those stops | those two secrets'; the stopped one's stop at once |
   | Password, two-step sign-in, account disabled | none (Needs a new secret) | none |
   | Suspended | none while it lasts | none while it lasts |
   | Delete, account deleted | none | none |

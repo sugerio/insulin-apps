@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ErrorSummary, Notice, PostButton, SelectField, TextField } from "@/components/forms"
 import { Container, PageHeader } from "@/components/layout"
+import { cn } from "@/lib/utils"
 import type { HostedApp } from "../config.ts"
 import type { Context } from "../context.ts"
 import { appSettingsPath, appUrl, originOf } from "../context.ts"
@@ -374,10 +375,13 @@ function PersonalSecretCard({ ctx, app, secret }: { ctx: Context; app: HostedApp
   )
 }
 
-/** Where a fresh sign-in is missing: the way to Confirm it's you, coming back to this page. */
+/** Where a fresh sign-in is missing: the way to Confirm it's you, coming back to this page. Its label wraps, to fit 320px. */
 function ConfirmLink({ app, children }: { app: HostedApp; children: ReactNode }) {
   return (
-    <a className={buttonVariants({ variant: "outline", size: "sm" })} href={confirmHref(appSettingsPath(app, "api"))}>
+    <a
+      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-auto min-h-8 max-w-full py-1 whitespace-normal")}
+      href={confirmHref(appSettingsPath(app, "api"))}
+    >
       {children}
     </a>
   )

@@ -611,6 +611,19 @@ test('T-PAGE-3: Create, Rotate, New secret and a raise need a sign-in in the las
   assert.match((await person.client.get(apiPage())).text, />Rotate secret</)
 })
 
+test("T-PAGE-3 (narrow): without a fresh sign-in, Confirm it's you wraps, so the page fits a 320px window", async () => {
+  // Kept on one line by the button's whitespace-nowrap, the link was 380px wide and the page scrolled sideways at 320px.
+  const has = (classes, name) => classes.split(' ').includes(name)
+  const person = await h.user()
+  await setFresh(person.id, 20 * MINUTE)
+  const page = await person.client.get(apiPage())
+  assert.equal(page.status, 200)
+  const link = /<a class="([^"]*)" href="\/account\/confirm\?return=[^"]*">Confirm it(?:&#x27;|')s you to create or replace a secret<\/a>/.exec(page.text)?.[1]
+  assert.ok(link, "the Confirm it's you link")
+  for (const wanted of ['whitespace-normal', 'max-w-full', 'h-auto', 'min-h-8']) assert.ok(has(link, wanted), `${wanted}: ${link}`)
+  assert.doesNotMatch(link, /whitespace-nowrap|(?:^| )h-8(?: |$)/, link)
+})
+
 test('T-PAGE-4: at most five clients per person and app; the sixth is refused with the page', async () => {
   const person = await h.user()
   for (let n = 1; n <= 5; n += 1) await created(person, { name: `Program ${n}` })

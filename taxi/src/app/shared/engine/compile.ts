@@ -141,7 +141,7 @@ const sourceHint = z.strictObject({
   filingStatus: z.enum(["joint", "separate"]).optional(),
   onlyIfSaving: z.boolean().optional(),
   /** What an onlyIfSaving hint says, with no amount, when it saves only with answers nobody gave yet: see Hint.unanswered. */
-  unanswered: z.strictObject({ title: z.string().min(1), text: z.string().min(1) }).optional(),
+  unanswered: z.strictObject({ title: z.string().min(1), text: z.string().min(1), questions: z.array(z.string().min(1)).min(1).optional() }).optional(),
 });
 
 const sourceFormula = z.string().min(1);

@@ -154,8 +154,11 @@ states:
           York (by the volume of business), and pay for an earlier year's work when some of that job's workdays then or in
           {year} were outside New York (by that year's workdays). For a part-year resident, it takes your wages and
           interest of the time you lived in New York, and your New York job's wages of the rest of the year, as you entered
-          them. It doesn't include pay or interest you earned before moving out of New York but received only after {year},
-          which Form IT-203 for {year} takes in both of its columns (Tax Law 639).
+          them, and stops the return for pay or interest that accrued at your move but that you receive only after {year}:
+          if you moved out of New York, pay or interest you had earned or been awarded before the move; if you moved in,
+          pay for work outside New York State, or interest, fixed before the move. Form IT-203 for {year} counts such an
+          item in its Federal amount column, and for a move out in its New York State amount column too (Tax Law 639; Form
+          IT-225, A-115), and a later year's New York return leaves it out (639(c); S-129).
         toDo:
           alone: >-
             New York: Form IT-203 comes after the federal forms, with Form IT-2 for your W-2s. Still to do by hand: your
@@ -752,18 +755,23 @@ lines:
     source: >-
       IT-201-I (2026), Who must file: a New York State resident; IT-203-I (2026), Who must file: a part-year resident
       files Form IT-203
-  # 2025's line, for a part-year resident's Form IT-203 too: its itemized deduction is Form IT-196's (line 33), which
-  # takes the STAR credit and the other property tax credits off line 6 and subtraction F off line 41, so those are asked
-  # of a part-year resident who may itemize, as of a resident.
+  # 2025's line, for every Form IT-203 prepared here too: its itemized deduction is Form IT-196's (line 33), which takes
+  # the STAR credit and the other property tax credits off line 6 and subtraction F off line 41 for a resident, a
+  # part-year resident and a nonresident alike, so those are asked of anyone whose New York return here may itemize. A
+  # nonresident all year wasn't asked them (#308; the tax check SUG-14888's N2: New York's tax too low). A couple not
+  # filing jointly must itemize together when both New York returns are here and required (Tax Law 615(b)(1)), a Form
+  # IT-203 included: NYS.itemizes' own test (N1), in place of 2025's test that the spouse lived in New York.
   NYS.lowersCanChange:
     label: Subtraction F and the property tax credits can change the New York return worked out here (1 for yes)
     formula: >-
-      if(line.NYS.files == 0 and line.NYPY.is == 0, 0, if(line.IT201.19 > line.NYS.peaseFloor or line.NYS.itemizedAtMost > line.NYS.standard, 1,
-      if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear and spouse.person.province == "NY"
+      if(line.NYS.files == 0 and line.NYNR.preparedHere == 0, 0, if(line.IT201.19 > line.NYS.peaseFloor or line.NYS.itemizedAtMost > line.NYS.standard, 1,
+      if((line.US.separate == 1 or line.US.marriedHoh == 1) and family.partnerInYear
+      and (line.NYS.files == 1 or line.NYNR.itemizingRule == 1) and (spouse.line.NYS.files == 1 or spouse.line.NYNR.itemizingRule == 1)
       and line.US.livingApart == 0 and spouse.line.US.livingApart == 0, 1, 0)))
     source: >-
       Instructions, line 34: the larger of the standard deduction and Form IT-196 (NYS.itemizes); IT-203-I (2026), line
-      33: Form IT-196 for a part-year resident who itemizes
+      33: Form IT-196 for a nonresident or part-year resident who itemizes; IT-196-I (2026), lines 5 through 7 and line
+      41, for resident, nonresident and part-year resident filers alike
 
   # Refusals. ST.scope (state-returns.yaml) refuses a part-year resident or nonresident, wages or state tax withheld for
   # another state or for none named, and spouses filing jointly who lived in two states, in New York's words: it takes

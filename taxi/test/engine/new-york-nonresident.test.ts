@@ -476,6 +476,33 @@ describe("what Form IT-203's first build refuses (Figures SUG-12306 §14)", () =
   });
 });
 
+describe("Form IT-203's itemized deduction (line 33, Form IT-196)", () => {
+  it("takes subtraction F and the property tax credits off a nonresident's Form IT-196, as a resident's, and names Form IT-249", () => {
+    // ny-nr-itemized-ltc: the New Jersey resident with $85,000 of New York wages, itemizing $12,000 of medical expenses, $4,000
+    // of them long-term care premiums, and $9,000 of real estate tax. IT-196-I (2026)'s lines 5 through 7 and 41 apply to
+    // every filer of Form IT-196: subtraction F is 0.3333 × $5,625 = $1,875, line 41 $4,100 + $1,875 = $5,975, line 49
+    // $10,625, taxable $74,375, tax $586 + 5.4% × $60,475 = $3,851.65 → $3,852. Taxi asked neither of a nonresident
+    // (#308; the tax check SUG-14888's N2): line 46 was $3,750, New York's tax $102 too low.
+    const itemizer = golden("ny-nr-itemized-ltc");
+    expect(lines(itemizer, ["NYS.lowersCanChange", "NYS.ltcAdjustment", "IT196.41", "IT196.49", "IT203.37", "IT203.46"])).toEqual(["1", "1875", "5975", "10625", "74375", "3852"]);
+    expect(person(changed(itemizer, { itemLongTermCare: undefined })).missing.map((each) => each.question)).toEqual(["itemLongTermCare"]);
+    expect(person(changed(itemizer, { nyPropertyTaxCredits: undefined })).missing.map((each) => each.question)).toEqual(["nyPropertyTaxCredits"]);
+    // A $500 property tax rebate takes line 6 to $8,500.
+    expect(line(changed(itemizer, { nyPropertyTaxCredits: "500" }), "IT196.6")).toBe("8500");
+    // Form IT-249's credit, prorated by line 45 (1.0000 here), is named with Form IT-203-ATT (N5).
+    expect(formsToAdd(rules, new Evaluation(rules, itemizer), "p1").map((each) => each.form)).toContain("Form IT-249, Claim for Long-Term Care Insurance Credit, with Form IT-203-ATT");
+  });
+
+  it("asks the spouse on a joint IT-203 nothing of item H for Form IT-249's note, which is the person preparing's", () => {
+    // ny-nr-ct-joint-one-earner without the spouse's answer about living quarters in New York: item H is one answer on
+    // a joint return, the person preparing's (IT203.H), so it waits for nothing on the spouse's side.
+    const joint = golden("ny-nr-ct-joint-one-earner");
+    const unasked = changed(joint, { nyLivingQuarters: undefined }, undefined, "p2");
+    expect(person(unasked, "p2").missing.map((each) => each.question)).not.toContain("nyLivingQuarters");
+    expect(blockers(unasked, "p2")).toEqual(blockers(joint, "p2"));
+  });
+});
+
 describe("Form IT-203's deduction beside a spouse's New York return (line 33)", () => {
   /**
    * ny-itemize-separate-spouse-nj-files-itemizes, filing separately, with the spouse a Floridian whose W-2 shows New York
@@ -511,6 +538,19 @@ describe("Form IT-203's deduction beside a spouse's New York return (line 33)", 
     expect([decided.line("p1", "IT201.34"), decided.line("p2", "IT203.33"), decided.line("p2", "IT203.38")].map((each) => each.value?.toString())).toEqual(["20000", "3000", "1835"]);
     // The New York resident isn't asked whether the spouse itemizes on a New York return that is prepared here.
     expect(person(input).questions).not.toContain("nySpouseNyReturn");
+  });
+
+  it("asks the New York resident bound to itemize with the spouse's Form IT-203 for the STAR credit, though their own IT-196 is under the standard deduction", () => {
+    // $3,000 of mortgage interest and $2,000 of real estate tax, $5,000 under the $8,000 standard deduction, beside the
+    // Floridian's required IT-203 with $20,000 of mortgage interest: the two itemize (Tax Law 615(b)(1)), so the STAR credit
+    // changes the New York resident's line 34. Taxi asked it only when the spouse lived in New York (the tax check
+    // SUG-14888's N1).
+    const input = changed(separately("40000", "3000", {}, "20000"), { itemRealEstateTax: "2000" });
+    expect(lines(input, ["NYS.itemizedAtMost", "NYS.lowersCanChange"])).toEqual(["5000", "1"]);
+    expect(person(input).missing.map((each) => each.question)).toContain("nyPropertyTaxCredits");
+    const answered = changed(input, { nyPropertyTaxCredits: "500" });
+    expect(["p1", "p2"].map((id) => decide(rules, answered).line(id, "NYS.itemizes").value?.toString())).toEqual(["1", "1"]);
+    expect(line(answered, "IT196.6")).toBe("1500");
   });
 
   it("doesn't bind a New York resident to a spouse's Form IT-203 that New York doesn't require, and asks neither", () => {

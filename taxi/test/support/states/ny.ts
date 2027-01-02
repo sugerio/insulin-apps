@@ -56,6 +56,7 @@ export default {
     "NYPYSCOPE.locality": "a New York City or Yonkers resident for part of the year (Form IT-360.1): zero, or says so",
     "NYPYSCOPE.income": "a part-year resident's income other than wages and interest, adjustments, New York modifications or a Canadian employer's wages: zero, or says so",
     "NYPYSCOPE.amounts": "a part-year resident's entries more than the federal amounts: zero, or says so",
+    "NYPYSCOPE.accrued": "pay or interest that accrued at the move and is received only after the year (Tax Law 639): zero, or says so",
     "NYPYSCOPE.otherState": "wages of the resident period another state taxed (Form IT-112-R): zero, or says so",
     "NYPYSCOPE.forms": "a part-year resident's form that names no state, or a Form 1099 with another state's tax: zero, or says so",
     "NYPYSCOPE.eic": "a part-year resident's New York earned income credit, whose refundable part isn't worked out: zero, or says so",

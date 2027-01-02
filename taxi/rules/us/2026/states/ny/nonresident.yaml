@@ -181,8 +181,10 @@ questions:
   # that shows New York; Yes refuses. It gates unsupported() and stores only the answer (Taxi Lead's approval, SUG-12313
   # card f69472cd, 2027-01-01, with IT-203-I line 1's full list of Form IT-203-F's items). It also asks about pay for an
   # earlier year's work, split by that year's days (the tax check SUG-14410 F3; TSB-M-18(2)C,(3)I). A part-year resident
-  # is asked it only when the New York job had wages in the nonresident period (NYNRSCOPE.wages): what they received as a
-  # resident is New York's whatever its source.
+  # is asked it when the New York job had wages in the nonresident period, or when they moved out of New York
+  # (NYNRSCOPE.wages): what they received as a resident is New York's whatever its source, but stock option, restricted
+  # stock and stock appreciation right income recognized after a move out is the nonresident period's, allocated on Form
+  # IT-203-F, though that job's entry for the period may be 0 (TSB-M-07(7)I; the tax check SUG-14888's N4).
   nyAllocatedIncome:
     type: boolean
     module: income
@@ -197,7 +199,9 @@ questions:
       work was done (pay for an earlier year), not by your days of work in {year} (Form IT-203 instructions, line 1), which
       Taxi doesn't work out. A bonus for an earlier year counts here when some of that job's workdays, in that year or in
       {year}, were outside New York State. Commissions you earned only for work done in New York, and a bonus for {year}'s
-      work, are like your pay: they don't count here.
+      work, are like your pay: they don't count here. If you lived in New York for part of {year}, answer for what you
+      received while you lived elsewhere: what you received while a New York resident is New York's in full, stock options
+      included (TSB-M-07(7)I).
   # Line 1's own test for a job whose Form W-2 doesn't show New York (Figures §4; Taxi Lead's decision 3), with the
   # convenience rule's home days named in the question: asked once a person, covering every such job, of an IT-203
   # filer (or the spouse on a joint IT-203) with federal wages (box 1) on a W-2 that doesn't show New York, once no New
@@ -319,11 +323,13 @@ lines:
   # nonresident's Form IT-203 is one of them when New York requires it (NYNR.itemizingRule), on both sides alike, so a
   # couple filing separately with a New York resident and a nonresident makes the one choice for both (nyItemizeTogether),
   # as two New York residents do.
+  # Nested, so that someone whose Form IT-203 isn't known yet (no state chosen) isn't asked where they lived from here:
+  # an `and` reads its right side when its left is unknown.
   NYNR.preparedHere:
     label: This person's Form IT-203 is prepared here (1 for yes)
     formula: >-
-      if(line.IT203.files == 1 and (answer.livedInStateAllYear or line.NYPY.is == 1),
-      if(answer.nyLivingQuarters, if(answer.nyAbodeSubstantiallyAllYear, if(answer.ny184Days, 0, 1), 1), 1), 0)
+      if(line.IT203.files == 1, if(answer.livedInStateAllYear or line.NYPY.is == 1,
+      if(answer.nyLivingQuarters, if(answer.nyAbodeSubstantiallyAllYear, if(answer.ny184Days, 0, 1), 1), 1), 0), 0)
     source: >-
       A part-year resident's Form IT-203 is prepared here (SUG-12315), but not that of someone who moved between two other
       states (ST.scopeResidency refuses it), nor a statutory resident's, who files Form IT-201
@@ -742,7 +748,7 @@ lines:
       if(line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0),
       if(line.NYNR.ownYonkers + if(line.IT203.joint == 1, spouse.line.NYNR.ownYonkers, 0) > 0, unsupported("A Form W-2 names Yonkers (box 20): the Yonkers nonresident earnings tax (Form Y-203) goes on Form IT-203, line 53, with the Yonkers tax withheld from a nonresident's wages, and Taxi doesn't prepare it"),
       if(answer.nyYonkersEarnings, unsupported("You earned wages or ran a business in Yonkers while living outside it: the Yonkers nonresident earnings tax (Form Y-203) goes on Form IT-203, line 53, which Taxi doesn't prepare"), 0))
-      + if(line.NYNR.ownW2Wages > 0 and (line.NYPY.is == 0 or line.NYPY.ownNonresidentNyWages > 0), if(answer.nyAllocatedIncome, unsupported("Income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, commissions earned partly in New York, or pay for an earlier year's work: Form IT-203-F, a business volume allocation or that year's workdays, which Taxi doesn't work out"), 0), 0)
+      + if(line.NYNR.ownW2Wages > 0 and (line.NYPY.is == 0 or line.NYPY.ownNonresidentNyWages > 0 or answer.residence1State == "NY"), if(answer.nyAllocatedIncome, unsupported("Income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, commissions earned partly in New York, or pay for an earlier year's work: Form IT-203-F, a business volume allocation or that year's workdays, which Taxi doesn't work out"), 0), 0)
       + if(line.IT203.joint == 1, if(spouse.line.NYNR.ownW2Wages > 0, if(spouse.answer.nyAllocatedIncome, unsupported("Your spouse's income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, commissions earned partly in New York, or pay for an earlier year's work: Form IT-203-F, a business volume allocation or that year's workdays, which Taxi doesn't work out"), 0), 0), 0)
       + if(line.NYNR.ownWagesRefused == 0, 0,
       if(line.NYNR.ownScheduleARefused == 1, unsupported("More than one of your Forms W-2 shows New York, and you worked outside New York State at one of those jobs: Form IT-203-B needs a Schedule A for each job with workdays both in and outside New York, and Taxi works out one only for your only New York job"),
@@ -792,3 +798,20 @@ lines:
     source: >-
       IT-203-I (2026), line 62: the tax withheld on Forms IT-2 and IT-1099-R (and Forms 1099-G and W-2G, which Taxi doesn't
       take), as NYSCOPE.withholding says for Form IT-201
+
+formsToAdd:
+  # Form IT-249, the long-term care insurance credit, for a Form IT-203 (the tax check SUG-14888's N5): a nonresident or
+  # part-year resident may claim it too, prorated by the income percentage before its $1,500 cap (IT-249 (2026), Schedule
+  # G, lines 15 to 17b), on Form IT-203-ATT (line 4) and Form IT-203's line 47. Named, not prepared, as 2025's IT249 is
+  # for a Form IT-201 (its `applies` reads NYS.files, so the two never both apply): "you may claim" it, so the return is
+  # right without it. The spouse on a joint IT-203 is left out first, before NYNR.preparedHere, which would ask them item
+  # H, the person preparing's answer on a joint return.
+  IT249NR:
+    form: Form IT-249, Claim for Long-Term Care Insurance Credit, with Form IT-203-ATT
+    why: >-
+      because you paid long-term care insurance premiums: New York gives a nonresident or part-year resident a credit of
+      20% of the premiums for a qualified policy, when your New York AGI is under $250,000, times your income percentage
+      (Form IT-203, line 45, at most 1.0000), up to $1,500 (Form IT-249, Schedule G), which this app doesn't prepare. To
+      claim it, get the form at tax.ny.gov, fill it in and attach it with Form IT-203-ATT (line 4), add the credit on line
+      47 of Form IT-203, and work out the lines after it again, down to your refund or the amount you owe, before you sign
+    applies: '(person.role == "self" or line.IT203.joint == 0) and line.NYNR.preparedHere == 1 and line.NYS.ltcPremiums > 0'

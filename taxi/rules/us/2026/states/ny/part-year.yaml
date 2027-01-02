@@ -33,13 +33,16 @@ questions:
       From every job, in the part of {year} you were a New York resident (Form IT-203 instructions, Part-year resident
       income allocation worksheet, line 1, column D). If a Form W-2 covers both parts of the year, count the pay of your
       resident months. If you moved out of New York, include pay you had earned or been awarded before the move, such as
-      a bonus, even if it was paid after the move, later in {year}: it accrues to your resident period (leave out such pay
-      received only after {year}: Form IT-203 for {year} takes it in both of its columns, which Taxi's doesn't, as Finish
-      says). If you moved
-      into New York, leave out pay for work you did outside New York State that was fixed before the move, even if paid
-      after it: it belongs to your time as a nonresident. Pay for work you did in New York State counts when you received
-      it: include it here if you received it after the move (Tax Law 639; the instructions' Special accruals for part-year
-      residents).
+      a bonus, even if it was paid after the move, later in {year}: it accrues to your resident period (such pay received
+      only after {year} doesn't go here: Income asks about it, as Form IT-203 for {year} takes it in both of its columns).
+      If you moved into New York, leave out pay for work you did outside New York State (not counting normal workdays at
+      home for a job based at an office in New York State, which New York counts as New York days) that was fixed before
+      the move, even if paid after it: it belongs to your time as a nonresident (if it was paid only after {year}, Form
+      IT-203 for {year} still counts it in its Federal amount column: Income asks about it). Pay for work you did in New
+      York State counts when you received it: include it here if you received it after the move. Income from stock
+      options, restricted stock or restricted stock units and stock appreciation rights counts when it is taxed
+      federally, not when it was awarded: include here all of it taxed while you lived in New York, and none of it taxed
+      while you lived elsewhere (TSB-M-07(7)I; Tax Law 639; the instructions' Special accruals for part-year residents).
   nyNonresidentNyWages:
     type: money
     module: income
@@ -59,9 +62,34 @@ questions:
       Only the interest received in the part of {year} you were a New York resident (Form IT-203 instructions, Part-year
       resident income allocation worksheet, line 2, column D): bank and other interest has no New York source while you
       lived elsewhere. If you moved out of New York, include interest that had accrued before the move, even if paid after
-      it, later in {year} (leave out such interest received only after {year}: Form IT-203 for {year} takes it in both of
-      its columns, which Taxi's doesn't, as Finish says). If you moved into New York, leave out interest that was fixed before the move, even if paid
-      after it (Tax Law 639; the instructions' Special accruals for part-year residents).
+      it, later in {year} (such interest received only after {year} doesn't go here: Income asks about it, as Form IT-203
+      for {year} takes it in both of its columns). If you moved into New York, leave out interest that was fixed before
+      the move, even if paid after it (if it was paid only after {year}, Form IT-203 for {year} still counts it in its
+      Federal amount column: Income asks about it) (Tax Law 639; the instructions' Special accruals for part-year
+      residents).
+  # An item that accrued at the move but is received only after the year (Tax Law 639(b) and (c); IT-203-I (2026), Step 3,
+  # Federal amount column: "all items you would have to include as if you filed a federal return on the accrual basis"):
+  # Form IT-203 counts it in its Federal amount column, which Taxi fills from the federal return, and for a move out in its
+  # New York State amount column too (Form IT-225, A-115). Asked of a part-year resident with wages or interest on the
+  # federal return; Yes refuses (NYPYSCOPE.accrued). A choice with no default; it stores only the answer, kept out of logs
+  # and usage counts. Approved by Taxi Lead for a move out (card c7ba158d on SUG-14862, from the tax check SUG-14865's M2)
+  # and for a move in (card 7d5741a1 on SUG-14862, the tax check SUG-14888's N3 and N6).
+  nyPyAccruedAfterYear:
+    type: choice
+    module: income
+    ask: Pay or interest that accrued at your move into or out of New York State, but that you receive only after {year}
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    help: >-
+      If you moved out of New York: pay or interest you had earned or been awarded before the move, such as a bonus, that
+      is paid to you only after {year}. If you moved into New York: pay for work you did outside New York State, or
+      interest, that was fixed before the move and is paid to you only after {year} (pay for normal workdays at home for a
+      job based at an office in New York State isn't such pay: New York counts those days as New York days). Yes if you
+      have such pay or interest: Form IT-203 for {year} counts it in its Federal amount column, and for a move out in its
+      New York State amount column too (Tax Law 639; the Form IT-203 instructions' Special accruals for part-year
+      residents), which Taxi doesn't work out. No if you have none.
   # The credit-direction matrix's rows 5 and 7 (Figures §8): a W-2 doesn't say whether the wages it reports to another
   # state were earned while the person lived in New York. Asked of a part-year resident whose Forms W-2 report wages or tax
   # to a state that taxes a New Yorker's wages there (creditStates); Yes refuses (NYPYSCOPE.otherState). A choice with no
@@ -168,7 +196,7 @@ lines:
   NYPYSCOPE.return:
     label: New York part-year resident situations Taxi doesn't handle yet
     formula: >-
-      if(line.NYPY.is == 1, line.NYPYSCOPE.periods + line.NYPYSCOPE.locality + line.NYPYSCOPE.income + line.NYPYSCOPE.amounts
+      if(line.NYPY.is == 1, line.NYPYSCOPE.periods + line.NYPYSCOPE.locality + line.NYPYSCOPE.income + line.NYPYSCOPE.amounts + line.NYPYSCOPE.accrued
       + line.NYPYSCOPE.otherState + line.NYPYSCOPE.forms + line.NYPYSCOPE.eic, 0)
       + line.NYPYSCOPE.joint
   NYPYSCOPE.joint:
@@ -221,6 +249,19 @@ lines:
       unsupported("Your wages for New York's two periods (those of the time you lived in New York, and your New York job's for the time you lived elsewhere) add up to more than your federal wages: check them on Income"), 0)
       + if(line.IT203PY.2d > line.IT203.2,
       unsupported("Your interest received while you lived in New York is more than your federal taxable interest: check it on Income"), 0)
+  # Pay or interest that accrued at the move and is received only after the year (nyPyAccruedAfterYear): Form IT-203's
+  # Federal amount column takes it, and for a move out its New York State amount column too, where Taxi's columns are the
+  # federal return's and the entries of the year's receipts.
+  NYPYSCOPE.accrued:
+    label: Pay or interest that accrued at the move into or out of New York and is received only after {year}
+    formula: >-
+      if(line.IT203.1 != 0 or line.IT203.2 != 0, if(answer.nyPyAccruedAfterYear == "yes",
+      unsupported("You have pay or interest that accrued at your move into or out of New York but that you receive only after {year}: Form IT-203 for {year} counts it in its Federal amount column, and for a move out in its New York State amount column too (Tax Law 639), which Taxi doesn't work out"), 0), 0)
+    source: >-
+      Tax Law 639(a) and (b); IT-203-I (2026), Step 3, Federal amount column ("if you are subject to the special accrual
+      rules, either as a full-year nonresident or a part-year resident, also include all items you would have to include
+      as if you filed a federal return on the accrual basis") and Special accruals for part-year residents; Form IT-225,
+      A-115; the tax checks SUG-14865 (M2) and SUG-14888 (N3)
   # The matrix's rows 5 and 7 (Figures §8): New York's resident credit for another state's tax on wages of the resident
   # period (Form IT-112-R on IT-203-ATT, line 1), which SUG-12317 (B8) may add.
   NYPYSCOPE.otherState:

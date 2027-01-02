@@ -114,4 +114,4 @@ notes:
       Taxi doesn't take the deductions for educator expenses, on Schedule 1, line 11, or as an itemized deduction on
       Schedule A. Who can take them, and how, is in the Instructions for Form 1040 ({year}), Schedule 1, line 11, and the
       Instructions for Schedule A
-    applies: "count(W2.box1) + if(line.US.joint == 1, count(spouse.W2.box1), 0) > 0"
+    applies: "W2.slips + if(line.US.joint == 1, spouse.W2.slips, 0) > 0"

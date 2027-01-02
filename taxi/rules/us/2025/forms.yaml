@@ -2664,12 +2664,12 @@ notes:
     applies: "true"
   # Educator expenses (Schedule 1, line 11; SUG-7739, figures SUG-7738 §4): never asked, so named, not refused, as a
   # deduction not taken makes the tax higher, never lower. On a return with a Form W-2, the person's own or, on a joint
-  # return, either spouse's, with box 1 entered, whatever its amount (the page leaves an empty box out: a W-2 without box
-  # 1 has no wages): line 11 is an employee's deduction (26 U.S.C. 62(a)(2)(D)), so an eligible educator has an
-  # employer's W-2 in nearly every case. It names nothing to do and says no one qualifies. 2026's text also names
+  # return, either spouse's, whatever its box 1 (W2.slips counts a W-2 saved with box 1 left blank, which count(W2.box1)
+  # doesn't): line 11 is an employee's deduction (26 U.S.C. 62(a)(2)(D)), so an eligible educator has an employer's W-2
+  # in nearly every case. It names nothing to do and says no one qualifies. 2026's text also names
   # Schedule A's educator deduction (rules/us/2026/adjustments.yaml).
   EDUCATOR:
     text: >-
       Taxi doesn't take the deduction for educator expenses (Schedule 1, line 11). Who can take it, and how, is in the
       Instructions for Form 1040 ({year}), Schedule 1, line 11
-    applies: "count(W2.box1) + if(line.US.joint == 1, count(spouse.W2.box1), 0) > 0"
+    applies: "W2.slips + if(line.US.joint == 1, spouse.W2.slips, 0) > 0"

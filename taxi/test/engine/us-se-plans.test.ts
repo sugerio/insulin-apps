@@ -211,6 +211,10 @@ describe("the note on educator expenses (Schedule 1, line 11)", () => {
       const blank = business(year);
       blank.slips[0]!.boxes["1"] = "0";
       expect(educator(blank)).toEqual([[EDUCATOR[year]], [EDUCATOR[year]]]);
+      // Box 1 left blank: the page saves the W-2 without it, and it is still a Form W-2.
+      const noBox1 = business(year);
+      delete noBox1.slips[0]!.boxes["1"];
+      expect(educator(noBox1)).toEqual([[EDUCATOR[year]], [EDUCATOR[year]]]);
     }
   });
 
@@ -233,6 +237,11 @@ describe("the note on educator expenses (Schedule 1, line 11)", () => {
       const spouseOnly = bothBusinesses(year);
       spouseOnly.slips[0]!.person = "p2";
       expect(educator(spouseOnly)).toEqual([[EDUCATOR[year]], [EDUCATOR[year]]]);
+      // The spouse's W-2 only, with box 1 left blank.
+      const spouseNoBox1 = bothBusinesses(year);
+      spouseNoBox1.slips[0]!.person = "p2";
+      delete spouseNoBox1.slips[0]!.boxes["1"];
+      expect(educator(spouseNoBox1)).toEqual([[EDUCATOR[year]], [EDUCATOR[year]]]);
       // Filing separately: on the return with the W-2, and not on the other.
       const separate = bothBusinesses(year);
       separate.family.filingStatus = "separate";

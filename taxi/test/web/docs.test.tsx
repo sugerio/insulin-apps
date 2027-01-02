@@ -79,6 +79,8 @@ describe("the in-app Docs", () => {
     expect(page("roles-and-access")).not.toMatch(/Taxi has no settings pages on Insulin Apps/);
     expect(page("roles-and-access")).toMatch(/never with more than its access or your role on that profile, whichever is lower/);
     expect(page("roles-and-access")).not.toMatch(/can't connect to Taxi yet/);
+    expect(page("roles-and-access")).not.toMatch(/none of Insulin Apps' other settings pages \(integrations, API access, Connect AI\) yet/);
+    expect(page("roles-and-access")).toMatch(/Taxi has no People page, and of Insulin Apps' other settings pages it offers only \*\*Connect AI\*\*/);
     expect(page("api")).toMatch(/\| `GET \/api\/shares` \| View returns \| .* Browser only\. \|/);
     expect(page("api")).not.toMatch(/can't connect to it yet/);
     expect(page("overview")).not.toMatch(/can't connect to Taxi yet/);

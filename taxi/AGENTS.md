@@ -216,10 +216,11 @@ the Insulin template and stay byte-identical to it (`test/server/framework-templ
   integration. Settings in the navigation holds Taxi's own Sharing page, then the platform's pages `/__insulin/me` gives
   (Connect AI, since Taxi opts in below).
 - **The person's own AI agents and API clients** (`"agentAccess": true` in `package.json`; DESIGN.md §2.6). On `mcp`
-  (an agent, G2) and `api` (an API client, G3, the same flag) the gateway sends the person as in the browser, the access
-  they gave the agent or client as `x-suger-app-role` and its id as `x-suger-client-id`. Taxi enforces, in
-  `identity.ts` before any route runs, with the one `readAccessVia` result (no header: the browser; an unknown value:
-  `api`, the most limited), which the cap, the client id, the audit and the AI reads' count all follow:
+  (an agent, G2) and `api` (an API client, G3, the same flag, once the gateway offers API access to a personal app) the
+  gateway sends the person as in the browser, the access they gave the agent or client as `x-suger-app-role` and its
+  id as `x-suger-client-id`. Taxi enforces, in `identity.ts` before any route runs, with the one `readAccessVia` result
+  (no header: the browser; an unknown value: `api`, the most limited), which the cap, the client id, the audit and the
+  AI reads' count all follow:
   - **Fail closed.** The app role must be exactly `VIEWER` or `EDITOR`: a role `getCurrentUser` refuses (missing,
     empty, wrong case, unknown) is its 401; `ADMIN`, `OWNER` or `USER` is 403. The client id must be 1 to 64 of
     `[A-Za-z0-9_-]` (403 otherwise). It is opaque: stored, never parsed (`mcp_…` from G2, `ia_psa_…` from G3).
@@ -245,8 +246,11 @@ the Insulin template and stay byte-identical to it (`test/server/framework-templ
     past this takes two releases:** first one that only removes `agentAccess`, checked in production (`/__insulin/me`
     gives no Connect AI link, the token endpoint refuses, and a token issued before it gets 403 `agent_access_off` at
     `/mcp`, and at `/api/*` once G3 is live); then the revert of the enforcement. Never an "apps only" deploy of a Taxi
-    from before it while the flag is on. Turning it back on goes the other way: enforcement first, then the flag. To
-    disconnect everyone for good is an operator's step (the gateway's runbook).
+    from before it while the flag is on, nor a `wrangler rollback` of `insulin-apps-taxi` to a version from before it
+    (the runbook's hand rollback, `.github/hosting/README.md` "Roll back"), nor one revert of the flag and the enforcement
+    together: each puts a Taxi that ignores the agent's access live while the gateway, whose copy of the flag changes only
+    when a deploy includes the gateway, still lets agents in. Turning it back on goes the other way: enforcement first,
+    then the flag. To disconnect everyone for good is an operator's step (the gateway's runbook).
 - **The profile's owner is the tenant.** Every row's `org_id` holds the owner's lower-case e-mail address (the column
   kept its name; the TypeScript property is `owner`), and every statement names it, from the profile the request opens:
   the caller's own, or `?profile=<id>` naming one shared with them (`profile_shares`). An id that isn't theirs or
@@ -317,7 +321,7 @@ first in Settings' level 2, before those four, in the app and on the gateway's s
 People, and links only the settings pages `/__insulin/me` gives it. Taxi, a personal app (DESIGN.md §2.6), puts the
 profile switcher (your returns, and the profiles shared with you) in the organization switcher's place. Its level 1 is
 Returns and Profile, then Docs and Settings; Settings' level 2 is Sharing (`/sharing`, a settings item), then
-Integrations, API access and Connect AI only as `/__insulin/me` gives them (none yet). Settings is drawn only when its
+Integrations, API access and Connect AI only as `/__insulin/me` gives them (Connect AI today). Settings is drawn only when its
 level 2 has an entry for the person's role, links to the first, and is never a page of the app's. Pages are matched
 against every item the role sees (`visibleNavigation`), so `/sharing` reads Settings › Sharing. Docs and Settings are
 added by the shell and never in the manifest. `lib/navigation.ts`'s schema accepts no manifest that

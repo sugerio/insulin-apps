@@ -15,8 +15,9 @@ are its **Owner**. Nobody else can open it until you share it.
 
 No organization has a say in Taxi. The owners and admins of your organizations can't see your profile, give anyone a
 role in it or take yours away, and Taxi isn't listed among an organization's people and roles. Taxi has no People page,
-and none of Insulin Apps' other settings pages (integrations, API access, Connect AI) yet: who can open your profile is
-decided on Taxi's own **Sharing** page, under **Settings** in its navigation.
+and of Insulin Apps' other settings pages it offers only **Connect AI**, for your own AI agents (below), with no
+integrations or API access yet: who can open your profile is decided on Taxi's own **Sharing** page, under **Settings**
+in its navigation.
 
 Returns prepared in an organization's Taxi, before Taxi became personal, aren't shown.
 

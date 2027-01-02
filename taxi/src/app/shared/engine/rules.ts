@@ -417,7 +417,24 @@ export const FACT_LENGTHS: Partial<Record<PersonalFact, number>> = { lastNameLet
  */
 export const DEPENDANT_FACTS = ["firstName", "lastName", "name", "birthYear"] as const;
 export type DependantFact = (typeof DEPENDANT_FACTS)[number];
-export const FIELD_KINDS = ["amount", "count", "tick", "text", "write", "names"] as const;
+export const FIELD_KINDS = ["amount", "count", "tick", "text", "write", "names", "date"] as const;
+/**
+ * How a form writes a date (a `date` field): its two-digit month (MM), day (DD) and year (YY), or its four-digit year
+ * (YYYY), in the order the form asks for them, with the separator it asks for between two of them ("/", "-", "." or a
+ * space), if any: MM in a comb of two cells, MMDDYYYY in a comb of eight, or MM/DD/YY in a box.
+ */
+export const DATE_FORMAT = /^(?:MM|DD|YYYY|YY)(?:[/\-. ]?(?:MM|DD|YYYY|YY))*$/;
+/** A date as a form writes it (DATE_FORMAT), from its day of the year (January 1 is 1). */
+export function formatDate(year: number, day: number, format: string): string {
+  const date = new Date(Date.UTC(year, 0, day));
+  const parts: Record<string, string> = {
+    YYYY: String(date.getUTCFullYear()),
+    YY: String(date.getUTCFullYear() % 100).padStart(2, "0"),
+    MM: String(date.getUTCMonth() + 1).padStart(2, "0"),
+    DD: String(date.getUTCDate()).padStart(2, "0"),
+  };
+  return format.replace(/YYYY|YY|MM|DD/g, (token) => parts[token]!);
+}
 
 /** Where a form's field is (form-layout.yaml): the page, and x and y in PDF points from the bottom left. */
 interface FieldPlace {
@@ -442,6 +459,9 @@ interface FieldPlace {
  * writes its amounts unsigned, `negative` is the box or oval that marks it when it is negative.
  * `names` writes, as text, the names of the return's dependants for whom its formula, worked out from each one's side,
  * is yes (Form 1040's entry space for a head of household's qualifying child who isn't a dependent).
+ * `date` writes, as text, the day of the year its formula gives (January 1 is 1) in the form's `format` (DATE_FORMAT),
+ * in a box or a comb as a personal fact is; nothing when it is 0, or not worked out from what the person said: the
+ * dates of a part-year resident's period in the state (state.from, state.to).
  */
 export type FormField =
   | (FieldPlace & {
@@ -461,7 +481,8 @@ export type FormField =
   | (FieldPlace & { kind: "tick"; formula: Formula; text: string; width?: number; height?: number })
   | (FieldPlace & { kind: "text"; fact: PersonalFact; width?: number; cell?: number })
   | (FieldPlace & { kind: "write"; text: string; width?: number })
-  | (FieldPlace & { kind: "names"; formula: Formula; text: string; width?: number });
+  | (FieldPlace & { kind: "names"; formula: Formula; text: string; width?: number })
+  | (FieldPlace & { kind: "date"; formula: Formula; text: string; format: string; width?: number; cell?: number });
 
 /**
  * Where a form that writes its amounts unsigned marks a negative one beside its line: a box or oval filled to its
@@ -1152,6 +1173,8 @@ const compiledFieldSchema = z.strictObject({
   cell: z.number().optional(),
   /** A count written with this many digits, zeros included. */
   digits: z.number().int().min(1).optional(),
+  /** How a date is written (DATE_FORMAT). */
+  format: z.string().regex(DATE_FORMAT).optional(),
   /** A count or an amount in a comb: its number of cells (MaxLen). A value with more digits isn't written. */
   cells: z.number().int().min(1).optional(),
   /** An amount on a form that writes its amounts unsigned: the box or oval that marks it when it is negative. */
@@ -1779,6 +1802,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
             if (field.kind === "write") return { ...place, kind: "write", text: text(where, field.value), ...(field.width === undefined ? {} : { width: field.width }) };
             const formula = { formula: parse(where, field.value), text: field.value };
             if (field.kind === "names") return { ...place, kind: "names", ...formula, ...(field.width === undefined ? {} : { width: field.width }) };
+            if (field.kind === "date") return { ...place, kind: "date", ...formula, format: field.format ?? fail(where, "A date has a format"), ...sizeOf(field) };
             if (field.kind === "amount") {
               return {
                 ...place,
@@ -1855,6 +1879,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                     }
                     if (field.kind === "write") return fail(where, "A table of dependants writes their facts, not the form's words");
                     if (field.kind === "names") return fail(where, "A table of dependants writes each one's name in their column");
+                    if (field.kind === "date") return fail(where, "A table of dependants writes their facts: a date goes in a field of the form");
                     const formula = { formula: parse(where, field.value), text: field.value };
                     if (field.kind === "amount") return { ...place, kind: "amount", ...formula, zero: field.zero ?? false, plain: field.plain ?? false };
                     return field.kind === "tick" ? { ...place, kind: "tick", ...formula, ...tickSize(field) } : { ...place, kind: field.kind, ...formula };
@@ -1907,7 +1932,7 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
                 const { cell: _cell, cells: _cells, ...count } = placed;
                 return { ...count, ...(cell === undefined ? {} : { cell }), ...(cells === undefined ? {} : { cells }) };
               }
-              if (placed.kind !== "text") return placed;
+              if (placed.kind !== "text" && placed.kind !== "date") return placed;
               const { width: _width, cell: _cell, ...text } = placed;
               return { ...text, ...(width === undefined ? {} : { width }), ...(cell === undefined ? {} : { cell }) };
             }),
@@ -2142,6 +2167,8 @@ export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
 
 /** The functions that count a year's months by the days lived in the state of the return, or away from it. */
 export const MONTH_FUNCTIONS = ["stateMonths", "stateMonthsAway"];
+/** The state facts read from where the person lived (RESIDENCE): the days they lived in the state, and its first and last. */
+const WHERE_LIVED = ["state.days", "state.from", "state.to"];
 
 /** stateMonths' and stateMonthsAway's number of days: a whole number from 1 to 31, or a param that holds one. */
 function monthDaysCheck(types: Type[], args: Formula[]): Type | string {
@@ -2356,7 +2383,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
       reasonRead ||
       ruleSet.lines.get(id)!.state !== undefined ||
       functionsCalled(formula).some((name) => MONTH_FUNCTIONS.includes(name)) ||
-      references(formula).some(({ path }) => ["state.kind", "state.days"].includes((path[0] === "spouse" ? path.slice(1) : path).join(".")) || (path[0] === "spouse" && path[1] === "line" && isSharedStateLine(path.slice(2).join("."))))
+      references(formula).some(({ path }) => ["state.kind", ...WHERE_LIVED].includes((path[0] === "spouse" ? path.slice(1) : path).join(".")) || (path[0] === "spouse" && path[1] === "line" && isSharedStateLine(path.slice(2).join("."))))
     );
   };
   // Where a person lived in the year (RESIDENCE), for a state that prepares a part-year resident's return or a line that
@@ -2371,7 +2398,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   };
   // A formula that counts the days or months someone lived in the state of its return: a line's, or a form to add's.
   const countsWhereLived = (formula: Formula) =>
-    functionsCalled(formula).some((name) => MONTH_FUNCTIONS.includes(name)) || references(formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.days");
+    functionsCalled(formula).some((name) => MONTH_FUNCTIONS.includes(name)) || references(formula).some(({ path }) => WHERE_LIVED.includes((path[0] === "spouse" ? path.slice(1) : path).join(".")));
   for (const line of ruleSet.lines.values()) if (countsWhereLived(line.formula)) residenceNeeded(`lines.${line.id}`);
   // Each state return: a state with more than one has its checks made for each, its own first.
   for (const state of ruleSet.states) {
@@ -2476,6 +2503,8 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         fail(where, "A tick must be a yes/no value");
       } else if (field.kind === "names" && formulaType(ruleSet, field.formula, at(where), new Set(), "dependant") !== "boolean") {
         fail(where, "Whose names a form writes must be a yes/no value about a dependant");
+      } else if (field.kind === "date" && formulaType(ruleSet, field.formula, at(where), new Set()) !== "number") {
+        fail(where, "A date on a form must be a number: its day of the year (January 1 is 1), or 0 for none");
       }
       if (field.when && formulaType(ruleSet, field.when.formula, at(where), new Set()) !== "boolean") fail(where, "when must be a yes/no value");
     }
@@ -2794,9 +2823,10 @@ function refType(ruleSet: RuleSet, path: string[], fail: (message: string) => ne
       // state lines, only.
       if (!forState) return fail(`${name}: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`);
       if (rest.length === 1 && (rest[0] === "code" || rest[0] === "kind" || rest[0] === "credits")) return "string";
-      // The days of the year the person lived in it, from where they lived (RESIDENCE): stateMonths counts its months.
-      if (rest.length === 1 && rest[0] === "days") return "number";
-      return fail(`${name}: the state of a return has code, kind, credits and days`);
+      // The days of the year the person lived in it, from where they lived (RESIDENCE): stateMonths counts its months. The
+      // first and last of them, as days of the year, when they lived there for one period (from, to: a form's dates).
+      if (rest.length === 1 && (rest[0] === "days" || rest[0] === "from" || rest[0] === "to")) return "number";
+      return fail(`${name}: the state of a return has code, kind, credits, days, from and to`);
     default: {
       const slip = ruleSet.slips.get(head ?? "");
       if (!slip) return fail(`Unknown name ${name}`);

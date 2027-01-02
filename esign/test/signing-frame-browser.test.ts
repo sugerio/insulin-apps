@@ -304,16 +304,19 @@ test('declining after the code asks for no signature preview, and a preview in f
  const previews=(from:number)=>s.api.slice(from).filter(c=>c.path==='/api/public/signing/preview');
  // From a mark in s.logged: the requests Chrome started, in order, and each console error with the request it names. A
  // page view the app refuses (401) once the signer's decline is on its way is no failure: the page sends one a second
- // after a page comes on screen, declining or not, and a page view is best-effort (one refused records nothing). Nor is
- // a `blob:` address the page let go of, drawn again (a preview's image, its address revoked while it is still shown):
- // no request to the app.
+ // after a page comes on screen, declining or not, and a page view is best-effort (one refused records nothing). Nor,
+ // once the decline is on its way, is a `blob:` address the page let go of, drawn again (a preview's image, its address
+ // revoked as the previews stop for the decline while it is still shown): no request to the app. Before the decline, a
+ // preview's image that fails to load still fails the test.
  type Sent={method:string;path:string;start:number;status?:number;answered?:number;done?:boolean;failed?:string;cancelled?:boolean};
  const outcome=(r:Sent)=>`${r.method} ${r.path} ${r.status??(r.cancelled?'cancelled':r.failed??'unanswered')}`;
  const asked=(from:number)=>s.logged.slice(from).flatMap(e=>'sent' in e?[e.sent]:[]);
  const failed=(from:number)=>{
-  const decline=asked(from).find(r=>r.path==='/api/public/signing/decline');
+  const entries=s.logged.slice(from),sentAt=entries.findIndex(e=>'sent' in e&&e.sent.path==='/api/public/signing/decline');
+  const decline=sentAt<0?undefined:(entries[sentAt] as {sent:Sent}).sent;
   const refusedView=(r?:Sent)=>!!decline&&r?.path==='/api/public/signing/page-views'&&r.status===401&&r.answered!>decline.start;
-  return s.logged.slice(from).flatMap(e=>'level' in e&&e.level==='error'&&!refusedView(e.request)&&!e.url?.startsWith(`blob:${APP}/`)?[`${e.text}${e.request?` (${outcome(e.request)})`:e.url?` (${e.url})`:''}`]:[]);
+  const revokedImage=(url:string|undefined,at:number)=>!!decline&&at>sentAt&&!!url?.startsWith(`blob:${APP}/`);
+  return entries.flatMap((e,at)=>'level' in e&&e.level==='error'&&!refusedView(e.request)&&!revokedImage(e.url,at)?[`${e.text}${e.request?` (${outcome(e.request)})`:e.url?` (${e.url})`:''}`]:[]);
  };
  s.gate.declineMs=300;
  try{

@@ -103,6 +103,8 @@ A few actions need proof that it is really you at the keyboard, not only a brows
 them, Insulin Apps asks you to **confirm it's you**:
 
 - connecting an AI agent to a personal app (see [AI agents](/docs/platform/ai-agents#personal-apps));
+- creating an API client for a personal app, rotating its secret, giving it a new secret or raising it to Editor (see
+  [API access](/docs/platform/api-and-service-accounts#api-clients-for-a-personal-app));
 - setting a first password on an account that has none;
 - turning on two-step sign-in on an account that has no password.
 

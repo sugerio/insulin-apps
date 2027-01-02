@@ -908,18 +908,31 @@ test('T1: emailKey, the key accounts are matched by (DESIGN.md §5.1): one key p
 })
 
 test('T-PFX-1: no credential prefix is a prefix of another, and a secret of one kind is never taken for another', async () => {
-  const { PREFIX, RESERVED_PREFIX, isSecret, newIdentifier, newSecret } = await import('../src/oauth/tokens.ts')
+  const { PREFIX, isSecret, newIdentifier, newSecret } = await import('../src/oauth/tokens.ts')
   assert.equal(PREFIX.personalAccess, 'ia_pat_')
   assert.equal(PREFIX.personalRefresh, 'ia_prt_')
   assert.equal(PREFIX.personalCode, 'ia_pac_')
-  // Fixed now for the personal apps' API clients (G3), which use none of them yet.
-  assert.deepEqual(RESERVED_PREFIX, { personalServiceAccount: 'ia_psa_', personalSecret: 'ia_psk_', personalClientToken: 'ia_pct_' })
-  const all = [...Object.values(PREFIX), ...Object.values(RESERVED_PREFIX)]
+  // A personal app's API clients (G3): the prefixes G2 fixed for them.
+  assert.equal(PREFIX.personalClient, 'ia_psa_')
+  assert.equal(PREFIX.personalClientSecret, 'ia_psk_')
+  assert.equal(PREFIX.personalClientToken, 'ia_pct_')
+  const all = Object.values(PREFIX)
   assert.equal(new Set(all).size, all.length)
   for (const a of all) for (const b of all) if (a !== b) assert.ok(!b.startsWith(a), `${a} is a prefix of ${b}`)
-  const identifiers = new Set([PREFIX.client, PREFIX.serviceAccount, RESERVED_PREFIX.personalServiceAccount])
+  const identifiers = new Set([PREFIX.client, PREFIX.serviceAccount, PREFIX.personalClient])
   for (const prefix of all) {
     const value = identifiers.has(prefix) ? newIdentifier(prefix) : newSecret(prefix)
     for (const other of all) assert.equal(isSecret(value, other), !identifiers.has(prefix) && other === prefix, `${prefix} as ${other}`)
   }
+})
+
+test("T-PFX-2: a personal API client's id is exactly ia_psa_ and 22 of [A-Za-z0-9_-], and no other kind of credential", async () => {
+  const { PREFIX, isPersonalClientId, newIdentifier, newSecret } = await import('../src/oauth/tokens.ts')
+  const id = newIdentifier(PREFIX.personalClient)
+  assert.equal(id.length, 29)
+  assert.equal(isPersonalClientId(id), true)
+  for (const value of [
+    'ia_psa_' + 'a'.repeat(21), 'ia_psa_' + 'a'.repeat(23), 'ia_psa_' + 'a'.repeat(21) + '+', 'ia_psa_' + 'a'.repeat(21) + '/', 'ia_psa_' + 'a'.repeat(21) + '=',
+    newIdentifier(PREFIX.serviceAccount), newIdentifier(PREFIX.client), newSecret(PREFIX.personalClientSecret), 'IA_PSA_' + 'a'.repeat(22), '', null, undefined, 42,
+  ]) assert.equal(isPersonalClientId(value), false, String(value))
 })

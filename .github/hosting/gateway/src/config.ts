@@ -82,13 +82,14 @@ export interface HostedApp {
   /**
    * A personal app (`insulin.personal`, DESIGN.md §2.6): each signed-in person uses it on their own, whatever their
    * organizations, and no organization's owners or admins manage it. It has no permission catalog, client settings
-   * page, app grants, integrations or API clients, and AI agents only when it opts in (`agentAccess`).
+   * page, app grants or integrations, and its people's own AI agents and API clients only when it opts in
+   * (`agentAccess`).
    */
   personal: boolean
   /**
-   * A personal app that lets each person connect their own AI agents (`insulin.agentAccess`, DESIGN.md §2.6): it
-   * enforces on its server what an agent may do. Read from the configuration at every step of an agent's way in, so
-   * turning it off refuses every agent at once. Always false for an organization's app, whose agents need no flag.
+   * A personal app that lets each person connect their own AI agents and use their own API clients
+   * (`insulin.agentAccess`, DESIGN.md §2.6, §5.3.2): it enforces on its server what they may do, on `mcp` and `api`.
+   * Read from the configuration at every step of their way in, so turning it off refuses every agent and client at once. Always false for an organization's app, whose agents need no flag.
    */
   agentAccess: boolean
   /**
@@ -660,8 +661,9 @@ function parseMailSender(value: unknown, field: string, problems: string[]): str
 
 /**
  * `personal`: true for a personal app (DESIGN.md §2.6), false when left out. A personal app is nobody's organization's,
- * so a permission catalog (custom roles) or a page of settings for OAuth clients (API clients) has nothing to apply to:
- * either fails the config closed, like a value that isn't a boolean.
+ * so a permission catalog (custom roles) has nothing to apply to, and its API clients are each person's own, with no
+ * page of settings in the app for an OAuth client (clientSettings): either fails the config closed, like a value that
+ * isn't a boolean.
  */
 function parsePersonal(item: Record<string, unknown>, variable: string, problems: string[]): boolean {
   if (item.personal === undefined || item.personal === false) return false
@@ -671,7 +673,7 @@ function parsePersonal(item: Record<string, unknown>, variable: string, problems
   }
   const empty = (value: unknown) => value === undefined || value === null || (Array.isArray(value) && value.length === 0)
   if (!empty(item.permissions)) problems.push(`${variable}.permissions (a personal app has no custom roles)`)
-  if (!empty(item.clientSettings)) problems.push(`${variable}.clientSettings (a personal app has no API clients)`)
+  if (!empty(item.clientSettings)) problems.push(`${variable}.clientSettings (a personal app's API clients are the person's own and have no app settings page)`)
   return true
 }
 

@@ -2,7 +2,8 @@
 // redirects there): the OAuth clients (client credentials) that programs use to call the app's API, stored as service
 // accounts. Everyone who can use the app sees them, never a secret; only the organization's owners and admins create,
 // rename, change the role of, rotate and delete them, each write re-checking OWNER or ADMIN in SQL. Rotating keeps the
-// previous secret valid for 24 hours, so a running program can switch over.
+// previous secret valid for 24 hours, so a running program can switch over. A personal app's page, which router.ts serves
+// only once the app opts in, is the person's own API clients instead (integrations/personal-clients.ts, DESIGN.md §5.3.2).
 import type { HostedApp } from '../config.ts'
 import type { Context } from '../context.ts'
 import { appSettingsPath } from '../context.ts'
@@ -20,6 +21,10 @@ import { parseGrant } from '../orgs/access-forms.ts'
 import { appMember, type AppMember } from '../orgs/app-users.ts'
 import type { Problem } from '../orgs/orgs.ts'
 import { apiAccessPage, type NewSecret } from '../pages/api-access.tsx'
+import {
+  createPersonalClient, deletePersonalClientFor, newPersonalClientSecretFor, personalApiAccess, revokePreviousPersonalClientSecret,
+  rotatePersonalClientSecret, updatePersonalClient,
+} from './personal-clients.ts'
 import { notAllowedPage, notFoundPage } from '../pages/status.tsx'
 import { PREFIX, PREVIOUS_SECRET_TTL_MS, hashSecret, newIdentifier, newSecret } from '../oauth/tokens.ts'
 import { canManageAppClients } from '../roles.ts'
@@ -62,6 +67,7 @@ function back(app: HostedApp, notice: string): Response {
 
 export async function apiAccess(ctx: Context): Promise<Response> {
   const app = ctx.app!
+  if (app.personal) return personalApiAccess(ctx, app)
   const found = await appMember(ctx, app, null)
   if (found instanceof Response) return found
   return renderApiAccess(ctx, app, found)
@@ -95,6 +101,7 @@ async function freshSecret(): Promise<{ secret: string; hash: string }> {
 
 export async function createApiClient(ctx: Context): Promise<Response> {
   const app = ctx.app!
+  if (app.personal) return createPersonalClient(ctx, app)
   const found = await orgAdminOf(ctx, app)
   if (found instanceof Response) return found
   const problem = (error: string, status = 400) => renderApiAccess(ctx, app, found, { problem: { error, status } })
@@ -114,6 +121,7 @@ export async function createApiClient(ctx: Context): Promise<Response> {
 
 export async function updateApiClient(ctx: Context, [id]: string[]): Promise<Response> {
   const app = ctx.app!
+  if (app.personal) return updatePersonalClient(ctx, app, id!)
   const found = await orgAdminOf(ctx, app)
   if (found instanceof Response) return found
   const orgId = found.membership.org_id
@@ -136,6 +144,7 @@ export async function updateApiClient(ctx: Context, [id]: string[]): Promise<Res
  */
 export async function rotateApiClientSecret(ctx: Context, [id]: string[]): Promise<Response> {
   const app = ctx.app!
+  if (app.personal) return rotatePersonalClientSecret(ctx, app, id!)
   const found = await orgAdminOf(ctx, app)
   if (found instanceof Response) return found
   const orgId = found.membership.org_id
@@ -154,6 +163,7 @@ export async function rotateApiClientSecret(ctx: Context, [id]: string[]): Promi
 /** Revoke previous secret now: the previous secret, and the tokens it issued, stop at once. */
 export async function revokePreviousApiClientSecret(ctx: Context, [id]: string[]): Promise<Response> {
   const app = ctx.app!
+  if (app.personal) return revokePreviousPersonalClientSecret(ctx, app, id!)
   const found = await orgAdminOf(ctx, app)
   if (found instanceof Response) return found
   const orgId = found.membership.org_id
@@ -168,6 +178,7 @@ export async function revokePreviousApiClientSecret(ctx: Context, [id]: string[]
 
 export async function deleteApiClient(ctx: Context, [id]: string[]): Promise<Response> {
   const app = ctx.app!
+  if (app.personal) return deletePersonalClientFor(ctx, app, id!)
   const found = await orgAdminOf(ctx, app)
   if (found instanceof Response) return found
   const orgId = found.membership.org_id
@@ -176,4 +187,14 @@ export async function deleteApiClient(ctx: Context, [id]: string[]): Promise<Res
   }
   log('service_account_deleted', { org: orgId, app: app.name, account: id, by: found.session.user.id })
   return back(app, 'client-deleted')
+}
+
+/**
+ * New secret, for a person's own client that needs one (DESIGN.md §5.3.2). An organization's client never needs one (an
+ * owner or admin rotates it), so this address is a 404 for an organization's app.
+ */
+export async function newApiClientSecret(ctx: Context, [id]: string[]): Promise<Response> {
+  const app = ctx.app!
+  if (!app.personal) return notFoundPage(ctx)
+  return newPersonalClientSecretFor(ctx, app, id!)
 }

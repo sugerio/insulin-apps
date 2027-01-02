@@ -42,12 +42,18 @@ async function digest(stream) {
 export default {
   async fetch(request) {
     const url = new URL(request.url)
-    // As a personal app that opts in to AI agents must (DESIGN.md §2.6): a person's own agent (x-suger-client-id, on
-    // mcp) only as Viewer or Editor, and a Viewer only reads. An organization's agent never carries a client id.
-    if (request.headers.get('x-suger-access-via') === 'mcp' && request.headers.has('x-suger-client-id')) {
+    // As a personal app that opts in must (DESIGN.md §2.6), on mcp and api alike: a person's own agent or API client only
+    // as Viewer or Editor, with a client id of 1 to 64 of [A-Za-z0-9_-], and a Viewer only reads. A request to a personal
+    // app carries the person's own id as its organization's, which an organization's never does.
+    const via = request.headers.get('x-suger-access-via')
+    const organization = request.headers.get('x-suger-organization-id')
+    if ((via === 'mcp' || via === 'api') && organization !== null && organization === request.headers.get('x-suger-user-id')) {
       const role = request.headers.get('x-suger-app-role')
+      const clientId = request.headers.get('x-suger-client-id') ?? ''
       const reading = request.method === 'GET' || request.method === 'HEAD'
-      if ((role !== 'VIEWER' && role !== 'EDITOR') || (role === 'VIEWER' && !reading)) return Response.json({ error: 'forbidden', role }, { status: 403 })
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(clientId) || (role !== 'VIEWER' && role !== 'EDITOR') || (role === 'VIEWER' && !reading)) {
+        return Response.json({ error: 'forbidden', role }, { status: 403 })
+      }
     }
     if (request.headers.get('x-suger-access-via') === 'schedule') {
       ticks.push({ ...received(request), path: url.pathname, body: await request.text() })

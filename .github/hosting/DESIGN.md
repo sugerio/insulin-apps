@@ -86,13 +86,13 @@ incoming `x-suger-*` header is removed first.
 
 | Header | Value |
 |---|---|
-| `x-suger-user-id`, `x-suger-user-email`, `x-suger-user-name` | The person (or service account, §5.3) |
+| `x-suger-user-id`, `x-suger-user-email`, `x-suger-user-name` | The person (or an organization's service account, §5.3; a personal app's API client acts as its person, §5.3.2) |
 | `x-suger-organization-id` | The organization the request acts in; for a personal app (§2.6), the person's own id |
 | `x-suger-app-id` | `insulin-apps-<app>` |
-| `x-suger-app-role` | `ADMIN`, `EDITOR` or `VIEWER`. For a custom role: the least built-in role that covers its permissions. For a personal app: `ADMIN` in the browser; on `mcp`, the access the person chose for the agent, `VIEWER` or `EDITOR`, never `ADMIN` |
+| `x-suger-app-role` | `ADMIN`, `EDITOR` or `VIEWER`. For a custom role: the least built-in role that covers its permissions. For a personal app: `ADMIN` in the browser; on `mcp` and `api`, the access the person chose for the agent or API client, `VIEWER` or `EDITOR`, never `ADMIN` |
 | `x-suger-app-permissions` | Apps with a catalog only: the permissions, space-separated. For built-in roles, every permission at or below the role; for a custom role, its own |
 | `x-suger-access-via` | `browser`, `mcp` or `api`; `public` on an app's public paths (§8.1), where it and `x-suger-app-id` are the only headers; `schedule` on the gateway's tick (§8.5) |
-| `x-suger-client-id` | `mcp` requests to a personal app only (§2.6): the AI agent's client id (`mcp_…`, the id it registered with), the same across its grants. An app records it in its audit trail and never parses it. Never sent to an organization's app, nor on `browser`, `public` or `schedule` |
+| `x-suger-client-id` | `mcp` and `api` requests to a personal app only (§2.6): on `mcp` the AI agent's client id (`mcp_…`, the id it registered with), the same across its grants; on `api` the person's API client's id (`ia_psa_…`, §5.3.2), the same across its secrets. At most 64 characters of `[A-Za-z0-9_-]`. An app records it in its audit trail and never parses it. Never sent to an organization's app, nor on `browser`, `public` or `schedule` |
 | `x-suger-org-role` | The person's organization role: `OWNER`, `ADMIN`, `EDITOR`, `VIEWER` or `APPS` (specific apps), on `browser` and `mcp` requests to an organization's app (never to a personal app, §2.6). Absent for API clients, which have none, on public paths and on the tick |
 | `x-suger-member-lookup` | `browser` requests only, when `GATEWAY_SECRET_KEY` is set: the organization, the person and an expiry five minutes ahead, signed for this app, which the app passes back to look up members (§8.9) |
 
@@ -155,27 +155,34 @@ true` in the app's `package.json`; Taxi, which prepares each person's own tax re
   refuses for a personal app; no People page (`/apps/<app>/settings/users` answers 404 with a page saying it is
   personal): its sharing is the app's; no integrations (§6), whose credentials are an organization's (an outside API's
   key is an app secret, §8.3, instead), so the integration proxy refuses it, even a credential an organization stored
-  for the app before it became personal; and no API clients (§5.3). An organization's grants, service accounts and
-  tokens for the app, from before it was personal, are refused (`no_app_access`).
-- **AI agents: the person's own, once the app opts in.** A personal app that declares `"agentAccess": true` in its
-  `insulin` manifest has a Connect AI page (§5.2), in the level 2 of its Settings below the app's own settings items
-  (§3.2). Without it, the authorization server refuses an agent for it and its settings pages answer 404.
-  - **How they act.** Each agent acts as the person who connected it, with the access they chose: Viewer or Editor,
-    never Admin. Its grant, codes and tokens are in tables of their own (`personal_*`, §9); no organization sees,
-    gives or ends them, and `/settings/oauth-clients` never lists them.
-  - **What opting in means.** The flag says the app enforces, on its server, what an agent may do: it refuses any
-    `x-suger-app-role` but `VIEWER` or `EDITOR` on `mcp`, caps the person's permissions at that access, and decides
-    which of its records an agent reaches, never more than the person reaches in the browser (Taxi: the person's own
-    profile and those shared with them, at most at each share's role). An app sets the flag in the same change as that
-    enforcement, and turns it off before removing the enforcement. The gateway reads it at every step (consent, code,
-    refresh, each request), so turning it off refuses every agent at once; their grants work again if it is turned
-    back on before they expire.
-  - **Fresh sign-in.** Allowing an agent needs a sign-in in the last ten minutes, or Confirm it's you (§5.1), and the
-    person is e-mailed each time an agent connects.
-  - **A credential change** ends the person's agents in every personal app, as in organizations (§5.2).
-  - **What the app receives** on `mcp`: the person (`x-suger-user-*`, read from the account at each request), their
-    own id as `x-suger-organization-id`, `x-suger-app-role` `VIEWER` or `EDITOR`, `x-suger-access-via: mcp` and
-    `x-suger-client-id` (§2.4); no organization role, permissions or member lookup.
+  for the app before it became personal. An organization's grants, service accounts and tokens for the app, from
+  before it was personal, are refused (`no_app_access`).
+- **AI agents and API clients: the person's own, once the app opts in.** A personal app that declares
+  `"agentAccess": true` in its `insulin` manifest has an API access page (§5.3.2) and a Connect AI page (§5.2), in the
+  level 2 of its Settings below the app's own settings items (§3.2). Without it, the authorization server refuses an
+  agent for it, the token endpoint refuses its API clients, and its settings pages answer 404.
+  - **How they act.** Each agent or API client acts as the person who connected or created it, with the access they
+    chose: Viewer or Editor, never Admin. Agents' grants, codes and tokens, and API clients with their secrets and
+    tokens, are in tables of their own (`personal_*`, §9); no organization sees, gives or ends them, and
+    `/settings/oauth-clients` never lists them.
+  - **What opting in means.** The flag says the app enforces, on its server, what an agent or API client may do: on
+    `mcp` and `api` it refuses any `x-suger-app-role` but `VIEWER` or `EDITOR`, and a missing or malformed
+    `x-suger-client-id`; caps the person's permissions at that access; and decides which of its records they reach,
+    never more than the person reaches in the browser (Taxi: the person's own profile and those shared with them, at
+    most at each share's role). An app sets the flag in the same change as that enforcement, and turns it off before
+    removing the enforcement. The gateway reads it at every step (consent, code, refresh, client credentials, each
+    request), so turning it off refuses every agent and API client at once; they work again if it is turned back on
+    (an agent's grant only before it expires).
+  - **Fresh sign-in.** Allowing an agent, and creating an API client, rotating its secret, giving it a new one or
+    raising it to Editor, need a sign-in in the last ten minutes, or Confirm it's you (§5.1), and the person is
+    e-mailed each time.
+  - **A credential change** ends the person's agents and drops their API clients' secrets, in every personal app
+    (§5.2, §5.3.2).
+  - **What the app receives** on `mcp` and `api`: the person (`x-suger-user-*`, read from the account at each
+    request), their own id as `x-suger-organization-id`, `x-suger-app-role` `VIEWER` or `EDITOR`,
+    `x-suger-access-via` `mcp` or `api` and `x-suger-client-id` (§2.4); no organization role, permissions or member
+    lookup. On `api`, the program's own headers pass too, except `Cookie`, `Authorization`, `Origin`, `Referer`,
+    `Sec-Fetch-*`, `User-Agent` and every `x-suger-*`, which the gateway removes or replaces.
 - **What it still uses.** Mail through the relay, for the person (§8.2), app secrets (§8.3), the tick (§8.5) and usage
   reports, with app-wide values only (§8.6).
 - **Leaving and returning** are the app's rule, stated in its Docs: nothing follows an organization, and a person whose
@@ -275,8 +282,8 @@ section open in it).
     person can't use the app, and the apex's origin as `apex`), and they render with that app's own level 1, so they
     read as part of the app. A personal app (§2.6) puts a switcher of its own (the person's records and those shared
     with them) in the organization switcher's place, and its level 2 never has People: `/__insulin/me` gives its
-    `settings` from the person alone, never from an organization, with `users` always null, Connect AI given when the
-    app opts in to AI agents (`agentAccess`, §2.6), integrations and API access null. The app shows Settings only when
+    `settings` from the person alone, never from an organization, with `users` always null, API access and Connect AI
+    given when the app opts in (`agentAccess`, §2.6), and integrations null. The app shows Settings only when
     its level 2 has an item, and links only the pages it is given;
   - at the bottom, the person: their initials and name, with Account and Sign out.
 - **Level 2, the section column** (224px; 56px collapsed): shown when the open level-1 item has sub-items, which it
@@ -311,10 +318,10 @@ pages (landing, sign-in, the docs), invitations, the consent page and the messag
   children (they are the app's own level 2); then Docs (`https://<app>.insulinapps.com/docs`) and Settings. Settings'
   level 2 is the app's own settings items that role reaches, on the app's host, then People, Integrations, API access
   and Connect AI; Settings links to its first item. A personal app's is built from the person alone, with no
-  organization needed: its settings items, then only the pages that serve a personal app (Connect AI when it opts in;
-  any other answers 404, §2.6), never People. The breadcrumb starts with the app: Cap Table › Settings › People. A
-  personal app's settings pages have no organization switcher: in its place, the app's menu, with Open <App> and All
-  apps; Account and Sign out stay in the person's menu.
+  organization needed: its settings items, then only the pages that serve a personal app (API access and Connect AI
+  when it opts in; any other answers 404, §2.6), never People. The breadcrumb starts with the app: Cap Table ›
+  Settings › People. A personal app's settings pages have no organization switcher: in its place, the app's menu,
+  with Open <App> and All apps; Account and Sign out stay in the person's menu.
 - The open level-1 item whose level 2 holds the page has `aria-current="true"`; the page's own item `"page"`.
 - The organization switcher also links **All apps** (the home page). Switching from a page opened with `?org=` comes
   back without it, so the page shows the organization just chosen.
@@ -397,7 +404,8 @@ rule is the app's to enforce, for its own roles, not owner- or admin-only.
   session exists. Codes are RFC 6238, SHA-1, 6 digits, 30 seconds, ±1 step, and a used step is never accepted twice.
   Ten wrong app codes in a row, across sign-ins, pause app codes for an hour (recovery codes still work) and e-mail the
   person once. The secret is stored encrypted (AES-256-GCM with `GATEWAY_SECRET_KEY`).
-- **Confirm it's you** (`/account/confirm`). Allowing an AI agent for a personal app (§2.6) needs a session whose
+- **Confirm it's you** (`/account/confirm`). Allowing an AI agent for a personal app (§2.6), and creating a personal
+  app's API client, rotating its secret, giving it a new one or raising it to Editor (§5.3.2), need a session whose
   holder proved a credential in the last ten minutes: a password, a two-step code, a link from their mailbox, or an
   identity provider's own report of a sign-in in the last five minutes. Signing in through Google or single sign-on
   alone doesn't count, since an existing session there would. Otherwise the person confirms, on the apex, with the
@@ -518,7 +526,8 @@ specific-apps members included.
 
 An app's OAuth clients (OAuth 2.0 client credentials; stored as `service_accounts`) are on its API access page,
 `insulinapps.com/apps/<app>/settings/api` (`<app>.insulinapps.com/settings/api` leads there). Each has a name and a
-role in that app (Admin, Editor, Viewer or a custom role).
+role in that app (Admin, Editor, Viewer or a custom role). A personal app (§2.6) has no service accounts: its API
+clients are the person's own (§5.3.2).
 
 - **Who manages them.** Only the organization's owners and admins create, rename, change the role of, rotate and
   delete them; every write re-checks OWNER or ADMIN in its own statement. An app admin by grant can't: a client's
@@ -562,6 +571,35 @@ line). That is all the gateway does: it neither reads nor stores the settings, a
   settings only for the organization's owners and admins (`x-suger-access-via: browser`), and an id it knows as a
   person's is not a client's. A client deleted on the platform isn't announced; settings left for it are harmless.
 
+#### 5.3.2 A personal app's API clients
+
+A personal app that opts in (`agentAccess`, §2.6) has an API access page too,
+`insulinapps.com/apps/<app>/settings/api`, where each person keeps their own API clients for that app: programs that
+call the app's API as them. Nobody else sees the list: no organization, its owners or admins, or the app's other
+users; the app receives each client's id and name with its requests (§2.4).
+
+- **What one is.** A name, an access (Viewer or Editor, never Admin), a client id (`ia_psa_…`) and a secret
+  (`ia_psk_…`), shown once; at most 5 per person per app, counted in the insert. The person creates, renames, changes
+  the access of, rotates, gives a new secret to and deletes them; creating, rotating, a new secret and raising the
+  access to Editor need a fresh sign-in (§5.1), checked in the write's own statement; renaming, lowering, Revoke
+  previous secret now and Delete don't.
+- **Getting a token** works as for service accounts, with `resource=https://<app host>`; the access token (`ia_pct_…`)
+  lasts an hour, with no refresh token. The token endpoint checks the app's opt-in before the secret, and the
+  account's standing, its confirmed address and its credential version with the secret in the token's insert.
+- **Rotating** keeps the previous secret valid for 24 hours, as for service accounts, and Revoke previous secret now
+  ends it. Unlike a service account's, a token works only while the secret that issued it does: when the previous
+  secret ends, its tokens stop at once.
+- **A credential change or a disabled account** drops every client's secrets and tokens (triggers); the client keeps
+  its id and name and shows **Needs a new secret** until the person makes one (New secret, with a fresh sign-in).
+  A suspended account's clients are refused until it is reinstated.
+- **What the app receives** (§2.4, §2.6): the person, `x-suger-access-via: api`, the client's access as
+  `x-suger-app-role`, `x-suger-client-id` and `User-Agent: Insulin Apps API: <client name>`. Each request re-checks the
+  client, its secret, the account and the app's opt-in, and counts against the person's one rate in that app, shared
+  with their agents.
+- **Revocation.** `/oauth/revoke` with the client's own id and secret ends one token.
+- **The notice.** The person is e-mailed, best effort, each time a client is created, gets a new secret (Rotate secret
+  or New secret) or is raised to Editor; the client's name is in it, never its id or secret.
+
 ### 5.4 OAuth clients across the organization
 
 `insulinapps.com/settings/oauth-clients` (Settings › OAuth clients, §3.2) lists every OAuth client of the organization in
@@ -576,7 +614,8 @@ one table, for its owners and admins only: each app's clients for API access (§
   type (API access, or AI agent (MCP)), who created it (the owner or admin who made an API client; the person who
   connected an agent, as whom it acts), when, when it was last used, and its status: Active (an agent's with the day its
   grant expires) or Revoked, with the day and who revoked it. A creator whose account is gone reads "A deleted
-  account". Expired agents aren't listed.
+  account". Expired agents aren't listed. A personal app's API clients (§5.3.2) and AI agents are the person's: never
+  listed here.
 - **No secret, no rotation.** The page never shows a secret, a secret's hash or a way to rotate one. A secret is shown
   once, on the app's API access page, when it is made or rotated (§5.3); the page links there for each app.
 - **Revoke** ends a client's access at once and keeps it listed. For an API client, one batch records `revoked_at` and
@@ -1123,6 +1162,7 @@ All in the gateway's D1 database; migrations are forward-only.
 | `0013_sso_providers` | `sso_connections` and `sso_requests` rebuilt (the pending sign-ins' table dropped first, so dropping the old `sso_connections` cascades to nothing; every id and pending sign-in kept): `sso_connections` no longer one per organization, with `domain` (a foreign key to its organization's claim in `sso_domains`), `name`, `version` and `last_used_at`, each existing connection tied to its organization's one verified domain or else kept off and untied; `sso_requests.domain` and `provider_version`; `orgs.sso_required` (set where an enabled connection required SSO) and `orgs.sso_default_role` (the connection's role, else Viewer); `mfa_challenges.sso_connection_id` and `sso_connection_version`, with the single sign-on code steps waiting then bound to their connection; `sso_retired_connections`, written by the trigger `sso_connections_retire` on every delete; the trigger `sso_domains_unverified` (§7). `require_sso` and `default_role` stay on `sso_connections`, unused, for the previous release during the deploy |
 | `0014_email_key` | `users.email_key`, the address with its domain in punycode that accounts are matched by (§5.1), filled by the migration for every address whose domain is in ASCII and by the gateway for the rest; a non-unique index on it (two confirmed accounts may already share a key) |
 | `0015_personal_agents` | `sessions.authenticated_at` (§5.1); `personal_grants`, `personal_codes`, `personal_grant_tokens` (§2.6, §5.2) and `session_confirmations`, the pending Confirm it's you through Google or single sign-on; `sso_requests.purpose`, a sign-in (every row before) or a confirmation; the trigger `users_credential_change_ends_personal_grants`, which ends a person's personal grants and pending confirmations on a credential change, and the trigger `users_disabled_drops_personal_grants`, which deletes a person's personal grants, codes and tokens with them, when an operator disables the account (`status` becomes `disabled`; a suspension keeps them, §11.3) |
+| `0016_personal_clients` | `personal_clients` and `personal_client_tokens` (§5.3.2), with the triggers `users_credential_change_drops_personal_client_secrets` and `users_disabled_drops_personal_client_secrets`, which drop a person's API client secrets (and delete their tokens) on a credential change and when an operator disables the account |
 
 ## 10. Configuration added
 
@@ -1294,7 +1334,8 @@ already has changes and records nothing. **Reinstate** makes it active again.
   back.
 - **A disabled account** is refused the same way; disabling also deletes its sessions, its agents' grants (with their
   tokens), its personal apps' agents (their grants, with codes and tokens, by the trigger
-  `users_disabled_drops_personal_grants` when `status` becomes `disabled`) and any second step in progress, so
+  `users_disabled_drops_personal_grants` when `status` becomes `disabled`), its personal apps' API clients' secrets
+  (with their tokens, by the trigger `users_disabled_drops_personal_client_secrets`) and any second step in progress, so
   reinstating it starts from a fresh sign-in.
 - **A suspended organization** gives its members nothing: their memberships of it stop counting (`findMembership`,
   `listMemberships`, the session's active organization, `findAccessRow`), so its settings pages and forms answer 404,

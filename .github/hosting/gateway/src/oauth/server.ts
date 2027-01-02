@@ -2,8 +2,8 @@
 // authorization with the person's consent, the token endpoint (codes with PKCE, rotating refresh tokens, and service
 // accounts' client credentials) and revocation. Each app's MCP server is its own resource, so a client is authorized
 // for one app (and one organization) at a time. A personal app that opts in (DESIGN.md §2.6) has a person's own agents
-// instead, in oauth/personal.ts: the stored request's app, and a credential's prefix, decide which path a step takes,
-// and an organization's path is as it was.
+// instead, in oauth/personal.ts, and the person's own API clients (DESIGN.md §5.3.2), here: the stored request's app,
+// and a credential's prefix, decide which path a step takes, and an organization's path is as it was.
 import { appAccess } from '../access.ts'
 import type { HostedApp } from '../config.ts'
 import type { Context } from '../context.ts'
@@ -25,9 +25,10 @@ import { cleanText, truncate } from '../validate.ts'
 import { corsJson, oauthError, readJson, readParams, withParams } from './http.ts'
 import { agentsOffPage, authorizePersonal, decidePersonal, exchangePersonalCode, isPersonal, refreshPersonal, revokePersonal } from './personal.ts'
 import { findOpenRequest } from '../db/personal.ts'
+import { findPersonalClientByClientId, issuePersonalClientToken, revokePersonalClientToken } from '../db/personal-clients.ts'
 import { isAllowedRedirect, isLoopback } from './redirects.ts'
 import {
-  ACCESS_TTL_MS, CODE_TTL_MS, GRANT_TTL_MS, PREFIX, REQUEST_TTL_MS, apiResource, hashSecret, isChallenge, isSecret, issuer,
+  ACCESS_TTL_MS, CODE_TTL_MS, GRANT_TTL_MS, PREFIX, REQUEST_TTL_MS, apiResource, hashSecret, isChallenge, isPersonalClientId, isSecret, issuer,
   mcpResource, newIdentifier, newSecret, pkceMatches,
 } from './tokens.ts'
 
@@ -331,18 +332,27 @@ export async function serviceAccountFor(ctx: Context, credentials: { id: string;
   return current || previous ? { account, secretHash: hash, previous: !current } : null
 }
 
+/** Whether these are a person's own API client's id and secret (DESIGN.md §5.3.2), both of that kind, before any lookup. */
+function isPersonalClient(credentials: { id: string; secret: string } | null): credentials is { id: string; secret: string } {
+  return credentials !== null && isPersonalClientId(credentials.id) && isSecret(credentials.secret, PREFIX.personalClientSecret)
+}
+
 async function clientCredentials(ctx: Context, params: Record<string, string>): Promise<Response> {
   const credentials = clientSecretOf(ctx, params)
   const limited = await tokenLimit(ctx)
   if (limited) return limited
   const wrong = () => failed(ctx, credentials?.id ?? '', oauthError('invalid_client', 'The client id or secret is wrong.', 401, { 'WWW-Authenticate': 'Basic realm="insulin-apps"' }))
+  // The prefix picks the tables: a personal client's id and secret take its path, a service account's today's, and
+  // anything else (one of each kind included) is wrong. There is no fallback from one kind to the other.
+  if (isPersonalClient(credentials)) return personalClientCredentials(ctx, params, credentials, wrong)
   const found = await serviceAccountFor(ctx, credentials)
   if (!found) return wrong()
   const { account } = found
   const app = ctx.config.apps.find((candidate) => candidate.name === account.app)
   if (!app) return oauthError('invalid_client', 'The app of this service account is no longer available.', 401)
-  // A personal app has no API clients (DESIGN.md §2.6): one an organization made before it became personal gets no token.
-  if (app.personal) return oauthError('invalid_client', `${app.title} is a personal app, which has no API clients.`, 401, { 'WWW-Authenticate': 'Basic realm="insulin-apps"' })
+  // A personal app has no service accounts (DESIGN.md §2.6): one an organization made before it became personal gets no
+  // token. Its API clients are each person's own (§5.3.2), which never reach this path.
+  if (app.personal) return oauthError('invalid_client', `${app.title} is a personal app: its API clients are each person's own, not an organization's.`, 401, { 'WWW-Authenticate': 'Basic realm="insulin-apps"' })
   if (params.resource && params.resource.replace(/\/$/, '') !== apiResource(ctx, app)) {
     return oauthError('invalid_target', `This service account's tokens are for ${apiResource(ctx, app)}.`)
   }
@@ -353,6 +363,36 @@ async function clientCredentials(ctx: Context, params: Record<string, string>): 
   })
   if (!issued) return wrong()
   log('oauth_service_token', { account: account.id, app: app.name, secret: found.previous ? 'previous' : 'current' })
+  return corsJson({ access_token: access, token_type: 'Bearer', expires_in: ACCESS_TTL_MS / 1000 })
+}
+
+/**
+ * Client credentials of a person's own API client (DESIGN.md §5.3.2): the client by its id; its app personal and letting
+ * API clients in now, checked before the secret, so while the app is off no secret of its clients is compared and no
+ * failure counted; the secret, current or previous within its 24 hours, in constant time; then a one-hour token, no
+ * refresh token, whose insert checks the owner and the secret again.
+ */
+async function personalClientCredentials(ctx: Context, params: Record<string, string>, credentials: { id: string; secret: string }, wrong: () => Promise<Response>): Promise<Response> {
+  const client = await findPersonalClientByClientId(ctx.config.db, credentials.id)
+  if (!client) return wrong()
+  const app = ctx.config.apps.find((candidate) => candidate.name === client.app)
+  const basic = { 'WWW-Authenticate': 'Basic realm="insulin-apps"' }
+  if (!app || !app.personal) return oauthError('invalid_client', `API access for ${app?.title ?? 'this app'} is no longer available.`, 401, basic)
+  if (!app.agentAccess) return oauthError('invalid_client', `API access for ${app.title} is turned off.`, 401, basic)
+  const hash = await hashSecret(credentials.secret)
+  const current = client.secret_hash !== null && constantTimeEqual(client.secret_hash, hash)
+  const previous = client.previous_secret_hash !== null && constantTimeEqual(client.previous_secret_hash, hash)
+    && (client.previous_secret_expires_at ?? 0) > ctx.now
+  if (!current && !previous) return wrong()
+  if (params.resource && params.resource.replace(/\/$/, '') !== apiResource(ctx, app)) {
+    return oauthError('invalid_target', `This client's tokens are for ${apiResource(ctx, app)}.`)
+  }
+  const access = newSecret(PREFIX.personalClientToken)
+  const issued = await issuePersonalClientToken(ctx.config.db, {
+    hash: await hashSecret(access), clientRowId: client.id, secretHash: hash, now: ctx.now, expiresAt: ctx.now + ACCESS_TTL_MS, app: app.name,
+  })
+  if (!issued) return wrong()
+  log('oauth_personal_client_token', { client: client.id, app: app.name, secret: current ? 'current' : 'previous' })
   return corsJson({ access_token: access, token_type: 'Bearer', expires_in: ACCESS_TTL_MS / 1000 })
 }
 
@@ -369,6 +409,17 @@ export async function revoke(ctx: Context): Promise<Response> {
   if (!(await allowOAuth(ctx, `revoke:ip:${ctx.clientIp ?? 'unknown'}`))) return oauthError('slow_down', 'Too many requests. Try again in a minute.', 429, { 'Retry-After': '60' })
   const credentials = clientSecretOf(ctx, params)
   const clientId = credentials?.id ?? params.client_id ?? ''
+  if (isSecret(presented, PREFIX.personalClientToken)) {
+    // A person's own API client's token (DESIGN.md §5.3.2): only with that client's own id and a secret of it that still
+    // works, checked where the token is deleted; whether or not the app lets API clients in now.
+    if (isPersonalClient(credentials)) {
+      const client = await revokePersonalClientToken(ctx.config.db, {
+        hash: await hashSecret(presented), clientId: credentials.id, secretHash: await hashSecret(credentials.secret), now: ctx.now,
+      })
+      if (client) log('oauth_revoked', { kind: 'personal_client', client })
+    }
+    return corsJson({})
+  }
   if (isPersonal(presented, 'token')) {
     await revokePersonal(ctx, presented, params.client_id ?? '')
     return corsJson({})

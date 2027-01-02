@@ -63,7 +63,7 @@ export async function reservedRoutes(ctx: Context): Promise<Response> {
  * integrations and Connect AI pages) and, in an app the person can use, its settings pages (DESIGN.md §3.2: the app's
  * Settings links to them on the apex). An organization's app has all four for someone who can use it there; a
  * personal app's come from the person alone, never from an organization: only the pages appSettingsTabs gives it
- * (Connect AI once it opts in to AI agents), each other null, and its links the same, so none leads to a page that
+ * (API access and Connect AI once it opts in), each other null, and its links the same, so none leads to a page that
  * answers 404.
  */
 async function me(ctx: Context): Promise<Response> {

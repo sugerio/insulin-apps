@@ -8,7 +8,7 @@ import type { HeaderAccount } from "@/components/site-header"
 import type { ActiveOrg, Session } from "../auth/session.ts"
 import type { HostedApp } from "../config.ts"
 import type { Context } from "../context.ts"
-import { apexUrl, appUrl, ownOrigin } from "../context.ts"
+import { apexUrl, appUrl, ownOrigin, withReturnTo } from "../context.ts"
 import { htmlResponse, redirect } from "../http/response.ts"
 import { accountOf, barePage, page } from "./document.tsx"
 
@@ -235,4 +235,19 @@ function describe(ctx: Context, target: string): string {
 /** The home page, the default destination. */
 export function home(ctx: Context): string {
   return apexUrl(ctx, "/")
+}
+
+/**
+ * A write whose session ended, or whose account's sign-in details changed, between the page and the write: nothing
+ * changed, and the person signs in again, coming back to `returnTo` (a path on the apex).
+ */
+export function sessionEndedPage(ctx: Context, returnTo: string): Response {
+  return messagePage(ctx, 409, "Please sign in again", (
+    <>
+      <p>Your session ended or your sign-in details changed: sign in again. Nothing was changed.</p>
+      <ButtonLink href={withReturnTo("/login", apexUrl(ctx, returnTo))} primary>
+        Sign in again
+      </ButtonLink>
+    </>
+  ))
 }

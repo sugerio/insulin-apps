@@ -170,7 +170,7 @@ async function me(client, app) {
   return JSON.parse(response.text)
 }
 
-test('T-NAV-1, T-NAV-6, T-NAV-7: a personal app that keeps agents out has no settings page and no links to one; one that lets them in has Connect AI, and only that', async () => {
+test('T-NAV-1, T-NAV-6, T-NAV-7, T-NAV-13: a personal app that keeps agents out has no settings page and no links to one; one that lets them in has API access and Connect AI, and only those', async () => {
   const person = await h.user()
   const diary = await me(person.client, 'diary')
   assert.deepEqual(diary.settings, { users: null, integrations: null, api: null, connectAi: null })
@@ -185,12 +185,14 @@ test('T-NAV-1, T-NAV-6, T-NAV-7: a personal app that keeps agents out has no set
 
   const journal = await me(person.client, 'journal')
   const connectAi = h.url('apex', '/apps/journal/settings/connect-ai')
-  assert.deepEqual(journal.settings, { users: null, integrations: null, api: null, connectAi })
+  assert.deepEqual(journal.settings, { users: null, integrations: null, api: h.url('apex', '/apps/journal/settings/api'), connectAi })
   assert.equal(journal.links.connectAi, connectAi)
   assert.equal(journal.links.integrations, null)
-  for (const page of ['users', 'integrations', 'api']) {
+  for (const page of ['users', 'integrations']) {
     assert.equal((await person.client.get(h.url('apex', `/apps/journal/settings/${page}`))).status, 404, page)
   }
+  assert.equal((await person.client.get(h.url('apex', '/apps/journal/settings/api'))).status, 200)
+  assert.equal((await person.client.get(h.url('apex', '/apps/diary/settings/api'))).status, 404)
   assert.equal((await person.client.post(h.url('apex', '/apps/journal/settings/users/invite'), { email: uniqueEmail(), role: 'EDITOR' })).status, 404)
   // An organization's app: unchanged, and no Disconnect all there.
   const owner = await h.user()
@@ -204,13 +206,13 @@ test('T-NAV-1, T-NAV-6, T-NAV-7: a personal app that keeps agents out has no set
   assert.equal((await owner.client.post(h.url('apex', '/apps/captable/settings/connect-ai/agents/disconnect-all'), { org_id: orgId })).status, 404)
 })
 
-test('T-NAV-3, T-NAV-4: every link the shell and /__insulin/me give a personal app loads its page; its settings page has the app\'s menu, not the organization switcher', async () => {
+test('T-NAV-3, T-NAV-4, T-NAV-12: every link the shell and /__insulin/me give a personal app loads its page; its settings pages have the app\'s menu, not the organization switcher', async () => {
   const loner = await h.user({ name: 'Lone Person' })
   const member = await h.user({ name: 'Two Orgs' })
   await h.org(member.client, 'First Org')
   await h.org(member.client, 'Second Org')
-  for (const person of [loner, member]) {
-    const page = await person.client.get(h.url('apex', '/apps/journal/settings/connect-ai'))
+  for (const [person, tab] of [[loner, 'connect-ai'], [member, 'connect-ai'], [loner, 'api'], [member, 'api']]) {
+    const page = await person.client.get(h.url('apex', `/apps/journal/settings/${tab}`))
     assert.equal(page.status, 200, page.text.slice(0, 200))
     assert.doesNotMatch(page.text, /data-slot="org-switcher"/, 'no organization switcher, wide or narrow')
     assert.equal((page.text.match(/data-slot="app-menu"/g) ?? []).length, 2, 'the app menu, wide and in the narrow top bar')
@@ -223,11 +225,11 @@ test('T-NAV-3, T-NAV-4: every link the shell and /__insulin/me give a personal a
     for (const [, href] of section.matchAll(/href="([^"]+)"/g)) if (!href.includes('/__insulin/nav')) links.add(href.replaceAll('&amp;', '&'))
     const data = await me(person.client, 'journal')
     for (const value of [...Object.values(data.settings), data.links.connectAi, data.links.integrations]) if (value) links.add(value)
-    assert.ok(links.size >= 1)
+    assert.ok(links.has(h.url('apex', '/apps/journal/settings/api')), 'API access is linked')
     for (const href of links) {
       const loaded = await person.client.get(href)
       assert.equal(loaded.status, 200, `${href}: ${loaded.status}`)
-      assert.match(loaded.text, /Connect AI · Journal|Journal settings/, href)
+      assert.match(loaded.text, /<title>(?:API access|Connect AI) · Journal/, href)
     }
   }
   const guide = await readFile(new URL('../../docs/getting-started.md', import.meta.url), 'utf8')
@@ -301,7 +303,7 @@ test('a personal app declares no custom roles or API clients, and says personal 
   for (const [entry, problem] of [
     [{ personal: 'yes' }, /personal \(expected true or false\)/],
     [{ personal: true, permissions: [permission] }, /permissions \(a personal app has no custom roles\)/],
-    [{ personal: true, clientSettings: '/clients' }, /clientSettings \(a personal app has no API clients\)/],
+    [{ personal: true, clientSettings: '/clients' }, /clientSettings \(a personal app's API clients are the person's own and have no app settings page\)/],
   ]) {
     const result = readConfig({ ...env, SITE_APP_DIARY: { name: 'diary', ...entry } })
     assert.equal(result.ok, false)

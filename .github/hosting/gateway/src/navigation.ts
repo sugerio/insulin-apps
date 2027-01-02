@@ -295,12 +295,12 @@ const APP_SETTINGS: { tab: AppSettingsTab; label: string; icon: NavIconName }[] 
 
 /**
  * The settings pages the gateway serves for an app, in level 2's order: all four for an organization's app. A personal
- * app (DESIGN.md §2.6) has no People: it has Connect AI when it lets people connect their own AI agents (agentAccess),
- * and nothing else yet. Every route of a settings page serves a personal app only for a tab here (router.ts forApp), and
+ * app (DESIGN.md §2.6) has no People: it has API access and Connect AI when it lets people use their own API clients
+ * and AI agents (agentAccess, §5.3.2), and nothing else yet. Every route of a settings page serves a personal app only for a tab here (router.ts forApp), and
  * /__insulin/me links the same pages, so no link leads to a page that answers 404.
  */
 export function appSettingsTabs(app: HostedApp): AppSettingsTab[] {
-  if (app.personal) return app.agentAccess ? ['connect-ai'] : []
+  if (app.personal) return app.agentAccess ? ['api', 'connect-ai'] : []
   return APP_SETTINGS.map((item) => item.tab)
 }
 

@@ -105,9 +105,9 @@ export async function allowApp(ctx: Context, userId: string): Promise<boolean> {
 }
 
 /**
- * True while a person's own AI agents for a personal app (DESIGN.md §2.6) are within their rate: one key per person and
- * app, in RL_APP, apart from the person's browser and their other apps, so a busy agent never slows the person down.
- * Fails open, as allowApp does.
+ * True while a person's own AI agents and API clients for a personal app (DESIGN.md §2.6, §5.3.2) are within their
+ * rate: one key per person and app, in RL_APP, shared by `mcp` and `api`, apart from the person's browser and their
+ * other apps, so a busy agent or program never slows the person down. Fails open, as allowApp does.
  */
 export async function allowPersonalAgent(ctx: Context, app: string, userId: string): Promise<boolean> {
   try {

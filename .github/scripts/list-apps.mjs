@@ -126,14 +126,15 @@ export function checkMailSenders(apps) {
 /**
  * Whether the app is personal, `insulin.personal` in its package.json (.github/hosting/DESIGN.md §2.6): each signed-in
  * person uses it on their own, whatever their organizations. Such an app belongs to no organization, so it declares no
- * permission catalog (custom roles), page of settings for OAuth clients (API clients) or limits (set per organization).
+ * permission catalog (custom roles), page of settings for OAuth clients (its API clients are each person's own) or
+ * limits (set per organization).
  * The gateway checks it again and refuses to start otherwise.
  */
 export function readPersonal(app, raw, { permissions = [], clientSettings = null, limits = [] } = {}) {
   if (raw === undefined || raw === false) return false
   if (raw !== true) throw new Error(`App ${JSON.stringify(app)}: insulin.personal must be true or false`)
   if (permissions.length) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.permissions (it has no custom roles)`)
-  if (clientSettings) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.clientSettings (it has no API clients)`)
+  if (clientSettings) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.clientSettings (a personal app's API clients are the person's own and have no app settings page)`)
   if (limits.length) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.limits (limits are set per organization)`)
   return true
 }

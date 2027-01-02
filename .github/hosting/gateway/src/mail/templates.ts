@@ -241,3 +241,36 @@ export function agentConnectedMail(connected: {
     ], { label: `Open ${appTitle}'s Connect AI page`, url: connectAiUrl }),
   }
 }
+
+/** What happened to a person's own API client that the notice is about (DESIGN.md §5.3.2): a new secret, or more power. */
+export type ApiClientChange = 'created' | 'new-secret' | 'raised'
+
+/**
+ * To a person, each time one of their own API clients in a personal app gets a secret (created, rotated, a new secret)
+ * or is raised to Editor (DESIGN.md §5.3.2), so that whoever gets into their account can't add a way in unseen. The
+ * client's name is text, never a link; no secret, client id or hash is ever in it; the person's own address only, with
+ * no organization.
+ */
+export function apiClientChangedMail(changed: {
+  name: string; clientName: string; appTitle: string; at: number; change: ApiClientChange; access: 'VIEWER' | 'EDITOR'; apiAccessUrl: string
+}): MailContent {
+  const when = `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }).format(changed.at)} UTC`
+  const { name, clientName, appTitle, apiAccessUrl } = changed
+  const subject = {
+    created: `An API client was created in ${appTitle}`,
+    'new-secret': `An API client got a new secret in ${appTitle}`,
+    raised: `An API client can now change things in ${appTitle}`,
+  }[changed.change]
+  const what = {
+    created: `An API client named "${clientName}" was created for ${appTitle} on ${when}, with ${changed.access === 'EDITOR' ? 'Editor' : 'Viewer'} access.`,
+    'new-secret': `The API client "${clientName}" in ${appTitle} got a new secret on ${when}.`,
+    raised: `The API client "${clientName}" in ${appTitle} was given Editor access on ${when}: it can now change things, not only read them.`,
+  }[changed.change]
+  const anyone = `Anyone with its secret can use ${appTitle} as you, with that access, until you delete it.`
+  const notYou = 'If this wasn\'t you, delete it now, then change your password: that stops every API client\'s secret.'
+  return {
+    subject,
+    text: textBody([`Hi ${name},`, what, anyone, notYou, `Open ${appTitle}'s API access page: ${apiAccessUrl}`]),
+    html: htmlBody([html`Hi ${name},`, html`${what}`, html`${anyone}`, html`${notYou}`], { label: `Open ${appTitle}'s API access page`, url: apiAccessUrl }),
+  }
+}

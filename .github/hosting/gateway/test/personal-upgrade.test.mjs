@@ -218,7 +218,8 @@ test('T-MIG-1: after 0015, every seeded row is as it was: sessions not fresh, pe
   for (const table of ['personal_grants', 'personal_codes', 'personal_grant_tokens', 'session_confirmations']) {
     assert.equal(await count(`SELECT COUNT(*) AS n FROM ${table}`), 0, `${table} starts empty`)
   }
-  const triggers = (await h.sql("SELECT name FROM sqlite_master WHERE type = 'trigger' AND (name LIKE '%personal%') ORDER BY name")).map((row) => row.name)
+  // 0015's own: 0016 adds two of its own, for API clients (personal-clients-upgrade.test.mjs).
+  const triggers = (await h.sql("SELECT name FROM sqlite_master WHERE type = 'trigger' AND (name LIKE '%personal_grants') ORDER BY name")).map((row) => row.name)
   assert.deepEqual(triggers, ['users_credential_change_ends_personal_grants', 'users_disabled_drops_personal_grants'], 'two triggers, nothing else')
 })
 
@@ -343,7 +344,8 @@ test('T-MIG-6: the migration is new; no published migration changed', async () =
   for (const [file, digest] of Object.entries(PUBLISHED)) {
     assert.equal(createHash('sha256').update(await readFile(join(dir, file))).digest('hex'), digest, `${file} is as published`)
   }
-  assert.deepEqual(files.filter((name) => !(name in PUBLISHED)), ['0015_personal_agents.sql'])
+  // Later migrations are later releases', which their own upgrade tests check (0016: personal-clients-upgrade.test.mjs).
+  assert.deepEqual(files.filter((name) => !(name in PUBLISHED) && name < '0016'), ['0015_personal_agents.sql'])
 })
 
 test("N2: an operator's Disable ends the person's personal agents (codes and tokens with them), also from the previous release; a suspension keeps them", async () => {

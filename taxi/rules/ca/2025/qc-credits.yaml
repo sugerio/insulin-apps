@@ -914,13 +914,29 @@ lines:
     source: "Schedule U, lines 100 to 124: lines 114 (101, 103 and 113), 115 and 123"
 
   # Line 462, point 25 – children's activities, and line 463 – senior assistance
+  # The fees of both spouses count, and a child's $500 is one for the two of them (Taxation Act 1029.8.66.9 (a), 1029.8.66.10):
+  # when both Quebec returns are prepared here (QC.couple) and their fees together are more than the limit of all their
+  # children, each claims a share of it in proportion to its fees, as Nova Scotia's credit does (ns.yaml NS479.2). The
+  # person preparing's share is rounded to the cent and the spouse's is the rest, so the two never add up to more than
+  # the limit. A spouse whose TP-1 isn't prepared here doesn't share it: the question's help says their claim counts in
+  # the same limit (SUG-14665).
   QC.childActivities:
     label: Tax credit for children's activities
     formula: >-
       if(family.childrenUnder17 - family.childrenUnder6 > 0 and line.QC.family <= param.childActivitiesMaxIncome,
-      round(min(answer.childActivityFees, param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6))
+      round(if(line.QC.couple == 1 and answer.childActivityFees + spouse.answer.childActivityFees
+      > param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6),
+      if(person.role == "self", round(answer.childActivityFees * param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6)
+      / (answer.childActivityFees + spouse.answer.childActivityFees), 2),
+      param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6)
+      - round(spouse.answer.childActivityFees * param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6)
+      / (answer.childActivityFees + spouse.answer.childActivityFees), 2)),
+      min(answer.childActivityFees, param.childActivitiesMaxFees * (family.childrenUnder17 - family.childrenUnder6)))
       * param.childActivitiesRate, 2), 0)
-    source: "Guide, line 462, point 25: 20% of fees up to $500 for each child born from 2009 to 2019, with family income of $168,470 or less (the extra for a child with an impairment isn't handled)"
+    source: >-
+      Guide, line 462, point 25: 20% of fees up to $500 for each child born from 2009 to 2019, with family income of $168,470 or
+      less (the extra for a child with an impairment isn't handled). The fees are yours and your spouse's together, up to
+      $500 a child for the two of you (Taxation Act 1029.8.66.9 (a), 1029.8.66.10)
   QC.seniorAmount:
     label: Senior assistance tax credit, before its status condition
     formula: >-

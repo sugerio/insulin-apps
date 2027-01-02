@@ -332,16 +332,25 @@ lines:
   NB428.69:
     label: New Brunswick tax after your spouse's unused reduction
     formula: "max(0, line.NB428.67 - line.NB428.68)"
+  # A spouse or partner who died in {year}, whom you were living with: you claim line 78 for them, on both your incomes
+  # (NB ITA 49.1; New Brunswick tax information, line 78; federal.yaml HH.lateSpouse). Asked only where the reduction
+  # with them, at an income of $0, would be more than $0 (NB.lateSpousePossible).
+  NB.lateSpousePossible:
+    label: Your New Brunswick low-income tax reduction would be more than $0 with a spouse or partner who died in {year}, at an income of $0 (1 for yes)
+    formula: >-
+      if(min(param.nbLowIncomeReductionMax, 2 * param.nbLowIncomeReduction)
+      - round(max(0, line.T1.23600 - param.nbLowIncomeBase) * param.nbLowIncomeRate, 2) > 0, 1, 0)
+    source: "NB428 lines 75 to 86 with a spouse or partner: lines 77 and 78, and your net income alone on line 75"
   NB428.75:
     label: Adjusted family income
-    formula: "line.T1.23600 + line.HH.spouseNetIncome"
-    source: "NB428 lines 70 to 75: both spouses' net income. The app has no UCCB or RDSP amounts"
+    formula: "line.T1.23600 + line.HH.spouseNetIncome + if(line.HH.lateSpouse == 1, answer.formerSpouseIncome, 0)"
+    source: "NB428 lines 70 to 75: both spouses' net income, or your net income and that of your spouse or partner who died in {year} while you were living together. The app has no UCCB or RDSP amounts"
   NB428.80:
     label: New Brunswick low-income tax reductions claimed
     formula: >-
-      min(param.nbLowIncomeReductionMax, param.nbLowIncomeReduction + if(line.HH.partner == 1, param.nbLowIncomeReduction, 0)
-      + if(line.HH.partner == 0 and line.T1.30400 > 0, param.nbLowIncomeReduction, 0))
-    source: "NB428 lines 77 to 80: basic, for a spouse, or for an eligible dependant claimed on line 30400, up to ${param.nbLowIncomeReductionMax}"
+      min(param.nbLowIncomeReductionMax, param.nbLowIncomeReduction + if(line.HH.partner == 1 or line.HH.lateSpouse == 1, param.nbLowIncomeReduction, 0)
+      + if(line.HH.partner == 0 and line.HH.lateSpouse == 0 and line.T1.30400 > 0, param.nbLowIncomeReduction, 0))
+    source: "NB428 lines 77 to 80: basic, for a spouse (line 78: one who died in {year} counts), or, without one, for an eligible dependant claimed on line 30400 (line 79), up to ${param.nbLowIncomeReductionMax}"
   NB428.85:
     label: Adjusted family income over the base, at 3%
     formula: "round(max(0, line.NB428.75 - param.nbLowIncomeBase) * param.nbLowIncomeRate, 2)"
@@ -355,8 +364,8 @@ lines:
     formula: "max(0, line.NB428.69 - line.NB428.86)"
   NB428.90:
     label: Unused low-income tax reduction your spouse or common-law partner can claim
-    formula: "if(line.HH.partner == 1, max(0, line.NB428.86 - line.NB428.67), 0)"
-    source: "NB428 lines 88 to 90, for a spouse or common-law partner"
+    formula: "if(line.HH.partner == 1 or line.HH.lateSpouse == 1, max(0, line.NB428.86 - line.NB428.67), 0)"
+    source: "NB428 lines 88 to 90, for a spouse or common-law partner; for one who died in {year}, what their final return may claim if they were resident in New Brunswick on the day they died (NB ITA 49.1(4))"
   NB428.91:
     label: New Brunswick political contributions made in {year}
     formula: "answer.provincialPoliticalContributions"

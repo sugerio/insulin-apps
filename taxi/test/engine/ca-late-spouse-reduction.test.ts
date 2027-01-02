@@ -214,11 +214,18 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
         expect(over.value("NS428.84")).toBe("0");
       });
 
-      it("NS: waits for the residence answer before asking the income", () => {
-        const unanswered = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(IN_NOVA_SCOTIA, INCOME)));
+      it("NS: waits for the residence answer before asking the income, and for the income before asking about a move", () => {
+        const unanswered = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(IN_NOVA_SCOTIA, INCOME, MOVED)));
         expect(unanswered.missing).toContain(IN_NOVA_SCOTIA);
-        expect(unanswered.asked).not.toContain(INCOME);
+        for (const question of [INCOME, MOVED]) expect(unanswered.asked).not.toContain(question);
         expect(unanswered.status("NS428.84")).toBe("missing");
+        // Resident in Nova Scotia: the income is asked, and the move only once the income gives a reduction of more than $0.
+        const noIncome = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(INCOME, MOVED)));
+        expect(noIncome.missing).toContain(INCOME);
+        expect(noIncome.asked).not.toContain(MOVED);
+        expect(noIncome.status("NS428.84")).toBe("missing");
+        const withIncome = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(MOVED)));
+        expect(withIncome.missing).toEqual([MOVED]);
       });
 
       it("NS: asks whether the late spouse moved with property only where the family's reduction is more than $0, to the last cent, and a Yes refuses", () => {

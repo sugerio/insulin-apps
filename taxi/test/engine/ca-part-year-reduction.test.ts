@@ -418,6 +418,12 @@ describe("the Atlantic low-income tax reductions of people who moved to or from 
           expect(no.value(line), province).toBe(no.value(family));
           expect(Number(no.value(line)), province).toBeGreaterThan(0);
         }
+        // Nor while the spouse's income is unanswered: it waits for that first.
+        for (const { province, name } of provinces) {
+          const waiting = evaluate(withChanges(inputOf(name, year), without(SPOUSE_ARRIVAL), without("spouseNetIncome")));
+          expect(waiting.missing(), province).toContain("spouseNetIncome");
+          expect(waiting.asked(), province).not.toContain(SPOUSE_ARRIVAL);
+        }
         // C5: the family's reduction is $0, so it isn't asked.
         const zero = evaluate(inputOf(CASES.peUnpreparedZero, year));
         expect(zero.value("PE.familyReduction")).toBe("0");

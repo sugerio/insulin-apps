@@ -387,15 +387,18 @@ lines:
   # return isn't prepared here where the family's reduction is more than $0 (PE.spouseSoldOnArrival; figures, SUG-14780
   # §1). Unlike Nova Scotia, with no Prince Edward Island tax to reduce the claimant's unused part goes to an eligible
   # spouse (32(4), line 66), so the claimant's tax isn't tested.
+  # Each is read inside an if() whose test is known first, as in Nova Scotia's.
   PE428.87:
     label: Prince Edward Island low-income tax reduction
     formula: >-
       if(line.PE.claimsReduction == 1 and line.PE.eligible == 1,
-      if(line.PE.reductionWithoutGains > 0 and (line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1)),
+      if(line.PE.reductionWithoutGains > 0,
+      if(line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1),
       unsupported("Prince Edward Island's low-income tax reduction for someone who sold in {year} property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet: it counts your income, and your spouse's or partner's, as if you had lived in Canada all year (Prince Edward Island Income Tax Act, s. 32(6)), and a gain on that property is measured from its value the day you arrived"),
-      if(line.PE.familyReduction > 0 and line.PE.spouseSoldOnArrival == 1,
+      if(line.PE.familyReduction > 0, if(line.PE.spouseSoldOnArrival == 1,
       unsupported("Prince Edward Island's low-income tax reduction when your spouse or partner moved to or from Canada in {year} and sold property they owned that day, or had it counted as sold, isn't handled by this app yet: it counts their income as if they had lived in Canada all year (Prince Edward Island Income Tax Act, s. 32(6)), and the gain or loss on such property is worked out with its value on the day they moved"),
-      line.PE.familyReduction)), 0)
+      line.PE.familyReduction), 0)),
+      line.PE.familyReduction), 0)
     source: "PE428 line 87: line 81 less line 86, on the return that claims it, for someone resident in Prince Edward Island on December 31 (PEI ITA 32(1)(b))"
   PE428.88:
     label: Prince Edward Island tax after the low-income tax reduction

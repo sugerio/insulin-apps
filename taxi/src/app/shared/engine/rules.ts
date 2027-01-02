@@ -2373,7 +2373,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         fail(entry, `${state.creditHook.tax} doesn't read the state's refusals (ST.scope, through its scope line): a return Taxi refuses gives no tax for another state's credit`);
       }
     }
-    if (state.kinds.includes("partYear")) residenceNeeded(entry);
+    // A nonresident's return is found only for someone who didn't live in the state for part of the year (evaluate.ts
+    // stateKind), as a part-year resident's is.
+    if (state.kinds.includes("partYear") || state.kinds.includes("nonresident")) residenceNeeded(entry);
     if (state.kinds.includes("nonresident")) {
       if (!ruleSet.lines.has(STATE_WAGES_LINE)) fail(entry, `A state that prepares a nonresident's return needs the shared line ${STATE_WAGES_LINE}, the wages reported to it`);
       // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return (kindRead).

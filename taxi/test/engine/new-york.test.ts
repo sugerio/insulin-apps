@@ -985,8 +985,11 @@ describe("New York's pension exclusion for a beneficiary, and for what qualifies
     // No Form 1099-R with code 4: nothing about a decedent.
     const own = { ...shareOfFour, slips: shareOfFour.slips.filter((slip) => slip.boxes["7A"] !== "4") };
     expect(askedOf(own)).toEqual(["nyPensionQualifying"]);
-    // A return outside New York asks none of them.
-    expect(askedOf({ ...shareOfFour, people: [{ ...shareOfFour.people[0]!, province: "TX" }] })).toEqual([]);
+    // A return outside New York asks none of them: a Texan without New York wages. With the New York W-2, a Texan files
+    // New York's nonresident Form IT-203, whose Federal amount column is line 29's too (SUG-12313).
+    const texan = { ...shareOfFour, people: [{ ...shareOfFour.people[0]!, province: "TX" }] };
+    expect(askedOf({ ...texan, slips: texan.slips.filter((slip) => !(slip.type === "W2" && slip.boxes["15"] === "NY")) })).toEqual([]);
+    expect(askedOf(texan)).toEqual(askedOf(shareOfFour));
   });
 
   it("takes a code 4 1099-R by the decedent's entitlement, whatever the beneficiary's age, and the share less the decedent's own use", () => {

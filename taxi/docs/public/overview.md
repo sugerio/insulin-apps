@@ -1465,8 +1465,9 @@ of it or less, all of the time they were alive; line 5 is 365 for someone born o
 mother who lived in their own home needs no days with you. A great-grandparent or more remote ancestor goes in box e:
 the law California follows (R&TC 17042 and 17056, which adopt IRC sections 2(b) and 152) counts any ancestor, but FTB's
 guide (Pub. 1540) and box e name only a grandparent, so the FTB may ask about it. With more than one such person, Taxi names the youngest
-who passes California's test, and asks the days, whether someone died and whether a baby born in the second half of the year was home since the birth only
-where the months don't already settle it. It doesn't prepare the California return when no one passes that test (it
+who passes California's test, and asks only where the months don't already settle it: the days (of someone not born in the year with
+1 to 11 months, and of a baby born in the first half of the year with exactly 7 months), whether someone died (never a baby) and
+whether a baby born in the second half of the year was home since the birth. It doesn't prepare the California return when no one passes that test (it
 asks one day more than California does of a baby born on July 1), nor when your spouse or former spouse lived in your
 home with the person who qualifies you and you were divorced in the year or legally separated, where FTB 3532 may count
 only half of those days: neither means you don't qualify. You write your SSN or ITIN at the top and theirs on line 3.

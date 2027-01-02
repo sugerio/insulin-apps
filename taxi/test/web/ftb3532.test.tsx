@@ -7,8 +7,9 @@ import { OWNER, type TestServer } from "../support/server.ts";
 import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
 
 // Form FTB 3532's questions on Personal info (incident SUG-9223, Build C SUG-9232; figures, SUG-9177 §1 and §4), each
-// asked only where the figures say: line 5's days where the months don't settle them, whether someone died only of the
-// person named with 7 months or fewer, the time since a birth in the second half of the year, how a divorced filer's
+// asked only where the figures say: line 5's days where the months don't settle them (a baby born before July with
+// exactly 7 months too, alive or not: tax check SUG-14764, M1), whether someone died only of the person named, not born
+// in the year, with 7 months or fewer, the time since a birth in the second half of the year, how a divorced filer's
 // marriage ended, and, where line 1 is d, whether a spouse or former spouse lived in the home, whose Yes is refused. A
 // 2026 return: the rules are 2025's too. People, employers and amounts are fictional.
 
@@ -96,6 +97,28 @@ describe("form FTB 3532's questions on Personal info (SUG-9232)", () => {
       const estimate = await estimateOf(server);
       expect(estimate.input.family.dependants[0]!.answers).toMatchObject({ daysWithYou: "275" });
       expect(estimate.result.people[0]!.unhandled).toEqual([]);
+    });
+  });
+
+  it("asks a baby born in March with 7 months the days, not whether she died, and refuses 178 days (California's 183)", async () => {
+    const { server } = await renderApp(`/returns/${KEY}/personal`, {
+      seed: (s) => seed(s, { dependant: { name: "Tilde Haddad", birthDate: "2026-03-10", answers: { ...CHILD, monthsWithYou: "7" } }, unanswered: ["daysWithYou", "diedInYear"] }),
+      server: { forms: noForms },
+    });
+    const card = await cardOf("Tilde Haddad");
+    const days = (await within(card).findByRole("textbox", { name: DAYS })) as HTMLInputElement;
+    expect(within(card).queryByRole("radiogroup", { name: DIED })).toBeNull();
+    expect(within(card).queryByRole("radiogroup", { name: SINCE_BIRTH })).toBeNull();
+    fireEvent.change(days, { target: { value: "178" } });
+    await clickWhenEnabled(pageSave);
+    await waitFor(async () => {
+      const estimate = await estimateOf(server);
+      expect(estimate.input.family.dependants[0]!.answers).toMatchObject({ daysWithYou: "178" });
+      expect(estimate.input.family.dependants[0]!.answers).not.toHaveProperty("diedInYear");
+      expect(estimate.result.dependants[0]!.missing).toEqual([]);
+      expect(estimate.result.people[0]!.unhandled).toEqual([
+        "FTB 3532: California counts head of household through a qualifying person who lives with you only if your home was their main home at least 183 days of 2026 or, for someone born or who died in 2026 who was alive for half of 2026 or less, all of the time they were alive; and you file California with the federal return's status. This app doesn't prepare that return yet",
+      ]);
     });
   });
 

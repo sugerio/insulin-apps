@@ -549,7 +549,9 @@ questions:
       decree: By a final decree of divorce in {year}
       annulled: It was annulled
   # Line 5's days (Q2), for FTB 3532 only: the federal test stays in months. Asked where the months don't settle it (1
-  # to 11 months, not born in the year), and of a baby born before July with 7 months who died (DEP.f3532Qualifies).
+  # to 11 months, not born in the year), and of a baby born before July with exactly 7 months, alive or not, for
+  # California's test of 183 days (DEP.f3532Qualifies; approved by Taxi Lead under taxi-routine §4's rule for a state
+  # form's amounts, card f546f2d4 on SUG-14758).
   daysWithYou:
     type: count
     module: about
@@ -562,7 +564,9 @@ questions:
       days, and more than half the year is 183 days. For someone born or who died in {year}, count only the days they
       lived with you while alive: FTB 3532 then asks for 365 on line 5, and Taxi tells you so.
   # Line 5's half days (Q7, decision 4): asked of the person printed when line 1 is d (divorced in the year, or legally
-  # separated), where the form may count only half of the days the three of you lived together. A Yes is refused
+  # separated), and who has time in your home to count (born in the year, or a month with you: not a father or mother
+  # living in their own home; tax check SUG-14803, M2), where the form may count only half of the days the three of you
+  # lived together. The months, not DEP.f3532Days, so their days aren't asked for this alone. A Yes is refused
   # (CALSCOPE.f3532SpouseInHome).
   spouseInHome:
     type: boolean
@@ -585,8 +589,9 @@ questions:
       second half of {year} for head of household only if your home was theirs the whole time. For a baby who died in
       {year}, all of the time they were alive.
   # A death in the year (Q9, decision 8; approved by Taxi Lead under taxi-routine §4, SUG-9177 revision 5): asked only
-  # where it changes line 5 (the person printed, not born in the year, with 7 months or fewer) or California's test (a
-  # baby born before July with exactly 7 months). By the months question's help, someone who died is never 8 to 11.
+  # where it changes line 5, the person printed, not born in the year, with 7 months or fewer. Never of a baby: line 5 is
+  # 365 for a birth, and Q2's days settle California's test alive or not (card f546f2d4 on SUG-14758). By the months
+  # question's help, someone who died is never 8 to 11.
   diedInYear:
     type: boolean
     module: about
@@ -1631,17 +1636,20 @@ lines:
       if(dependant.age == 0, param.ftb3532YearDays, if(dependant.answer.monthsWithYou >= 8, line.DEP.f3532Days,
       if(dependant.answer.diedInYear, param.ftb3532YearDays, line.DEP.f3532Days)))
     source: "Form FTB 3532 ({year}), line 5: In the event of a birth or death of your qualifying person during the year, enter 365 days; FTB Pub. 1540 ({year}), More Than Half the Year"
-  # A baby born before July with 7 months may have died, with you more than half but not all of their life (the months
-  # question's help): Q9, then Q2's days. One born in July or later needs every month since the birth and Q8. The answer
-  # itself, not DEP.monthsWithYou, which counts a baby's 7 as 12.
+  # A baby born before July with 8 months or more was home at least 183 days (six full months between the first and the
+  # last). Exactly 7 may be fewer than 183 days, as the months question counts a month partly spent with you, the birth
+  # month too: 178 from March 10 to September 3, and as few as 152 from January 31 to July 1. Or the baby may have died,
+  # with you more than half but not all of their life (the months question's help): Q2's days decide either way (tax
+  # check SUG-14764, M1; card f546f2d4 on SUG-14758).
+  # One born in July or later needs every month since the birth and Q8. The answer itself, not DEP.monthsWithYou, which
+  # counts a baby's 7 as 12.
   DEP.f3532Qualifies:
     each: dependant
     label: Qualifies you as head of household under California's FTB 3532 (1 for yes)
     formula: >-
       if(line.DEP.hohParent == 1, 1, if(line.DEP.hohQualifying == 1 and return.line.CAL.f3532OwnHome == 1,
       if(dependant.age == 0, if(dependant.birthMonth <= 6, if(dependant.answer.monthsWithYou >= 8, 1,
-      if(dependant.answer.monthsWithYou == 7, if(dependant.answer.diedInYear,
-      if(dependant.answer.daysWithYou >= param.ftb3532HalfYearDays, 1, 0), 1), 0)),
+      if(dependant.answer.monthsWithYou == 7, if(dependant.answer.daysWithYou >= param.ftb3532HalfYearDays, 1, 0), 0)),
       if(dependant.answer.monthsWithYou >= 13 - dependant.birthMonth, if(dependant.answer.withYouSinceBirth, 1, 0), 0)),
       if(line.DEP.f3532Days >= param.ftb3532HalfYearDays, 1, 0)), 0))
     source: >-
@@ -1685,7 +1693,9 @@ lines:
   DEP.f3532SpouseInHome:
     each: dependant
     label: The person FTB 3532 names lived in your home with your spouse or former spouse (1 for yes)
-    formula: "if(line.DEP.f3532Printed == 1, if(dependant.answer.spouseInHome, 1, 0), 0)"
+    formula: >-
+      if(line.DEP.f3532Printed == 1 and (dependant.age == 0 or dependant.answer.monthsWithYou > 0),
+      if(dependant.answer.spouseInHome, 1, 0), 0)
   # Test 2's home is yours: the answer US.hoh reads for someone who lived with you, as a line, since a dependant's line
   # reads only the return's lines.
   CAL.f3532OwnHome:

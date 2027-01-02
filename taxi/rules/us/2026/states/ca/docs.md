@@ -139,8 +139,9 @@ of it or less, all of the time they were alive; line 5 is 365 for someone born o
 mother who lived in their own home needs no days with you. A great-grandparent or more remote ancestor goes in box e:
 the law California follows (R&TC 17042 and 17056, which adopt IRC sections 2(b) and 152) counts any ancestor, but FTB's
 guide (Pub. 1540) and box e name only a grandparent, so the FTB may ask about it. With more than one such person, Taxi names the youngest
-who passes California's test, and asks the days, whether someone died and whether a baby born in the second half of the year was home since the birth only
-where the months don't already settle it. It doesn't prepare the California return when no one passes that test (it
+who passes California's test, and asks only where the months don't already settle it: the days (of someone not born in the year with
+1 to 11 months, and of a baby born in the first half of the year with exactly 7 months), whether someone died (never a baby) and
+whether a baby born in the second half of the year was home since the birth. It doesn't prepare the California return when no one passes that test (it
 asks one day more than California does of a baby born on July 1), nor when your spouse or former spouse lived in your
 home with the person who qualifies you and you were divorced in the year or legally separated, where FTB 3532 may count
 only half of those days: neither means you don't qualify. You write your SSN or ITIN at the top and theirs on line 3.
@@ -317,8 +318,9 @@ qualifies you, the youngest who passes California's test if more than one does, 
 each line: line 1's box (a divorced filer is asked how the marriage ended), line 2's box (e for a great-grandparent or more remote
 ancestor, with no further question), whether to skip lines 3a and 3b (for
 someone under 19) or what to check there, their gross income (line 4) and line 5's days. Personal info asks the days they lived
-with you where their months don't settle it, whether someone died only where their months don't already say, and for a baby born
-in the second half of the year whether your home was theirs since the birth. Taxi doesn't prepare the California return when no one
+with you where their months don't settle it (1 to 11 months for someone not born in the year, and exactly 7 months for a baby born in
+the first half of the year), whether someone died only where their months don't already say (never a baby: line 5 is 365 for a
+birth), and for a baby born in the second half of the year whether your home was theirs since the birth. Taxi doesn't prepare the California return when no one
 passes California's test (it asks one day more than California does of a baby born on July 1), nor when your spouse or former spouse
 lived in your home at the same time as the person who qualifies you and you were divorced in the year or legally separated: FTB 3532
 may then count only half of those days, which Taxi doesn't work out. Neither means you don't qualify. You write your SSN or ITIN at

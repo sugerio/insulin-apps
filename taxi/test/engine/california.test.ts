@@ -1047,6 +1047,39 @@ describe("form FTB 3532 on a California head of household return, in 2025 and 20
     }
   });
 
+  // Line 5's half days halve days in your home: a father or mother who lived in their own home all year has none, so
+  // isn't asked. Nor are anyone's days asked for it alone: a father with you part of the year who died has line 5 365
+  // and no days test (Parent/Stepparent), so his months decide.
+  it("asks whether a spouse lived in the home only of someone who lived in it, and never asks days for that alone", () => {
+    for (const [year, yearRules] of YEARS) {
+      const father = goldenInput("us-2026/ca-hoh-parent-elsewhere-divorced");
+      const asked = (answers: Record<string, string | boolean>) => {
+        const input = structuredClone(father);
+        input.family.dependants[0]!.answers = { ...input.family.dependants[0]!.answers, ...answers };
+        return new Evaluation(yearRules, { ...input, year }).result().dependants[0]!.questions.filter((id) => id === "spouseInHome" || id === "daysWithYou");
+      };
+      expect(asked({}), `${year} a father in his own home`).toEqual([]);
+      expect(asked({ diedInYear: true }), `${year} a father in his own home who died`).toEqual([]);
+      expect(asked({ monthsWithYou: "4", diedInYear: true, spouseInHome: false }), `${year} a father with you 4 months who died`).toEqual(["spouseInHome"]);
+      expect(asked({ monthsWithYou: "4", daysWithYou: "120", spouseInHome: false }), `${year} a father with you 4 months`).toEqual(expect.arrayContaining(["spouseInHome", "daysWithYou"]));
+    }
+  });
+
+  // An older one's questions wait until every younger one fails (anyYounger), the half days' too: while the younger
+  // child's days are pending, whether the older one is named is unknown, and the older one's days aren't asked.
+  it("asks an older child's days for the half days only once the younger one fails", () => {
+    for (const [year, yearRules] of YEARS) {
+      const input = parent("divorced", { marriageEnded: "decree" }, { monthsWithYou: "8" });
+      const younger = input.family.dependants[0]!;
+      input.family.dependants.push({ ...younger, id: "d1", name: "Kid 2", birthDate: "2012-03-03", answers: { ...younger.answers } });
+      const questions = (id: string) => new Evaluation(yearRules, { ...input, year }).result().dependants.find((each) => each.dependantId === id)!.questions;
+      expect(questions("d0"), `${year} the younger`).toContain("daysWithYou");
+      expect(questions("d1"), `${year} the older`).not.toContain("daysWithYou");
+      younger.answers = { ...younger.answers, daysWithYou: "150" };
+      expect(questions("d1"), `${year} the older, once the younger fails`).toContain("daysWithYou");
+    }
+  });
+
   it("refuses line 5's half days when a spouse or former spouse lived in the home, without denying head of household", () => {
     for (const [year, yearRules] of YEARS) {
       const result = new Evaluation(yearRules, { ...parent("separated", {}, { spouseInHome: true }), year }).result();

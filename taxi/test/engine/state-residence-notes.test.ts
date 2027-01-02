@@ -154,9 +154,22 @@ describe("a state of the residency history whose return Taxi didn't prepare", ()
     // From Florida, which has no income tax return.
     const fromFlorida = changed("nj-py-nr-to-texas", { people: { p1: { province: "NJ" } }, answers: { p1: { residence1State: "FL", residence2State: "NJ", residence2From: "2026-07-01" } } });
     expect(notes(fromFlorida).join("\n")).not.toContain("You lived in");
-    // From New York with a New York W-2 of the months before: its part-year resident return is a form to add, named once.
+    // From Pennsylvania with a Pennsylvania W-2 of the months before: its part-year resident return is a form to add,
+    // named once.
+    const withW2 = changed("nj-py-nr-to-texas", {
+      people: { p1: { province: "NJ" } },
+      answers: { p1: { residence1State: "PA", residence2State: "NJ", residence2From: "2026-07-01", njNonresidentWages: "0" } },
+      slips: (golden) => golden.map((slip) => (slip.boxes["15"] === "TX" ? { ...slip, boxes: { ...slip.boxes, "15": "PA", "17": "1290" } } : slip)),
+    });
+    expect(formsToAdd(rules, new Evaluation(rules, withW2), "p1").map((each) => each.form)).toContain("Pennsylvania's part-year resident return");
+    expect(notes(withW2).join("\n")).not.toContain("You lived in Pennsylvania");
+    // From New York with a New York W-2 of the months before: New York's part-year resident return is prepared
+    // (SUG-12315), so it is neither a form to add nor named.
     const fromNewYork = goldenInput("us-2026/nj-py-from-ny-june-nj-job");
-    expect(formsToAdd(rules, new Evaluation(rules, fromNewYork), "p1").map((each) => each.form)).toContain("New York's part-year resident return");
+    const evaluation = new Evaluation(rules, fromNewYork);
+    expect(evaluation.stateReturns("p1")).toContainEqual({ code: "NY", kind: "partYear" });
+    expect(evaluation.line("p1", "IT203.files").value?.toString()).toBe("1");
+    expect(formsToAdd(rules, evaluation, "p1").map((each) => each.form)).not.toContain("New York's part-year resident return");
     expect(notes(fromNewYork).join("\n")).not.toContain("You lived in New York");
   });
 

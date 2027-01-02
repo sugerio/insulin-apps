@@ -778,7 +778,7 @@ describe("the in-app Docs", () => {
 
   it("say in the public overview which states' 2026 returns Taxi prepares, before the states it prepares only the federal return for", () => {
     const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
-    expect(overview).toContain(`For 2026, it also prepares ${docsList("overview.alsoPrepares")} for their full-year residents. For another state, Taxi prepares the federal return only`);
+    expect(overview).toContain(`For 2026, it also prepares ${docsList("overview.alsoPrepares")} for their full-year residents, and a state's part-year resident or nonresident return where its section says so. For another state, Taxi prepares the federal return only`);
   });
 
   it("give the glossary's yearly US amounts for each year Returns offers, not 2025's alone", async () => {
@@ -1022,7 +1022,7 @@ describe("the in-app Docs", () => {
       expect(words).toMatch(/With Form 1116, Credits asks each adult whether they have an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year/);
       expect(words).toMatch(/nor a net loss from U\.S\. sources, which line 16 allocates among the categories; the return says so/);
       expect(words).toMatch(/From 2026, the cash gifts you deduct without itemizing \(Form 1040, line 12f\) come off your U\.S\. income only: gifts larger than what is left of it after its share of the deductions make such a loss, even with no U\.S\. income at all/);
-      expect(words).toMatch(/Finish names Form 1116's statements: the deductions on lines 3a and 3b, and how the Canadian amounts were converted into US dollars/);
+      expect(words).toMatch(/Finish names Form 1116's statements: the deductions on lines 3a and 3b, how the Canadian amounts were converted into US dollars/);
       expect(words).toMatch(/the additional credit the treaty can give a U\.S\. citizen living in Canada for it \(the worksheet in Pub\. 514\) isn't worked out/);
       expect(words).toMatch(/only a U\.S\. citizen, or a resident alien who is a citizen or national of a treaty country, can use the bona fide residence test/);
       expect(words).toMatch(/someone with wages from work abroad who claimed it for an earlier year and doesn't claim it now is asked, and Finish names the statement that revokes it/);
@@ -1031,6 +1031,20 @@ describe("the in-app Docs", () => {
     expect(overview).toMatch(/an overall foreign loss, separate limitation loss or overall domestic loss account from an earlier year \(asked on Credits of each adult of a return with Form 1116\) and a net loss from U\.S\. sources with Form 1116/);
     expect(overview).toMatch(/With Form 1116, Finish names its statements to attach/);
     expect(overview).toMatch(/\(both on its line 16; from 2026, cash gifts deducted on Form 1040 line 12f make one when they are larger than what is left of the U\.S\. income\)/);
+  });
+
+  it("say what Finish names for Form 1116's unused tax, a carryover from earlier years and the loss accounts, in the app and in the public docs (SUG-4261)", async () => {
+    await renderApp("/docs/us-tax-basics");
+    await screen.findByRole("heading", { level: 1, name: "US tax basics" });
+    const text = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
+    const publicDocs = readFileSync(resolve(import.meta.dirname, "../../docs/public/tax-basics.md"), "utf8").replace(/\s+/g, " ");
+    for (const words of [text, publicDocs]) {
+      expect(words).toMatch(/when the general category has a loss \(part of your deductions goes with the wages you excluded on Form 2555\), the foreign loss accounts that loss creates, with their balances/);
+      expect(words).toMatch(/Canadian tax Form 1116 doesn't credit in the year, other than the tax on wages you excluded on Form 2555 \(Form 1116, line 12\), is unused: it carries back one year and forward ten, and Finish names Schedule B \(Form 1116\) for each category with some, with its amount/);
+      expect(words).toMatch(/With Form 1116, Credits also asks each adult whether they have unused foreign tax from the 10 years before: Taxi doesn't put it on line 10 or work out what the year uses of it, so Finish names Schedule B \(Form 1116\) for it too, with the room in each category's limit, which uses it up whether or not you claim it/);
+    }
+    const overview = readFileSync(resolve(import.meta.dirname, "../../docs/public/overview.md"), "utf8").replace(/\s+/g, " ");
+    expect(overview).toMatch(/the foreign loss accounts a general category loss creates; and Schedule B \(Form 1116\) for each category with Canadian tax left unused, which carries back one year and forward ten, and for unused foreign tax from the 10 years before, which Credits asks about and Taxi doesn't put on line 10/);
   });
 
   it("say where a payment made with an extension request goes, and that Credits asks it once for each return, in the app and in the public docs (SUG-8973)", async () => {

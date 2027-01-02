@@ -93,6 +93,8 @@ lines:
   YY.anyDayMonths: { label: Months with a day lived in Yarrow, formula: "stateMonths(1)" }
   YY.halfMonths: { label: Months with 15 days or more lived in Yarrow, formula: "stateMonths(15)" }
   YY.wholeMonths: { label: Whole months lived in Yarrow, formula: "stateMonths(31)" }
+  YY.halfMonthsAway: { label: Months with 15 days or more lived away from Yarrow, formula: "stateMonthsAway(15)" }
+  YY.anyDayMonthsAway: { label: Months with a day lived away from Yarrow, formula: "stateMonthsAway(1)" }
 formsToAdd:
   # Read for Yarrow's return (FormToAdd.state): a Zephyr resident's Yarrow withholding, not their Zephyr withholding.
   YYNRW2:

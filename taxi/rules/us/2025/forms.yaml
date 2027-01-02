@@ -1800,6 +1800,108 @@ formsToAdd:
       explanation of how you figured the conversion rate. Canadian tax accrued for {year}, as Form 1116 takes it here, is
       generally converted at the average exchange rate for {year}, such as the IRS's yearly average rate
     applies: "line.US.form1116 == 1"
+  # Schedule B (Form 1116) (the audit's foreign-G3, SUG-8913; Figures SUG-11765): one for each category with foreign
+  # tax this year doesn't credit (Instructions for Form 1116, line 10: "Attach Schedule B (Form 1116) to your Form 1116
+  # for each applicable separate category of income if you enter a carryover of foreign taxes from a prior tax year on
+  # Form 1116, line 10, or if you generated a foreign tax carryover in the current year"), and one for unused foreign
+  # tax from earlier years, which this app doesn't put on line 10 (foreignTaxCarryover). Named, not printed: line 7, the
+  # carryback to the year before, and lines 1 to 5, the earlier years' carryovers, depend on returns this app doesn't
+  # see. Once for the return, whose Form 1116 takes both spouses' income on a joint one. Schedule B's Sequence No. is
+  # 19B, right after Form 1116's.
+  SB1116P:
+    form: Schedule B (Form 1116), Foreign Tax Carryover Reconciliation Schedule, for the passive category
+    why: >-
+      because the Canadian tax on your interest and dividends is more than Form 1116 credits for it this year: the rest,
+      {line.F1116P.unused}, is unused foreign tax, carried back to {lastYear} first and then forward for up to 10 years.
+      Check box c, passive category income, and enter it on line 6, in columns (xiii) and (xiv). Line 7 is the part carried back to {lastYear}, as a
+      negative number: as much as fits in the room left in {lastYear}'s limit for passive category income, and none if
+      it had no room (an estimate if the amount isn't known yet: the difference then goes on line 2a of the next
+      Schedule B). A Form 1040-X for {lastYear} may claim it; nothing goes back to a year you claimed the credit without
+      Form 1116, and a year you deducted foreign tax takes up its room without a credit (Pub. 514, "Carryback and
+      Carryover"). Line 8 combines lines 3 to 7: what carries to {nextYear}, so keep a copy. Lines 1 to 5 are for unused
+      foreign tax from the 10 years before {year}: leave them blank if you have none, and see the entry for it below if
+      you have some
+    applies: "line.F1116P.unused > 0"
+  SB1116G:
+    form: Schedule B (Form 1116), Foreign Tax Carryover Reconciliation Schedule, for the general category
+    why: >-
+      because the Canadian tax in the general category (on your wages, and on interest and dividends moved there as
+      high-taxed, less any tax on wages you excluded on Form 2555) is more than Form 1116 credits for it this year: the
+      rest, {line.F1116G.unused}, is unused foreign tax, carried back to {lastYear} first and then forward for up to 10
+      years. Check box d, general category income, and enter it on line 6, in columns (xiii) and (xiv). Line 7 is the part carried back to {lastYear}, as a
+      negative number: as much as fits in the room left in {lastYear}'s limit for general category income, and none if
+      it had no room (an estimate if the amount isn't known yet: the difference then goes on line 2a of the next
+      Schedule B). A Form 1040-X for {lastYear} may claim it; nothing goes back to a year you claimed the credit without
+      Form 1116, and a year you deducted foreign tax takes up its room without a credit (Pub. 514, "Carryback and
+      Carryover"). Line 8 combines lines 3 to 7: what carries to {nextYear}, so keep a copy. Lines 1 to 5 are for unused
+      foreign tax from the 10 years before {year}: leave them blank if you have none, and see the entry for it below if
+      you have some
+    applies: "line.F1116G.unused > 0"
+  SB1116PY:
+    form: Schedule B (Form 1116), Foreign Tax Carryover Reconciliation Schedule, for unused foreign tax from earlier years
+    why: >-
+      because you have unused foreign tax from the 10 years before {year}, which this app doesn't put on Form 1116, line
+      10. Use one Schedule B for each category it is in (box c, passive; box d, general): the same one as above if one
+      is named for that category. Line 1 is line 8 of the Schedule B filed for {lastYear}, each year in the column one
+      year older; lines 2a and after adjust it (such as the actual carryback of {lastYear}'s unused tax, where it
+      differs from the estimate on that Schedule B's line 7); line 3, column (xiv), goes on that category's Form 1116,
+      line 10. This year the carryover is used, oldest year first, as far as the category's limit has room
+      ({line.F1116P.room} in the passive category and {line.F1116G.room} in the general category), whether or not you
+      claim it: the part that fits is used up even if you leave it off line 10, and doesn't carry to
+      later years (Internal Revenue Code section 904(c); Regulations section 1.904-2(b) to (d)), so claim it on this
+      return, writing it on line 10 yourself, or on an amended return for {year} once this one is filed. That is line 4.
+      What is left of the tax from the 10th year before {year} expires after {year} (line 5). Claiming it changes lines
+      10, 11 and 14 of that Form 1116 and, where there is room, line 24, and with it what this app works out from the
+      credit without the carryover, which may change: Form 1116, Part IV, Schedule 3, line 1, the credits limited by
+      your tax (such as Schedule 8812 and Forms 2441 and 8863), Form 6251 (the alternative minimum tax may then apply),
+      and Form 1040 from line 17 on, so the refund or the amount you owe
+    applies: "line.F1116.priorCarryover == 1"
+  # The statement of the loss accounts this year's return creates (the audit's foreign-G7, SUG-8913): the overall
+  # foreign loss account's balance is reported every year it has one (Instructions for Form 1116, line 16, item 4:
+  # "Attach a statement to Form 1116 showing the balance in each separate category overall foreign loss account";
+  # Regulations section 1.904(f)-1(b); Pub. 514), and the separate limitation loss account goes on the same statement.
+  # An account from an earlier year is refused (ftc.yaml foreignLossAccount), so the balances are this year's additions.
+  F1116LOSS:
+    form: A statement of your foreign loss accounts, for Form 1116
+    why: >-
+      because your general category income from Canada is a loss (Form 1116, line 15): its share of your deductions is
+      more than its income on line 1a, as when part of them is apportioned to wages you excluded on Form 2555, which
+      aren't on line 1a. The loss first reduces any passive category income, which creates a separate limitation loss
+      account, general to passive. Any loss left reduces your U.S. income, as far as there is U.S. income, which creates
+      an overall foreign loss account for the general category. The IRS asks for the overall foreign loss account's
+      balance, on a statement attached to Form 1116, every year it has one, even a year you claim no foreign tax credit
+      (Form 1116 instructions, line 16; Pub. 514; Regulations section 1.904(f)-1(b)); the instructions don't ask for the
+      separate limitation loss account, but it shows how much of the loss reduced passive income instead of U.S. income.
+      Keep a copy: in a later year with general category income, part of it may be treated as U.S. or passive income
+      (Form 1116, line 16). On a sheet with your name and identifying number, list each account with its balance at the
+      end of {year}, which is what this return adds
+    applies: "line.F1116G.sll + line.F1116G.ofl > 0"
+    # A category without Canadian tax gets no Form 1116 (F1116P, F1116G above), so the statement points to no form that
+    # isn't filed and shows the computation that form would hold (tax check SUG-14599; Regulations section 1.905-2(a)(2)).
+    # The conditions are those forms' applies: inside this entry line.US.form1116 is 1.
+    more:
+      - when: "line.F1116G.sll > 0 and line.F1116P.9 > 0"
+        text: >-
+          Separate limitation loss account, general category with respect to passive category income: the general
+          category's loss reduced passive category income by {line.F1116G.sll} (line 16 of your passive category Form
+          1116). Balance at the end of {year}: {line.F1116G.sll}
+      - when: "line.F1116G.sll > 0 and line.F1116P.9 == 0"
+        text: >-
+          Separate limitation loss account, general category with respect to passive category income: the general
+          category's loss reduced passive category income by {line.F1116G.sll}. This return has no Form 1116 for the
+          passive category, as it has no Canadian tax to credit, so show that income here, worked out as on that form:
+          your interest and dividends from Canada on line 1a, {line.F1116P.1a}, less their share of your deductions on
+          line 6, {line.F1116P.6}, make line 15 {line.F1116P.7}, which the loss reduces by {line.F1116G.sll} (line 16)
+          to {line.F1116P.17} (line 17). Balance at the end of {year}: {line.F1116G.sll}
+      - when: "line.F1116G.ofl > 0"
+        text: >-
+          Overall foreign loss account, general category: {line.F1116G.ofl} of the general category's loss reduced your
+          U.S. source taxable income. Balance at the end of {year}: {line.F1116G.ofl}
+      - when: "line.F1116G.9 + line.F1116G.13 == 0"
+        text: >-
+          This return has no Form 1116 for the general category, as it has no Canadian tax to credit, so also show its
+          loss here, worked out as on that form: its income on line 1a, {line.F1116G.1a} (the wages you didn't exclude
+          on Form 2555), less its share of your deductions on line 6, {line.F1116G.6}, makes line 15 {line.F1116G.7}
   # The revocation of the foreign earned income exclusion (foreign-G12; i2555, "To revoke your choice, you must attach a
   # statement to your return for the first year you don't wish to claim the exclusion(s)"): each spouse's own choice.
   REVOKE2555:

@@ -426,7 +426,7 @@ export const taxBasics: DocTopic = {
         <>
           <p>
             Quebec's work premium (TP-1 line 456, Schedule P) is a refundable credit on work income, and the adapted work premium (Schedule P's
-            column 2) is its version for someone, or whose spouse, has a severe and prolonged impairment. Only an <b>eligible individual</b> gets
+            column 2) is its version for someone who, or whose spouse, has a severe and prolonged impairment. Only an <b>eligible individual</b> gets
             either (Taxation Act, s. 1029.8.116.1 and 1029.8.116.2; TP-1 guide, line 456). On December 31 you must be 18 or older, have a spouse,
             be the mother or father of a child who lives with you, or be an emancipated minor, and none of these may apply to you:
           </p>
@@ -478,10 +478,11 @@ export const taxBasics: DocTopic = {
             resident permit who had been living in Canada for the previous 18 months (TP-1 guide, line 463; Taxation Act, s. 1029.8.61.103).
           </p>
           <InApp>
-            Credits asks each question only where it changes the credit. Whether you have a dependent child to designate, where a child's rate
+            Credits asks each question only where it can change the credit. Whether you have a dependent child to designate, where a child's rate
             would give a premium, once for a couple whose returns are both prepared here, on the return of the person preparing. Whether you were
             a full-time student, of each return with a premium. Whether a minor without a spouse is a parent or emancipated. Whether someone
-            counted you as their child, of someone under 18, someone who turned 18 in December, or a student parent. The status conditions are
+            counted you as their child, of someone under 18, someone who turned 18 in December, or a student parent: choose Yes or No, as nothing
+            is chosen for you and line 456 isn't worked out until you do. The status conditions are
             asked as Yes, No or Not sure, because they are needed to know if you qualify for the credit, and only where the app would otherwise
             give it: the work premium's of the spouse who claims it first, and of the other spouse only after a No, if they qualify otherwise; the
             senior credit's once, on the return that claims it. No gives no credit on that return; Not sure leaves the line not worked out, and

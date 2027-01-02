@@ -1121,14 +1121,14 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
 
   it("takes the kinds of return a state prepares, resident alone unless it says more, and refuses an unknown kind or one named twice", () => {
     // Every real state prepares a resident's return alone, but New Jersey, whose two returns (the NJ-1040 and the
-    // NJ-1040NR) prepare all three kinds (SUG-12316), and New York, a nonresident's too (Form IT-203, SUG-12313), once for
-    // each of its returns.
+    // NJ-1040NR) prepare all three kinds (SUG-12316), and New York, a nonresident's and a part-year resident's too (Form
+    // IT-203, SUG-12313 and SUG-12315), once for each of its returns.
     const kinds = rulesFor("us", 2026)!.states;
     expect(kinds.filter((state) => state.code !== "NY" && state.kinds.join() !== "resident").map((state) => [state.title, state.kinds])).toEqual([
       ["New Jersey", ["resident", "partYear", "nonresident"]],
       ["New Jersey nonresident", ["resident", "partYear", "nonresident"]],
     ]);
-    expect([...new Set(kinds.filter((state) => state.code === "NY").map((state) => state.kinds.join()))]).toEqual(["resident,nonresident"]);
+    expect([...new Set(kinds.filter((state) => state.code === "NY").map((state) => state.kinds.join()))]).toEqual(["resident,partYear,nonresident"]);
     expect(zephyrRules().states.find((state) => state.code === "YY")!.kinds).toEqual(["resident", "nonresident"]);
     expect(withState({ kinds: ["resident", "partYear", "nonresident"] })).not.toThrow();
     expect(withState({ kinds: ["resident", "resident"] })).toThrow("states.CA: Its kinds name a kind twice: resident, resident");

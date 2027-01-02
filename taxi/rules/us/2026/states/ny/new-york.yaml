@@ -37,14 +37,16 @@ states:
     agency: New York State Department of Taxation and Finance
     site: tax.ny.gov
     # Taxi prepares Form IT-201 for a resident all year and, from SUG-12313, Form IT-203 for a nonresident all year whose
-    # Forms W-2 report New York wages (its return below, nonresident.yaml): state.kind nonresident.
-    kinds: [resident, nonresident]
+    # Forms W-2 report New York wages (its return below, nonresident.yaml): state.kind nonresident; from SUG-12315, the
+    # same Form IT-203 for a part-year resident, who lived in New York State for part of the year (part-year.yaml).
+    kinds: [resident, partYear, nonresident]
     # The tax another state's credit for tax paid to New York counts, and the income it is on (Figures SUG-12306 §8; New
     # Jersey's Schedule NJ-COJ, box 9a and line 1): Form IT-203's line 50, after New York's credits and before its
-    # payments, and line 31's New York State amount. A New York resident's IT-201 has no such tax: another state's
-    # credit is for a resident of that state.
-    creditTax: IT203.50
-    creditIncome: IT203.31s
+    # payments, and line 31's New York State amount; for a part-year resident, their share on the New York source income
+    # of the nonresident period, column C (part-year.yaml, IT203.creditTax). A New York resident's IT-201 has no such tax:
+    # another state's credit is for a resident of that state.
+    creditTax: IT203.creditTax
+    creditIncome: IT203.creditIncome
     # AGI, taxable income, the taxes, payments and the balance, on the return of a New York resident (the person
     # preparing's on a joint return). No outcome line: RESULT.net (federal.yaml) counts New York's refund and amount
     # owed, as in 2025.
@@ -114,12 +116,13 @@ states:
       search: e-file).
       The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
       forms, filled in by Taxi) needs its approval.
-    # Form IT-203 for a nonresident all year (nonresident.yaml; Build SUG-12313, Figures SUG-12306): its own result lines,
-    # balance and outcome line (RESULT.net counts only Form IT-201's), its filing requirement, and its own words. Form
-    # IT-203 isn't out for 2026 (formsNotOut, forms.yaml), so Finish says only its disclosures and the worksheet its notes
-    # until a later build prints it; the forms of it that are out print (Form IT-203-B).
+    # Form IT-203 for a nonresident all year (nonresident.yaml; Build SUG-12313, Figures SUG-12306) and for a part-year
+    # resident (part-year.yaml; Build SUG-12315): its own result lines, balance and outcome line (RESULT.net counts only
+    # Form IT-201's), its filing requirement, and its own words. Form IT-203 isn't out for 2026 (formsNotOut, forms.yaml),
+    # so Finish says only its disclosures and the worksheet its notes until a later build prints it; the forms of it that
+    # are out print (Form IT-203-B).
     returns:
-      - name: New York nonresident
+      - name: New York nonresident and part-year resident
         files: IT203.files
         form: Form IT-203
         joint: IT203.joint
@@ -138,8 +141,8 @@ states:
         outcome: IT203.net
         worksheet: [IT203.31, IT203.31s, IT203.46, IT203.59, IT203.66]
         finish: >-
-          After them comes New York's Form IT-203, a nonresident's return, with Form IT-2 and, when some workdays were
-          outside New York State, Form IT-203-B: sign it and mail it to the New York State Department of Taxation and
+          After them comes New York's Form IT-203, a nonresident's or part-year resident's return, with Form IT-2 and,
+          when some workdays were outside New York State, Form IT-203-B: sign it and mail it to the New York State Department of Taxation and
           Finance apart from the federal return (the worksheet gives the address), or file it with e-file software.
           The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
           forms, filled in by Taxi) needs its approval.
@@ -149,19 +152,22 @@ states:
           income New York allocates otherwise: a termination agreement, a covenant not to compete, stock options, restricted
           stock or restricted stock units and stock appreciation rights (Form IT-203-F), commissions earned partly in New
           York (by the volume of business), and pay for an earlier year's work when some of that job's workdays then or in
-          {year} were outside New York (by that year's workdays).
+          {year} were outside New York (by that year's workdays). For a part-year resident, it takes your wages and
+          interest of the time you lived in New York, and your New York job's wages of the rest of the year, as you entered
+          them.
         toDo:
           alone: >-
             New York: Form IT-203 comes after the federal forms, with Form IT-2 for your W-2s. Still to do by hand: your
             social security number, your date of birth, your mailing address and your permanent home address outside New
-            York, the answers at items A to I that Taxi doesn't fill in, each dependent's details at item I, the employers'
+            York (or in it, if you moved there), the answers at items A to I that Taxi doesn't fill in, the dates of your
+            move at item G if you were a part-year resident, each dependent's details at item I, the employers'
             addresses and identification numbers on Form IT-2, and, if you had living quarters in New York State (item H),
             their addresses and your days in New York State on Form IT-203-B, Schedule B; then sign Form IT-203. Don't send
             Forms W-2.
           joint: >-
             New York: Form IT-203 comes after the federal forms, with Form IT-2 for your W-2s. Still to do by hand: your
             social security numbers, your dates of birth, your mailing address and your permanent home address outside New
-            York, the answers at items A to I that Taxi doesn't fill in, each dependent's details at item I, the employers'
+            York (or in it, if you moved there), the answers at items A to I that Taxi doesn't fill in, each dependent's details at item I, the employers'
             addresses and identification numbers on Form IT-2, and, if you had living quarters in New York State (item H),
             their addresses and the days in New York State (the higher of yours) on Form IT-203-B, Schedule B; then sign
             Form IT-203 (both of you, or only the spouse with New York income when Form IT-203-C goes with it). Don't send
@@ -732,17 +738,49 @@ lines:
       credit: "FAGI means the amount entered on Form IT-201, line 19, less any interest included on line 2 that is for
       Build America Bonds as defined in Internal Revenue Code § 54AA" (NYS.householdAgi; SUG-9143)
 
+  # Who files Form IT-201 (2025's line, SUG-12315): a New York resident all year, or on a joint federal return their
+  # spouse. Someone who lived in New York State for part of the year files Form IT-203 instead (part-year.yaml), whichever
+  # state they lived in on December 31. A New York resident who hasn't said whether they lived there all year is one all
+  # year, as before: ST.scopeResidency asks them.
+  NYS.allYear:
+    label: This person lived in New York State all of {year}, as far as they have said (1 for yes)
+    formula: 'if(person.province == "NY", if(given(answer.livedInStateAllYear), if(answer.livedInStateAllYear, 1, 0), 1), 0)'
+  NYS.files:
+    label: A New York return is filed with this one (1 for yes)
+    formula: "if(line.NYS.allYear == 1, 1, if(line.US.joint == 1 and family.partnerInYear, spouse.line.NYS.allYear, 0))"
+    source: >-
+      IT-201-I (2026), Who must file: a New York State resident; IT-203-I (2026), Who must file: a part-year resident
+      files Form IT-203
+
   # Refusals. ST.scope (state-returns.yaml) refuses a part-year resident or nonresident, wages or state tax withheld for
   # another state or for none named, and spouses filing jointly who lived in two states, in New York's words: it takes
   # the place of 2025's NYSCOPE.residency and of NYSCOPE.withholding's tax for another state. 2025's other refusals
   # stay: a married head of household's care credit (NYSCOPE.care, below), a nonqualified plan's pension at 59½
   # (NYSCOPE.pension) and IT-196's long-term care premiums over the medical expenses (NYSCOPE.itemized).
+  # Worked out only for someone who files Form IT-201 (SUG-12315): New York's kind of return, which ST.scope reads, reads
+  # where the person lived now that New York prepares a part-year resident's return, so it isn't asked of someone who
+  # hasn't chosen their state yet (a note reads this line for everyone: NYCAREPENDING).
   NYSCOPE.return:
     label: New York situations this app doesn't handle yet
     formula: >-
-      line.ST.scope + line.NYSCOPE.locality + line.NYSCOPE.adjustments + line.NYSCOPE.withholding + line.NYSCOPE.mctmt
-      + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.careIndividuals + line.NYSCOPE.pension
-      + line.NYSCOPE.itemized + line.NYSCOPE.bondInterest + line.NYSCOPE.canadaTax
+      if(line.NYS.files == 1, line.ST.scope + line.NYSCOPE.partYearSpouse + line.NYSCOPE.locality + line.NYSCOPE.adjustments
+      + line.NYSCOPE.withholding + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.careIndividuals
+      + line.NYSCOPE.pension + line.NYSCOPE.itemized + line.NYSCOPE.bondInterest + line.NYSCOPE.canadaTax, 0)
+  # A couple filing jointly who both lived in New York State on December 31, one of them all year and the other for part
+  # of it (SUG-12315): New York requires separate returns, the resident's Form IT-201 and the other's Form IT-203, unless
+  # both choose one joint Form IT-201 taxing both as full-year residents (IT-203-I (2026), Item A). ST.scopeResidency
+  # leaves a part-year resident to the state's own build, which prepares neither of those yet.
+  NYSCOPE.partYearSpouse:
+    label: A couple filing jointly, one a New York resident all year and the other for part of it
+    formula: >-
+      if(line.US.joint == 1 and family.partnerInYear and spouse.person.province == person.province
+      and line.NYS.allYear + spouse.line.NYS.allYear == 1,
+      unsupported("One of you lived in New York State all of {year} and the other for part of it: New York then requires separate returns (Form IT-201 for the full-year resident, Form IT-203 for the other) unless you both choose one joint Form IT-201 taxing both of you as full-year residents, and Taxi doesn't prepare them yet"), 0)
+    source: >-
+      IT-203-I (2026), Item A: "If one of you was a New York State resident and the other was a nonresident or part-year
+      resident ... The resident must use Form IT-201. The nonresident or part-year resident, if required to file a New
+      York State return, must use Form IT-203. However, if you both choose to file a joint New York State return, use
+      Form IT-201"
   # New York credits a Canadian province's tax on income sourced to it (wages for work there, never interest or
   # dividends), the part the federal credit doesn't use, the provincial tax "deemed to be claimed last" (Tax Law 620(a)
   # and (c)(3); Form IT-112-C). Taxi doesn't split Canada's federal tax from the province's, and line 14 can hold

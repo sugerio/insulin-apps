@@ -7138,7 +7138,7 @@
 }
 },
 "nj-py-pair-from-ny":{
-"about":"Synthetic (SUG-13783 §9, pair B with New York's SUG-12306): single, lived in White Plains, NY until June 14, 2026, a New Jersey resident (Hoboken) from June 15, working in Manhattan all year: $100,000 of wages ($46,000 to June 14, $54,000 after; W-2 read as two slips, New York $100,000 with $4,900 withheld and New Jersey $54,000), $600 of interest ($300 after the move), $16,250 of rent in New Jersey. New Jersey: 7 months (June counts: 16 days); NJ-1040 for June 15 to December 31 with $54,300 of income, exemption $583, taxable $53,717. New York's IT-203: line 50 $4,881 on a New York State amount of $100,300, of which $54,000 is New Jersey's resident period, so box 9a is $2,628. Schedule NJ-COJ: line 3 0.9944751; columns A $1,306 and B $1,468 (the limit binds); Worksheet I saves $1, less than the prorated $29.17 credit: line 43 $1,476, line 44 $1,468, line 56 $29, refund $21. No NJ-1040NR: no New Jersey income before the move",
+"about":"Synthetic (SUG-13783 §9, pair B with New York's SUG-12306): single, lived in White Plains, NY until June 14, 2026, a New Jersey resident (Hoboken) from June 15, working in Manhattan all year: $100,000 of wages ($46,000 to June 14, $54,000 after; W-2 read as two slips, New York $100,000 with $4,900 withheld and New Jersey $54,000), $600 of interest ($300 after the move), $16,250 of rent in New Jersey. New Jersey: 7 months (June counts: 16 days); NJ-1040 for June 15 to December 31 with $54,300 of income, exemption $583, taxable $53,717. New York's IT-203 (prepared here since SUG-12315, its answers added and the two NJ-COJ entries left out): line 50 $4,881 on a New York State amount of $100,300, of which $54,000 is New Jersey's resident period, so box 9a is $2,628. Schedule NJ-COJ: line 3 0.9944751; columns A $1,306 and B $1,468 (the limit binds); Worksheet I saves $1, less than the prorated $29.17 credit: line 43 $1,476, line 44 $1,468, line 56 $29, refund $21. No NJ-1040NR: no New Jersey income before the move",
 "input":{
 "country":"us",
 "year":2026,
@@ -7156,8 +7156,6 @@
 "njResidentInterest":"300",
 "njRent":"16250",
 "njTelecommuteNJ":false,
-"njCojTax":"2628",
-"njCojIncome":"54000",
 "residence1State":"NY",
 "residence2State":"NJ",
 "residence2From":"2026-06-15",
@@ -7166,7 +7164,25 @@
 "njYearWages":"100000",
 "njPyOtherStateWages":"yes",
 "njCojOtherIncome":"no",
-"njNonresidentWages":"0"
+"njNonresidentWages":"0",
+"nyLocality":"elsewhere",
+"nycLivingQuarters":false,
+"yonkersLivingQuarters":false,
+"nyWorkedOutside":false,
+"nyResidentWages":"46000",
+"nyNonresidentNyWages":"54000",
+"nyResidentInterest":"300",
+"nyAbodeSubstantiallyAllYear":false,
+"nyYonkersEarnings":false,
+"nySalesTax":"0",
+"nyEstimatedPayments":"0",
+"nyLivingQuarters":true,
+"nyPyOtherStateWages":"no",
+"nyAllocatedIncome":false,
+"nyPublicRetirement":"0",
+"ny529":"0",
+"nyOtherAdditions":false,
+"nyOtherSubtractions":false
 }
 }
 },

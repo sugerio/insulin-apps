@@ -2,7 +2,8 @@ import type { StateFixture } from "../state-fixtures.ts";
 
 // New York: its 2025 return (rules/us/2025/new-york.yaml, declared in rules/us/2025/states.yaml) and its 2026 rules, in
 // their own folder (rules/us/2026/states/ny/, SUG-4238, from SUG-4232's figures and SUG-9483's recheck), which replace
-// 2025's entry; from SUG-12313 (figures SUG-12306), its 2026 nonresident return, Form IT-203 (nonresident.yaml).
+// 2025's entry; from SUG-12313 (figures SUG-12306), its 2026 nonresident return, Form IT-203 (nonresident.yaml), and from
+// SUG-12315 a part-year resident's (part-year.yaml).
 export default {
   code: "NY",
   name: "New York",
@@ -47,5 +48,18 @@ export default {
     "NYNR.ownScheduleARefused": "a Schedule A Taxi refuses whatever its days (a second New York job, or a joint return's spouse's): zero, or NYNRSCOPE.wages says so",
     "NYNR.ownNyLinesAlone": "a New York line of a Form W-2 entered without the federal boxes: zero, or NYNRSCOPE.wages says so",
     "IT203B.1f": "Form IT-203-B's other nonworking days, 0 in the figures' cases (SUG-12306): test/engine/new-york-nonresident.test.ts works Schedule A out with them",
+    // A part-year resident's Form IT-203 (SUG-12315): each NYPYSCOPE line is zero, or says what the part-year return
+    // doesn't handle (test/engine/new-york-part-year.test.ts).
+    "NYPYSCOPE.return": "situations a part-year resident's Form IT-203 doesn't handle yet: zero, or says so",
+    "NYPYSCOPE.joint": "a joint Form IT-203 with a part-year resident spouse: zero, or says so",
+    "NYPYSCOPE.periods": "a part-year resident who lived in three states, or in New York twice: zero, or says so",
+    "NYPYSCOPE.locality": "a New York City or Yonkers resident for part of the year (Form IT-360.1): zero, or says so",
+    "NYPYSCOPE.income": "a part-year resident's income other than wages and interest, adjustments, New York modifications or a Canadian employer's wages: zero, or says so",
+    "NYPYSCOPE.amounts": "a part-year resident's entries more than the federal amounts: zero, or says so",
+    "NYPYSCOPE.otherState": "wages of the resident period another state taxed (Form IT-112-R): zero, or says so",
+    "NYPYSCOPE.forms": "a part-year resident's form that names no state, or a Form 1099 with another state's tax: zero, or says so",
+    "NYPYSCOPE.eic": "a part-year resident's New York earned income credit, whose refundable part isn't worked out: zero, or says so",
+    "NYSCOPE.partYearSpouse": "a couple filing jointly, one a New York resident all year and the other part of it: zero, or says so (test/engine/new-york-part-year.test.ts)",
+    "IT203PY.2c": "interest has no New York source in the nonresident period (Figures SUG-12306 §3): always 0, as the part-year worksheet's column C line 2",
   },
 } satisfies StateFixture;

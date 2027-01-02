@@ -587,10 +587,12 @@ describe("Schedule NJ-COJ of a part-year resident", () => {
     // The June mover's New York W-2 was all before the move: No, and no schedule (GIT-3W example 12).
     expect(lines(golden("nj-py-from-ny-june-nj-job"), ["NJ.pyCojGate", "NJCOJ.applies", "NJ1040.44"])).toEqual(["0", "0", "0"]);
     expect(person(golden("nj-py-from-ny-june-nj-job")).questions).toContain("njPyOtherStateWages");
-    // Yes: the schedule, with its entries asked (no 0 assumed).
+    // Yes: the schedule, reading New York's part-year Form IT-203 through the hook since SUG-12315, whose own answers are
+    // then asked (no 0 assumed), not New Jersey's two entries.
     const yes = changed("nj-py-from-ny-june-nj-job", { answers: { p1: { njPyOtherStateWages: "yes" } } });
     expect(line(yes, "NJCOJ.applies")).toBe("1");
-    expect(missing(yes)).toEqual(expect.arrayContaining(["njCojIncome", "njCojTax"]));
+    expect(missing(yes)).toEqual(expect.arrayContaining(["nyResidentWages", "nyNonresidentNyWages"]));
+    expect(missing(yes)).not.toEqual(expect.arrayContaining(["njCojTax"]));
     // Blank: it waits.
     expect(missing(changed("nj-py-from-ny-june-nj-job", { answers: { p1: { njPyOtherStateWages: null } } }))).toContain("njPyOtherStateWages");
     // Not asked of a full-year resident (pair A) nor of a mover whose other state doesn't tax wages (Florida).
@@ -602,17 +604,20 @@ describe("Schedule NJ-COJ of a part-year resident", () => {
     // Pair B's New York return, entered whole: all $100,000 of the year's wages and its $4,866 of tax on them. Only the
     // $54,000 earned after the move are line 1's ([I-26] p.33), and box 9a the tax on them, $4,866 × 54,000 / 100,000 =
     // $2,628 (p.34): the credit the golden case's prorated entries give. Capped only at line 29 ($54,300), line 3 would be
-    // 1.0000000 (SUG-14408 M2).
-    const whole = changed("nj-py-pair-from-ny", { answers: { p1: { njCojIncome: "100000", njCojTax: "4866" } } });
+    // 1.0000000 (SUG-14408 M2). New York's Form IT-203 is refused here (a New York City resident for part of the year), so
+    // New Jersey takes the entries rather than reading it (SUG-12315).
+    const whole = changed("nj-py-pair-from-ny", { answers: { p1: { njCojIncome: "100000", njCojTax: "4866", nyLocality: "nyc" } } });
     expect(lines(whole, ["NJ1040.15", "NJCOJ.1", "NJCOJ.3", "NJCOJ.9a", "NJ1040.44"])).toEqual(["54000", "54000", "0.9944751", "2628", "1468"]);
-    expect(blockers(whole)).toEqual([]);
+    // Nothing of New Jersey's stops the printing: only New York's refusal.
+    expect(blockers(whole).filter((text) => !text.includes("Form IT-360.1"))).toEqual([]);
   });
 
   it("takes on box 9a only the tax on line 1's part of the income entered, when a cap lowers line 1", () => {
     // $1,000 of tax on $100,000: $540 on line 1's $54,000, less than line 8's $1,468, so it is the credit (SUG-14462 T4).
-    const binds = changed("nj-py-pair-from-ny", { answers: { p1: { njCojIncome: "100000", njCojTax: "1000" } } });
+    const binds = changed("nj-py-pair-from-ny", { answers: { p1: { njCojIncome: "100000", njCojTax: "1000", nyLocality: "nyc" } } });
     expect(lines(binds, ["NJCOJ.1", "NJCOJ.9a", "NJCOJ.8B", "NJ1040.44"])).toEqual(["54000", "540", "1468", "540"]);
-    // No cap lowers line 1: box 9a is the tax entered.
+    // No cap lowers line 1: box 9a is the tax New York's part-year Form IT-203 gives on its column C, $4,881 × 54,000 /
+    // 100,300 = $2,627.88 (SUG-12315).
     expect(lines(golden("nj-py-pair-from-ny"), ["NJCOJ.1", "NJCOJ.9a"])).toEqual(["54000", "2628"]);
   });
 });
@@ -831,12 +836,13 @@ describe("what a part-year resident and a nonresident are asked, and what each r
   });
 
   it("names the part-year resident return of a state the person lived in, not its nonresident return or an agreement's refund", () => {
-    // From New York to New Jersey on June 15, with a New York W-2 of the months before.
+    // From New York to New Jersey on June 15, with a New York W-2 of the months before: New York's part-year resident
+    // return is prepared here since SUG-12315, so it isn't named.
     const fromNewYork = new Evaluation(rules, golden("nj-py-from-ny-june-nj-job"));
     const forms = formsToAdd(rules, fromNewYork, "p1");
-    expect(forms.map((each) => each.form)).toContain("New York's part-year resident return");
+    expect(fromNewYork.stateReturns("p1")).toContainEqual({ code: "NY", kind: "partYear" });
+    expect(forms.map((each) => each.form)).not.toContain("New York's part-year resident return");
     expect(forms.map((each) => each.form)).not.toContain("New York's nonresident return");
-    expect(forms.find((each) => each.form === "New York's part-year resident return")!.why).toContain("Your New Jersey return takes only what you received while you lived in New Jersey");
     // From Pennsylvania, with a Pennsylvania W-2 and its tax withheld: no Form PA-40 refund of it.
     const fromPennsylvania = moved("PA", "NJ", "2026-07-01");
     fromPennsylvania.answers.p1 = { ...fromPennsylvania.answers.p1, njNonresidentWages: "0" };
@@ -844,16 +850,18 @@ describe("what a part-year resident and a nonresident are asked, and what each r
     const evaluation = new Evaluation(rules, fromPennsylvania);
     expect(notesOf(rules, evaluation, "p1", "finish").join("\n")).not.toContain("PA-40");
     expect(formsToAdd(rules, evaluation, "p1").map((each) => each.form)).toContain("Pennsylvania's part-year resident return");
+    expect(formsToAdd(rules, evaluation, "p1").find((each) => each.form === "Pennsylvania's part-year resident return")!.why).toContain("Your New Jersey return takes only what you received while you lived in New Jersey");
     // From New York to Florida, which has no income tax return, with a New Jersey W-2 (its NJ-1040NR) and a New York
     // one; a third state left from an earlier answer after the move to Florida isn't one they lived in.
     const toFlorida = changed("nj-py-to-florida", {
       answers: { p1: { residence1State: "NY", residence2State: "FL", residence2From: "2026-06-01", residence3State: "CT", residence3From: "2026-09-01" } },
       add: [w2("p1-w2-ny", { "1": "20000", "3": "20000", "5": "20000", "15": "NY", "16": "20000", "17": "900" }, "Empire Example Co"), w2("p1-w2-ct", { "1": "1000", "3": "1000", "5": "1000", "15": "CT", "16": "1000", "17": "30" }, "Nutmeg Example Co")],
     });
-    const floridaForms = formsToAdd(rules, new Evaluation(rules, toFlorida), "p1");
-    const newYork = floridaForms.find((each) => each.form === "New York's part-year resident return");
-    expect(newYork).toBeDefined();
-    expect(newYork!.why).not.toContain("Florida return");
+    const floridaEvaluation = new Evaluation(rules, toFlorida);
+    const floridaForms = formsToAdd(rules, floridaEvaluation, "p1");
+    // New York's part-year resident return is prepared here since SUG-12315, not named.
+    expect(floridaEvaluation.stateReturns("p1")).toContainEqual({ code: "NY", kind: "partYear" });
+    expect(floridaForms.map((each) => each.form)).not.toContain("New York's part-year resident return");
     expect(floridaForms.map((each) => each.form)).not.toContain("Connecticut's part-year resident return");
   });
 });

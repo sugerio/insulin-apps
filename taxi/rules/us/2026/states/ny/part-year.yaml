@@ -1,0 +1,241 @@
+# New York's part-year resident for 2026: Form IT-203 for someone who moved into or out of New York State during the
+# year (state.kind partYear: they lived there for part of the year, not all of it, whichever state they lived in on
+# December 31). Build SUG-12315 (B6 of SUG-12266's plan), from Figures: New York 2026 part-year and nonresident return
+# (SUG-12306), with Taxi Lead's four decisions of card 93c0013b (2026-12-31) and Chengjun Yuan's approval of the residency
+# dates (SUG-12266, card f911a17a). The nonresident's return it shares its lines with is nonresident.yaml.
+#
+# How a part-year resident's return is worked out (IT-203-I (2026), Steps 3 to 6, and its Part-year resident income
+# allocation worksheet): the Federal amount column and the base tax are a full-year resident's, as a nonresident's are;
+# the New York State amount column is column E of the worksheet, column C (New York source income of the nonresident
+# period) plus column D (everything received in the resident period). A W-2 doesn't say when its wages were earned, so
+# both columns are the person's entries, each asked only for a line their federal return has (Figures §13, decision 4;
+# the amounts rule of 2026-12-28): the resident period's wages and interest, and the New York job's wages of the
+# nonresident period, which Form IT-203-B's Schedule A allocates by days when some of that period's workdays were
+# outside New York (decision 3). Interest has no New York source in the nonresident period (Figures §3). The accruals
+# at the change of residence (Tax Law 639) are in the entries' help. What the figures give no golden case for is refused
+# by name (NYPYSCOPE.return): income other than wages and interest, adjustments and New York's additions and
+# subtractions, the refundable part of the earned income credit, a joint Form IT-203 with a part-year spouse, New York City
+# and Yonkers part-year residents (Form IT-360.1, decision 1), and the resident credit for wages another state taxed in the
+# resident period (Form IT-112-R: the credit-direction matrix's rows 5 and 7, Figures §8).
+#
+# The short names in a source are nonresident.yaml's.
+
+questions:
+  # The worksheet's columns (Figures §13; Taxi Lead's decision 4 and the amounts rule of 2026-12-28): each asked of a
+  # part-year resident, only for a line their federal return has, required (a blank is never taken as 0), storing only
+  # the amount, kept out of logs and usage counts.
+  nyResidentWages:
+    type: money
+    module: income
+    required: true
+    ask: Your wages earned while you lived in New York State in {year}
+    help: >-
+      From every job, in the part of {year} you were a New York resident (Form IT-203 instructions, Part-year resident
+      income allocation worksheet, line 1, column D). If a Form W-2 covers both parts of the year, count the pay of your
+      resident months. If you moved out of New York, include pay you had earned or been awarded before the move, such as
+      a bonus, even if it was paid after: it accrues to your resident period. If you moved into New York, leave out pay
+      fixed before the move, even if paid after it (Tax Law 639; the instructions' Special accruals for part-year
+      residents).
+  nyNonresidentNyWages:
+    type: money
+    module: income
+    required: true
+    ask: Wages from your New York job for the part of {year} you lived outside New York State
+    help: >-
+      The wages of your job whose Form W-2 shows New York in box 15 for the time you lived in another state, before you
+      moved into New York or after you moved away (Form IT-203 instructions, line 1o; the Part-year resident income
+      allocation worksheet, column C). Enter 0 if that job's pay was all for your time as a New York resident. Don't count
+      the pay of your resident period here: it goes in your wages earned while you lived in New York.
+  nyResidentInterest:
+    type: money
+    module: income
+    required: true
+    ask: Taxable interest you received while you lived in New York State in {year}
+    help: >-
+      Only the interest received in the part of {year} you were a New York resident (Form IT-203 instructions, Part-year
+      resident income allocation worksheet, line 2, column D): bank and other interest has no New York source while you
+      lived elsewhere. If you moved out of New York, include interest that had accrued before the move, even if paid after
+      it. If you moved into New York, leave out interest that was fixed before the move, even if paid after it (Tax Law
+      639; the instructions' Special accruals for part-year residents).
+  # The credit-direction matrix's rows 5 and 7 (Figures §8): a W-2 doesn't say whether the wages it reports to another
+  # state were earned while the person lived in New York. Asked of a part-year resident whose Forms W-2 report wages or tax
+  # to a state that taxes a New Yorker's wages there (creditStates); Yes refuses (NYPYSCOPE.otherState). A choice with no
+  # default, as New Jersey's njPyOtherStateWages (SUG-12316, card 077ec1ec); it stores only the answer, kept out of logs
+  # and usage counts. Its approval is asked of Taxi Lead (SUG-12315, card 57dd47ad).
+  nyPyOtherStateWages:
+    type: choice
+    module: credits
+    ask: Another state taxed wages you earned while you lived in New York State in {year}
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    help: >-
+      Yes if, while you lived in New York, you did work in that state (for any employer, your New York employer
+      included) and it taxed those wages (its line on your Form W-2): New York then credits its tax on your part-year
+      return (Form IT-112-R), which Taxi doesn't work out yet. No only if the other state's wages on your Forms W-2 were
+      all earned while you lived elsewhere.
+
+lines:
+  # Who could file Form IT-203 is found before their kind of return, which reads where they lived (state.kind), so no one
+  # else is asked where they lived for New York, as for New Jersey (Taxi Lead's answer on SUG-12316, card 077ec1ec,
+  # askEveryone): someone who lived in New York State on December 31, or whose Forms W-2 report wages or tax to New York,
+  # or whose spouse does on a joint federal return. Someone outside the United States on December 31 files none here.
+  NYPY.ownTouches:
+    label: This person lived in New York on December 31, or their Forms W-2 report wages or tax to New York (1 for yes)
+    formula: >-
+      if(person.province == "NY" or sumWhere(W2.box1, W2.box15, "NY") + sumWhere(W2.box16, W2.box15, "NY")
+      + sumWhere(W2.box17, W2.box15, "NY") > 0, 1, 0)
+  NYPY.touches:
+    label: This person may file a New York return, by their state or their Forms W-2, or their spouse's on a joint federal return (1 for yes)
+    formula: >-
+      if(person.province == "ABROAD", 0, if(line.NYPY.ownTouches == 1, 1,
+      if(line.US.joint == 1 and family.partnerInYear, if(spouse.person.province != "ABROAD" and spouse.line.NYPY.ownTouches == 1, 1, 0), 0)))
+  # Whether this person's Form IT-203 is a part-year resident's: they lived in New York State for part of the year, not
+  # all of it (state.kind partYear, from where they lived: state-returns.yaml ST.residence).
+  NYPY.is:
+    label: This person's Form IT-203 is a part-year resident's (1 for yes)
+    formula: 'if(line.IT203.files == 1 and state.kind == "partYear", 1, 0)'
+    source: >-
+      IT-203-I (2026), Who must file: a part-year resident, who "changed your permanent place of abode during the tax year
+      by moving into or out of New York State"
+  NYPY.ownWages:
+    label: This person's wages earned in the resident period, as entered
+    formula: "if(line.NYPY.is == 1 and line.IT203.1 != 0, answer.nyResidentWages, 0)"
+  NYPY.ownNonresidentNyWages:
+    label: This person's New York job's wages for the nonresident period, as entered
+    formula: "if(line.NYPY.is == 1 and line.NYNR.ownW2Wages > 0, answer.nyNonresidentNyWages, 0)"
+  NYPY.ownInterest:
+    label: This person's taxable interest received in the resident period, as entered
+    formula: "if(line.NYPY.is == 1 and line.IT203.2 != 0, answer.nyResidentInterest, 0)"
+
+  # The Part-year resident income allocation worksheet (IT-203-I (2026)), for the lines Taxi takes: column C, New York
+  # source income of the nonresident period, and column D, everything in the resident period. Their sum, column E, is
+  # Form IT-203's New York State amount column (nonresident.yaml).
+  IT203PY.1c:
+    label: "Part-year worksheet, line 1, column C: New York wages of the nonresident period"
+    formula: "if(line.NYPY.is == 1, round(line.NYNR.ownNyWages, 0), 0)"
+    source: >-
+      IT-203-I (2026), Part-year resident income allocation worksheet, column C: "the amount of income from New York
+      sources received during your nonresident period": the New York job's wages of that period, or Form IT-203-B's
+      line 1p when some of its workdays were outside New York State (Figures §4; decision 3)
+  IT203PY.1d:
+    label: "Part-year worksheet, line 1, column D: wages of the resident period"
+    formula: "if(line.NYPY.is == 1, round(line.NYPY.ownWages, 0), 0)"
+    source: >-
+      IT-203-I (2026), Part-year resident income allocation worksheet, column D: "all income you received during your
+      resident period", with the special accruals of Tax Law 639
+  IT203PY.2c:
+    label: "Part-year worksheet, line 2, column C: New York interest of the nonresident period"
+    formula: "0"
+    source: >-
+      IT-203-I (2026), line 2: interest is New York income of a nonresident only from property employed in a business
+      carried on in New York State, which Taxi's filers don't have (Figures §3)
+  IT203PY.2d:
+    label: "Part-year worksheet, line 2, column D: taxable interest of the resident period"
+    formula: "if(line.NYPY.is == 1, round(line.NYPY.ownInterest, 0), 0)"
+    source: "IT-203-I (2026), Part-year resident income allocation worksheet, column D"
+
+  # The hook another state's credit for tax paid to New York reads (states.NY creditTax, creditIncome): a nonresident's
+  # line 50 and line 31's New York State amount (nonresident.yaml). A part-year resident was the other state's resident,
+  # if at all, only while New York's nonresident, so its credit is for New York's tax on column C's income alone: line 50
+  # times column C over line 31's New York State amount, the share of the tax on everything New York taxed (Taxi Lead's
+  # answer to SUG-12307 Q2, prorate-by-income, card a99d94d3; Figures SUG-12306 §8, rows 4 and 6), on column C. Left
+  # unrounded: the other state's form rounds what it reads (Schedule NJ-COJ, box 9a).
+  IT203.creditTax:
+    label: The New York tax another state's credit counts (line 50; a part-year resident's share on the New York income of the nonresident period)
+    formula: >-
+      if(line.NYPY.is == 1, if(line.IT203.31s > 0, line.IT203.50 * line.IT203.creditIncome / line.IT203.31s, 0), line.IT203.50)
+    source: >-
+      IT-203-I (2026), line 50; N.J.S.A. 54A:4-1 and the 2026 NJ-1040 instructions, Schedule NJ-COJ, line 1 ("only the
+      income derived from the other jurisdiction during the period of time you were a New Jersey resident") and box 9a
+      (the tax on that income); GIT-3W: a jurisdiction's tax prorated by income
+  IT203.creditIncome:
+    label: The income that tax is on (line 31's New York State amount; a part-year resident's column C)
+    formula: "if(line.NYPY.is == 1, line.IT203PY.1c + line.IT203PY.2c, line.IT203.31s)"
+    source: >-
+      IT-203-I (2026), line 31, New York State amount; a part-year resident's Part-year resident income allocation
+      worksheet, column C: New York source income of the nonresident period
+
+  # What a part-year resident's Form IT-203 refuses (Figures §14, and what the figures give no golden case for), each
+  # naming the form; each stops the printing. Read on the return's side (a joint IT-203 with a part-year spouse is itself
+  # refused). NYNRSCOPE.return adds it.
+  NYPYSCOPE.return:
+    label: New York part-year resident situations Taxi doesn't handle yet
+    formula: >-
+      if(line.NYPY.is == 1, line.NYPYSCOPE.periods + line.NYPYSCOPE.locality + line.NYPYSCOPE.income + line.NYPYSCOPE.amounts
+      + line.NYPYSCOPE.otherState + line.NYPYSCOPE.forms + line.NYPYSCOPE.eic, 0)
+      + line.NYPYSCOPE.joint
+  NYPYSCOPE.joint:
+    label: A joint Form IT-203 with a part-year resident spouse
+    formula: >-
+      if(line.IT203.files == 1 and line.IT203.joint == 1 and person.role == "self" and (line.NYPY.is == 1 or spouse.line.NYPY.is == 1),
+      unsupported("You file a joint federal return and at least one of you was a New York part-year resident: New York's return is then a joint Form IT-203 for both of you, which Taxi doesn't prepare yet"), 0)
+    source: "IT-203-I (2026), Item A: a joint federal return of a part-year resident and a nonresident, or of two part-year residents, is a joint Form IT-203"
+  NYPYSCOPE.periods:
+    label: A part-year resident who lived in New York twice, or in three states, in {year}
+    formula: >-
+      if(line.ST.residence == 3,
+      unsupported("You lived in three states in {year}, or in New York for two separate parts of it: Taxi prepares Form IT-203 for one move into or out of New York"), 0)
+  # Where in New York the resident period was (the IT-201's nyLocality, asked for that period): a New York City or
+  # Yonkers part-year resident's city tax is Form IT-360.1's (decision 1; Figures §6).
+  NYPYSCOPE.locality:
+    label: A New York City or Yonkers resident for part of {year}
+    formula: >-
+      if(answer.nyLocality == "nyc" or answer.nyLocality == "partYear",
+      unsupported("You lived in New York City for part of {year} (but not all of it): New York City's tax for your resident period goes on Form IT-203, line 51, from Form IT-360.1, which Taxi doesn't prepare"),
+      if(answer.nyLocality == "yonkers",
+      unsupported("You lived in Yonkers for part of {year}: the Yonkers resident income tax surcharge for that part goes on Form IT-203, line 54, from Form IT-360.1, which Taxi doesn't prepare"), 0))
+    source: "IT-203-I (2026), lines 51 and 54; IT-360.1 (2026), Parts 1 to 5; Taxi Lead's decision 1 (SUG-12306, card 93c0013b)"
+  NYPYSCOPE.income:
+    label: A part-year resident's income other than wages and interest, adjustments, New York modifications, or wages from a Canadian employer
+    formula: >-
+      if(line.F1040.3b != 0 or line.F1040.4b != 0 or line.F1040.5b != 0 or line.F1040.6b != 0 or line.F1040.7a != 0
+      or line.S1.3 != 0 or line.S1.8d != 0 or line.S1.8t != 0 or line.F1040.9 != line.F1040.1z + line.F1040.2b,
+      unsupported("As a part-year New York resident, your income other than wages and taxable interest (such as dividends, capital gains, retirement income, social security, unemployment or business income) goes on Form IT-203 only as far as you received it while a resident or from New York sources, which Taxi doesn't work out yet"), 0)
+      + if(line.IT201.18 != 0,
+      unsupported("As a part-year New York resident, your adjustments to income (Schedule 1, Part II) go on Form IT-203 only as far as they relate to your resident period or your New York income (line 18), which Taxi doesn't work out yet"), 0)
+      + if(line.IT201.20 + line.IT201.21 + line.IT201.32 != 0,
+      unsupported("As a part-year New York resident, New York's additions and subtractions (Form IT-203, lines 20 to 29, such as 414(h) contributions or the tips subtraction) go in the New York State amount column only for your resident period and your New York income, which Taxi doesn't work out yet"), 0)
+      + if(line.US.ownCanadianWages > 0,
+      unsupported("As a part-year New York resident, your wages from a Canadian employer go on Form IT-203 only for your resident period, with New York's credit for a Canadian province's tax (Form IT-112-C), which Taxi doesn't work out"), 0)
+    source: >-
+      IT-203-I (2026), Part-year resident income allocation worksheet, lines 2 to 18, and lines 20 to 29; Figures SUG-12306
+      §3 and §13 (an entry for each line present), of which the figures' golden cases hold wages and interest. Each other
+      income line is read by itself, so a gain and a loss that cancel in the total still refuse (the second opinion's
+      review of SUG-12315)
+  # Column C and D's entries can't add up to more than the federal amount (IT-203-I (2026), line 1: "This amount cannot
+  # exceed the amount entered in the Federal amount column"), nor column D's interest.
+  NYPYSCOPE.amounts:
+    label: A part-year resident's entries that are more than the federal amounts
+    formula: >-
+      if(line.NYPY.ownNonresidentNyWages > line.NYNR.ownW2Wages,
+      unsupported("Your New York job's wages for the time you lived outside New York are more than the wages (box 1) of your Forms W-2 that show New York: check them on Income"), 0)
+      + if(line.IT203PY.1c + line.IT203PY.1d > line.IT203.1,
+      unsupported("Your wages for New York's two periods (those earned while you lived in New York, and your New York job's for the time you lived elsewhere) add up to more than your federal wages: check them on Income"), 0)
+      + if(line.IT203PY.2d > line.IT203.2,
+      unsupported("Your interest received while you lived in New York is more than your federal taxable interest: check it on Income"), 0)
+  # The matrix's rows 5 and 7 (Figures §8): New York's resident credit for another state's tax on wages of the resident
+  # period (Form IT-112-R on IT-203-ATT, line 1), which SUG-12317 (B8) may add.
+  NYPYSCOPE.otherState:
+    label: Wages of the resident period that another state taxed (Form IT-112-R)
+    formula: >-
+      if(creditStates(W2.box16, W2.box17, W2.box15) > 0, if(answer.nyPyOtherStateWages == "yes",
+      unsupported("Income you earned in another state while living in New York: New York's credit for it (Form IT-112-R) comes on your part-year Form IT-203, which Taxi doesn't work out yet"), 0), 0)
+    source: "IT-112-R-I (2026), General instructions: part-year residents, for the resident period only; Figures SUG-12306 §8, rows 5 and 7"
+  # What ST.scopeOtherState refuses on a resident's return, less the other states' W-2s a part-year resident's return
+  # takes (NYPYSCOPE.otherState, and nyOtherW2NyWork for the nonresident period): a W-2 that names no state with state
+  # wages or tax, and a Form 1099's tax for another state.
+  NYPYSCOPE.forms:
+    label: A form of a part-year resident's that names no state, or a Form 1099 with another state's tax withheld
+    formula: >-
+      if(line.ST.ownUnnamedState + line.ST.ownOtherStateFormTax > 0,
+      unsupported("A form shows wages or state tax withheld for no state named, or state tax withheld for a state other than New York on income other than wages: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi doesn't work out New York's credit for another state's tax on your part-year Form IT-203"), 0)
+  # A part-year resident's New York earned income credit has a refundable part (IT-215 (2026), lines 18 to 26, to
+  # IT-203-ATT line 10 and Form IT-203 line 61), which the figures give no golden case for.
+  NYPYSCOPE.eic:
+    label: A part-year resident's New York State earned income credit
+    formula: >-
+      if(line.IT215.16 > 0,
+      unsupported("As a part-year New York resident, part of your New York State earned income credit is refundable (Form IT-215, lines 18 to 26, and Form IT-203-ATT, line 10), which Taxi doesn't work out yet"), 0)
+    source: "IT-203-I (2026), lines 43 and 61; IT-215 (2026), lines 18 to 26; Figures SUG-12306 §5"

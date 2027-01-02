@@ -13,7 +13,8 @@ import { startServer, type TestServer } from "../support/server.ts";
 // SUG-12029): a return saved before New York's own yes/no was asked reaches it unanswered, lists it as missing for the
 // person or dependant it is about, and doesn't print; once every question it reaches is answered (Yes reaches the
 // amount), it is worked out as the golden case says and prints. Only the yes/no is stored, and no answer goes in a log
-// line or the usage report.
+// line or the usage report. Someone another taxpayer can claim is asked, after their tuition, whether that taxpayer lists
+// them on a New York return (IT-272 question 1, SUG-9190), in the same way.
 
 let server: TestServer;
 afterEach(() => server.close());
@@ -83,7 +84,7 @@ async function enter(each: Golden, leave: Record<string, string[]>) {
     stored: async (who: string) =>
       (
         await server.db
-          .prepare("SELECT question, value FROM answers WHERE person_id = ? AND question IN ('nyTuitionPaid', 'nyTuition', 'nyStudentTuitionPaid', 'nyStudentTuition') ORDER BY question")
+          .prepare("SELECT question, value FROM answers WHERE person_id = ? AND question IN ('nyTuitionPaid', 'nyTuition', 'nyStudentTuitionPaid', 'nyStudentTuition', 'nyClaimedAsDependent') ORDER BY question")
           .bind(ids[who])
           .all<{ question: string; value: string }>()
       ).results,
@@ -192,5 +193,44 @@ describe("New York's college tuition questions through the API", () => {
     expect(missingOf(no, ret.ids)).toEqual({ p1: [], d1: [] });
     expect(no.result.dependants[0]!.questions).not.toContain("nyStudentTuition");
     expect(linesOf(no, ret.ids.p1!, ["IT272.3", "IT201.68"])).toEqual({ "IT272.3": "0", "IT201.68": "0" });
+  }, 60_000);
+
+  it("ask someone who can be claimed, with tuition, whether another taxpayer lists them on a New York return, and print once answered (SUG-9190)", async () => {
+    // Lea, 21, whom a parent can claim, with $6,000 of her own tuition (ny-tuition-claimable-not-claimed.json), saved
+    // before New York's question was asked.
+    const each = golden("ny-tuition-claimable-not-claimed");
+    const ret = await enter(each, { p1: ["nyClaimedAsDependent"] });
+    expect(missingOf(await ret.estimate(), ret.ids)).toEqual({ p1: ["nyClaimedAsDependent"] });
+    expect(ret.state.year.returns[0]!.steps).toMatchObject({ credits: "todo", finish: "todo" });
+    expect((await ret.forms()).status).toBe(409);
+
+    const usage = async () => JSON.stringify(reportBody(await measureUsage(server.db, 0, null)));
+    const counted = await usage();
+    const logged = [vi.spyOn(console, "log"), vi.spyOn(console, "info"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    // No: the credit, 4% of her tuition, as the golden case says.
+    await ret.saved("p1", { nyClaimedAsDependent: false });
+    const now = await ret.estimate();
+    expect(missingOf(now, ret.ids)).toEqual({ p1: [] });
+    const credit = [...LINES.slice(1), "NYS.claimedOnNyReturn", "IT201.80"];
+    expect(linesOf(now, ret.ids.p1!, credit)).toEqual(Object.fromEntries(credit.map((id) => [id, each.expected.p1![id]])));
+    expect(linesOf(now, ret.ids.p1!, ["IT272.credit", "IT201.68", "IT201.80"])).toEqual({ "IT272.credit": "240", "IT201.68": "240", "IT201.80": "0" });
+    expect(ret.state.year.returns[0]!.steps).toMatchObject({ credits: "done" });
+    expect(await usage()).toBe(counted);
+    const printed = await ret.forms();
+    expect(printed.status, await printed.clone().text()).toBe(200);
+    expect(printed.headers.get("content-type")).toBe("application/pdf");
+    // Stored: the yes/no as a boolean, and nothing of it in a log line or the usage report.
+    expect((await ret.stored("p1")).find((row) => row.question === "nyClaimedAsDependent")).toEqual({ question: "nyClaimedAsDependent", value: "false" });
+    const said = logged.flatMap((spy) => spy.mock.calls).map((call) => JSON.stringify(call));
+    expect(said.filter((text) => /nyClaimedAsDependent|dependent/i.test(text))).toEqual([]);
+    for (const spy of logged) spy.mockRestore();
+    expect(counted.toLowerCase()).not.toMatch(/claimed|dependent|answer/);
+
+    // Yes, listed on her parent's New York return: no credit, and the return still prints, without Form IT-272.
+    await ret.saved("p1", { nyClaimedAsDependent: true });
+    const yes = await ret.estimate();
+    expect(missingOf(yes, ret.ids)).toEqual({ p1: [] });
+    expect(linesOf(yes, ret.ids.p1!, ["IT272.3", "IT272.credit", "IT201.68", "IT201.76", "IT201.80"])).toEqual({ "IT272.3": "6000", "IT272.credit": "0", "IT201.68": "0", "IT201.76": "400", "IT201.80": "85" });
+    expect((await ret.forms()).status).toBe(200);
   }, 60_000);
 });

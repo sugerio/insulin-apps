@@ -171,6 +171,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
     // weighed for the claimant note: non-zero in us-2026's ny-escc-claimable-sibling.json.
     // The saver's credit, Form 8880 to Schedule 3 line 4 (SUG-8956, incident SUG-8947 F3): non-zero in us-2026's
     // f8880-*.json (Figures SUG-9425); 2025's printed row of Schedule 3 line 4 is checked a year back in us-forms.test.ts.
+    // Being listed on another taxpayer's New York return, IT-272 question 1 (SUG-9190, incident SUG-9159 E4): non-zero in
+    // us-2026's ny-tuition-listed-on-parents-ny-return.json and ny-tuition-joint-spouse-listed-on-parents-ny-return.json.
     lines: only(
       "F8960.9b",
       "F8960.9d",
@@ -271,6 +273,8 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.spouseSaver5",
       "US.spouseSaver6",
       "S3.4",
+      "NYS.ownClaimedOnNyReturn",
+      "NYS.claimedOnNyReturn",
       // FTB 3532 (SUG-9232): lines 3a, 3b and 4 of someone 19 or older or with income, and line 5's half days with a
       // spouse in the home: non-zero in us-2026's ca-hoh-*.json; 2025's figures cases are run in its PR (SUG-9177 §5).
       "DEP.f3532SpouseInHome",

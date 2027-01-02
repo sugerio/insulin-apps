@@ -586,7 +586,7 @@ the IRS has told you of keeps the return from printing, and otherwise Finish nam
 unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since (other than for a
 math or clerical error), or, for the earned income credit without a qualifying child, a child was the only reason before. Filing jointly, each spouse answers for their own. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
-the two states means; for a state you lived in for part of the year, it names that state's part-year resident return instead. Someone without a social security number valid for employment says which number the IRS knows them
+the two states means; for a state you lived in for part of the year, it names that state's part-year resident return instead. Without such a W-2, Finish also names each state you said you lived in before the December 31 one whose return Taxi didn't prepare, with the days you lived there: you may have to file its part-year resident return. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
 Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
 education credits follow the numbers each needs. An ITIN applied for with Form W-7 sent with the return asks when the

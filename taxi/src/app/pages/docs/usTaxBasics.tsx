@@ -1480,7 +1480,13 @@ export const usTaxBasics: DocTopic = {
             you lived during the year: the state you lived in on January 1, then each state you moved to, in order, up to the one you lived in on
             December 31 (three states at most), and the day you started living in each. A move from or to another country is asked apart, as
             living outside the United States for part of the year. Each state counts its own days or months from those dates; until a state's
-            part-year return is prepared, its return names the state you lived in on January 1 and isn't printed. It also says so when a
+            part-year return is prepared, its return names the state you lived in on January 1 and isn't printed. <b>Finish</b> and the worksheet
+            also name each state you lived in before the one on December 31 whose return Taxi didn't prepare, with the days you lived there (your
+            spouse's too, filing jointly): you may have to file its part-year resident return. They leave out a state with no income tax, and one
+            whose part-year resident return they already name for a W-2. Taxi asks where you lived only where a return it prepares needs it
+            (the return of the state you lived in on December 31, or of another state for its wages on a W-2, such as New Jersey's or New
+            York's), so it names none of these states for someone who lived outside the United States on December 31, or in a state whose
+            return Taxi doesn't prepare with no such W-2. A state's return also says so when a
             W-2 or 1099 shows state tax withheld for another
             state, or for no state named (the credit for tax paid to another state); or when a couple filing jointly lived in two states on
             December 31. From 2026, a state's return (California's and New York's included, each with its own 2026 rules) also stops at a W-2

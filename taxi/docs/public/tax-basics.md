@@ -1018,8 +1018,15 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   January 1, then each state they moved to, in order, up to the December 31 one (three states at most), and the day they
   started living in each, never an address. A move from or to another country is asked apart. Each state counts its own
   days or months from those dates; until Taxi prepares a state's part-year return, the return names the state they lived in
-  on January 1, and isn't printed. A state's form can come out after its rules: Finish names
-  it as not out yet, by its agency. See [Taxi overview](/docs/taxi/overview#united-states).
+  on January 1, and isn't printed. Finish and the worksheet also name each state they lived in before the December 31
+  one whose return Taxi didn't prepare, with the days they lived there (a spouse's too, filing jointly): they may have to
+  file its part-year resident return. A state with no income tax isn't named, nor one whose part-year resident return
+  is already named for a W-2. Taxi asks where someone lived only where a return it prepares needs it (their state's on
+  December 31, or another state's for its wages on a W-2, such as New Jersey's or New York's), so it names none of these
+  states for someone who lived outside the United States on December 31, or in a state whose return Taxi doesn't
+  prepare with no such W-2. A state's form
+  can come out after its rules: Finish names it as not out yet, by its agency. See
+  [Taxi overview](/docs/taxi/overview#united-states).
 - **Ohio's Form IT 1040.**
   A full-year resident of Ohio generally files Form IT 1040 with the Ohio Department of Taxation, by the same April 15
   deadline. It starts from the federal AGI. Ohio adds interest on other states' bonds (not on Ohio's or the U.S.
@@ -1116,14 +1123,14 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
   Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
   and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
-  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
+  agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, the dates printed at its top, with only the
   income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
   those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New
   Jersey, or kept a New Jersey job after moving away, gets the NJ-1040NR, New Jersey's nonresident return, which taxes
   income from everywhere as a resident's and keeps New Jersey's share of it; a mover who needs both gets both, each with
-  its own balance and mailing, and the New Jersey tax withheld split between them. Taxi looks for a New Jersey return of
+  its own balance and mailing, the dates they lived in New Jersey printed on both, and the New Jersey tax withheld split between them. Taxi looks for a New Jersey return of
   someone outside New Jersey on December 31 only when a W-2 of theirs, or of their spouse's filing jointly, reports New
-  Jersey wages or tax. A couple filing jointly, one a New Jersey resident all year and the other living in another state
+  Jersey wages or tax; without one, someone who told Taxi they lived in New Jersey for part of the year is told on Finish that they may have to file its part-year resident return, which Taxi didn't prepare. A couple filing jointly, one a New Jersey resident all year and the other living in another state
   all year, chooses their New Jersey return: Taxi prepares the resident's separate NJ-1040, not the joint one that taxes
   them both as residents. A married couple who both lived outside New Jersey all of 2026 and filed a joint federal return, only one of them with New Jersey income, chooses between a separate NJ-1040NR for that spouse, with income and exemptions as if they had filed separate federal returns, and a joint NJ-1040NR with both incomes in column A, when that spouse is the one preparing the return: either can cost less, Taxi prepares the one they choose, and it says when the other would cost less, where it can work that out from what they entered. When the spouse with New Jersey income is the other one, Taxi prepares the joint NJ-1040NR and, where the separate one could cost less, says it is also allowed. Taxi doesn't prepare the separate one when they claim dependants, live in a community property state, have interest or dividends from accounts they hold together, or the other spouse has business income or sales. Someone who moved into or out of New Jersey gets, on the NJ-1040NR for the months they lived elsewhere, the medical expenses they paid in those months, and the NJBEST, NJCLASS and tuition deductions prorated by those months. A Pennsylvania resident's New Jersey wages aren't taxed by New Jersey under the agreement, and
   Taxi names the NJ-1040NR that gets back any New Jersey tax withheld, with the signed Statement of NJ Nonresidency. It doesn't prepare

@@ -281,6 +281,10 @@ describe("the year in the US rule texts", () => {
         "NYS.babAsked",
         // ... and for the rule that both spouses itemize or neither does, beside a New York resident's return (SUG-12313)
         "NYS.itemizes",
+        // Form IT-201 isn't filed by someone who lived in New York for part of the year: their Form IT-203 is (SUG-12315)
+        "NYS.files",
+        // ... whose Form IT-196 takes the STAR credit and subtraction F off as a resident's does (SUG-12315)
+        "NYS.lowersCanChange",
       ].sort(),
     );
   });

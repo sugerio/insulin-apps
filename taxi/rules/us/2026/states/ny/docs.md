@@ -68,12 +68,12 @@ Form IT-201 yourself.
   husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
   household considered unmarried under IRC 7703(b) (they lived apart from the other for the last 6 months of the year
   and paid over half the cost of the home their child lived in): then each takes the larger. Otherwise, filing
-  separately with both New York returns here (Form IT-201, or Form IT-203 for a spouse who lived in another state, when
-  New York requires it), both of you itemize or neither does, whichever costs the two of you less; with a Form IT-203
-  New York doesn't require, each of you takes the larger. Married and not filing
+  separately with both New York returns here (Form IT-201, or Form IT-203 for a spouse who lived in another state or in
+  New York for part of the year, when New York requires it), both of you itemize or neither does, whichever costs the two
+  of you less; with a Form IT-203 New York doesn't require, each of you takes the larger. Married and not filing
   jointly (filing separately, or as a head of household married to a nonresident alien) with your spouse's New York return
-  not prepared here (their return isn't in the year, or Taxi prepares no New York return for them: it doesn't prepare a
-  part-year resident's), a return whose Form IT-196 is larger is asked on Deductions
+  not prepared here (their return isn't in the year, or Taxi prepares no New York return for them), a return whose Form
+  IT-196 is larger is asked on Deductions
   whether the spouse is required to file a New York return and whether they itemize on it, or files as a head of
   household considered unmarried under IRC 7703(b), and takes the New York standard deduction only when the spouse is
   required to file and takes the New York standard deduction there; a return whose Form IT-196 isn't larger takes the
@@ -89,12 +89,12 @@ Form IT-201 yourself.
   Deductions asks for the foreign real estate taxes of whoever itemizes, and for the credits and the premiums only
   where they can change the return: with real estate taxes or medical expenses over the federal floor, when Form IT-196
   could be more than the standard deduction without them, and whatever Form IT-196 comes to with a federal AGI over
-  line 40's amount, or when you and your spouse don't file jointly and your spouse's New York return is prepared here,
-  unless one of you is a head of household considered unmarried under IRC 7703(b) (the two of you itemize or neither
-  does). Taxi used to leave all three out: if you printed a New York return with any of them,
+  line 40's amount, or when you and your spouse don't file jointly and both of your New York returns are prepared here
+  and required (Form IT-201, or a Form IT-203 New York requires), unless one of you is a head of household considered
+  unmarried under IRC 7703(b) (the two of you itemize or neither does). Taxi used to leave all three out: if you printed a New York return with any of them,
   print it again. Premiums more than the medical expenses they are part of
   stop the New York return until corrected. New York's long-term care insurance credit (Form IT-249, 20% of the
-  premiums, up to $1,500) isn't prepared: Finish and the worksheet name it when premiums are taken off. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
+  premiums, up to $1,500, and on Form IT-203 times its income percentage first) isn't prepared: Finish and the worksheet name it when premiums are taken off. Taxi doesn't work out gifts to charity over 50% of federal AGI: it says so (at an AGI of zero or less, for any
   gift). Each dependent gives a $1,000 exemption.
 - The New York State tax from the Tax Table, the tax rate schedule, or the tax computation worksheets over $107,650 of
   New York AGI. The New York City tax from its own table and rate schedule.
@@ -137,8 +137,9 @@ Form IT-201 yourself.
   whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New
   York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
-On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident (Form IT-203) or a spouse
-in another state, a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
+On the New York return, Taxi says so instead of giving a wrong amount for: a couple filing jointly one of whom lived in New
+York all year and the other in another state or in New York for only part of the year (New York requires separate returns,
+Form IT-201 and Form IT-203, unless both choose one joint Form IT-201), a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
 Yonkers, spouses who lived in different places (or were residents of different places), a New York City resident's gift
 to the New York Charitable Gifts Trust Fund deducted on Form IT-196 (the Line 47 worksheet adds it back; elsewhere
 nothing changes, and Finish and the worksheet say to fill in IT-196's line 16b by hand), Build America Bond interest more
@@ -165,12 +166,13 @@ worked in New York for a job whose W-2 doesn't show New York, or were paid in th
 (such as severance or deferred pay), and Personal info whether you kept living quarters in New
 York State (item H), then whether you kept a permanent place of abode there for substantially all of the year and spent 184
 days or more there: someone who did is a New York resident (a statutory resident) who files Form IT-201, which Taxi doesn't
-prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. A New
+prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. Itemizing
+on Form IT-196, a nonresident is asked, as a resident is, for the STAR credit and other New York property tax credits and
+for the long-term care insurance premiums where they can change the return (lines 6 and 41), and Finish names Form
+IT-249 with Form IT-203-ATT for the premiums. Taxi used to ask neither of a nonresident, which made the New York tax too
+low: if you itemize on Form IT-203, answer the new questions on Deductions and check your New York amounts again. A New
 Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on (or, when Taxi
-refuses the IT-203 or doesn't prepare it, asks them). Taxi doesn't
-yet prepare Form IT-203 for someone who lived in New York for part of the year, nor for a couple filing jointly who lived
-in one state on December 31, either of whom did: it names the New York return they need instead (its part-year resident return, for a W-2 of the one who lived
-there). It says so instead of giving a
+refuses the IT-203 or doesn't prepare it, asks them). It says so instead of giving a
 wrong amount for: someone who lived all year outside New York but moved between two other states, a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
 than one W-2 that shows New York when some workdays were outside New York (or, on a joint return, the spouse's job with such
 days), a home office that is your employer's own office, a W-2's New York line entered without its federal boxes, work in
@@ -185,6 +187,36 @@ business, or pay for an earlier year's work, such as a bonus, split by that year
 workdays then or in the year were outside New York). Form IT-203 itself isn't out for 2026: Finish names it among the forms not out yet, and prints Form IT-203-B
 (with Schedule A, or blank for Schedule B when you had living quarters in New York State), Form IT-2 and, with a joint
 return where only one of you had New York income, Form IT-203-C for the other spouse to complete and sign.
+
+**Moving into or out of New York (Form IT-203).** For someone who moved into or out of New York State during the year, outside
+New York City and Yonkers, Taxi prepares the same Form IT-203, as a part-year resident's return, when you lived in New York on
+December 31, or elsewhere in the United States with a W-2 of yours that shows New York: someone who moved out of New York
+with no such W-2 (only interest from the months there, say), or who moved abroad, gets no New York return from Taxi, though
+New York may still require one. Personal info asks where you
+lived: the state on January 1, the state you moved to and the day you moved. The tax is a full-year resident's tax on all the
+income, times the share New York taxes: everything you received while you lived in New York, and New York's income of the
+rest of the year. A W-2 doesn't say when its wages were earned, so Income asks your wages and your interest received while you
+lived in New York and, for a job whose W-2 shows New York, its wages for the time you lived elsewhere (split by Form
+IT-203-B's days when some of those workdays were outside New York). Pay you had earned or been awarded before you moved out of
+New York counts in the time you lived there, even if it was paid after the move, later in the year; if you moved in, pay for
+work outside New York fixed before the move doesn't, while pay for work in New York (normal workdays at home for a job based
+at a New York office included) counts when you received it. Income from stock options, restricted stock and stock
+appreciation rights counts when it is taxed federally. Income asks whether you have pay or interest that accrued at the
+move but that you receive only after the year (if you moved out, pay or interest earned or awarded before the move; if you
+moved in, pay for work outside New York, or interest, fixed before the move), which New York's Form IT-203 counts in its
+Federal amount column, and for a move out in its New York State amount column too (Tax Law 639): Taxi stops the return for
+it, and Finish says so. It asks whether your New York wages include income New York allocates otherwise (Form IT-203-F,
+such as stock options, as for a nonresident) when you moved out of New York or your New York job paid you for the time you
+lived elsewhere. Personal info asks item H and the statutory residency test, as of a nonresident, and Credits whether another state
+taxed wages you earned while you lived in New York, when a W-2 shows such a state. Another state's credit for New York's tax
+(New Jersey's Schedule NJ-COJ) reads only the New York tax on your income of the time you lived elsewhere: line 50's share
+on it. Taxi says so instead of giving a wrong amount for: a New York City or Yonkers resident for part of the year (Form
+IT-360.1), a part-year resident's income other than wages and interest, adjustments to income and New York's additions and
+subtractions, a Canadian employer's wages, the earned income credit (part of it is refundable, on Form IT-215), wages
+another state taxed while you lived in New York (Form IT-112-R), three states in the year or two separate times in New
+York, amounts entered that are more than the federal ones, pay or interest accrued at the move and received only after
+the year, income New York allocates otherwise, and a couple filing jointly either of whom was a part-year
+resident (their joint Form IT-203). Taxi doesn't fill in the dates of your move at item G: write them in yourself.
 
 **A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
 IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67
@@ -318,8 +350,8 @@ New York's that are out (below)
 New York's that are out for a New York return
 
 @@ how-it-works.printBullets
-- A nonresident's New York return (Form IT-203, not out for 2026) prints Form IT-203-B's Schedule A when some workdays were
-  outside New York State (its fields are named by their line's letter and the job's column: `aA` is line 1a; the days are
+- A nonresident's or part-year resident's New York return (Form IT-203, not out for 2026) prints Form IT-203-B's Schedule A
+  when some workdays were outside New York State (for a part-year resident, those of the time they lived elsewhere) (its fields are named by their line's letter and the job's column: `aA` is line 1a; the days are
   whole numbers, line 1n a decimal to the fourth place, such as 0.8712), or blank for Schedule B with item H's Yes; Form IT-2;
   and, with a joint return where only one spouse had New York income, Form IT-203-C (the current 12/24 edition, with the
   tax year written in).
@@ -512,9 +544,11 @@ In Taxi: When you itemize, Deductions asks for the real estate taxes you paid to
 New York property tax credits and rebates when you entered real estate taxes, and for the long-term care insurance premiums in
 your medical expenses when they are over the federal floor, each only when Form IT-196 could be more than the standard deduction
 without them, and whatever Form IT-196 comes to with a federal AGI over the amount where New York limits itemized deductions (line
-40), or when you and your spouse don't file jointly and your spouse's New York return is prepared here, unless one of you is a head
-of household considered unmarried under IRC 7703(b) (the two of you itemize or neither does). Premiums more than your medical expenses stop the New York return until you correct them. Taxi doesn't prepare
-Form IT-249: Finish and the worksheet name it when premiums are taken off. Taxi used to leave all three out of Form IT-196: if you
+40), or when you and your spouse don't file jointly and both of your New York returns are prepared here and required (Form IT-201,
+or a Form IT-203 New York requires), unless one of you is a head of household considered unmarried under IRC 7703(b) (the two of
+you itemize or neither does). It asks them on Form IT-203 as on Form IT-201: Taxi used to ask neither of a nonresident all year,
+which made the New York tax too low. Premiums more than your medical expenses stop the New York return until you correct them. Taxi doesn't prepare
+Form IT-249: Finish and the worksheet name it when premiums are taken off, with Form IT-203-ATT for a Form IT-203. Taxi used to leave all three out of Form IT-196: if you
 printed a New York return with any of them, print it again, as line 34 of Form IT-201 and the refund or amount owed can change.
 The 2025 Form IT-196 Taxi prints leaves line 8 blank, though line 9 includes it: write the foreign real estate tax there, with
 "Foreign real estate tax" as its type, before you sign. The 2026 form prints both.
@@ -531,17 +565,33 @@ employer's office in New York State. Someone who kept a permanent place of abode
 year and spent 184 days or more there is a New York resident for the year (a statutory resident), wherever their home is, and
 files Form IT-201 instead.
 
+**Moving into or out of New York (Form IT-203).** Someone who moved into or out of New York State during the year is a part-year
+resident and files the same Form IT-203: New York taxes everything they received while they lived in New York, and the New York
+income of the rest of the year (the instructions' part-year resident income allocation worksheet), again by the share of a
+full-year resident's tax. Income is counted in the period it accrued: pay earned or awarded before moving out of New York is
+New York's even when paid after the move, and what accrued at a move but is received only the next year still goes on the
+year's return, in its Federal amount column, and for a move out in its New York State amount column too (Tax Law 639).
+Income from stock options, restricted stock and stock appreciation rights counts in the period it is taxed federally.
+Another state's credit for New York's tax is only for the New York tax on
+the income of the time they lived there, and a married couple one of whom lived in New York all year and the other didn't file
+separate New York returns unless both choose one joint resident return.
+
 In Taxi: A nonresident all year with New York wages gets Form IT-203, with Form IT-203-B when some workdays were outside New York:
 Income asks whether they were and then the days, and whether you worked in New York for a job whose W-2 doesn't show New York
 (or were paid for earlier New York work there);
-Personal info asks item H's living quarters and then the statutory residency test, which stops the return when it is met. Taxi
-doesn't prepare Form IT-203 for someone who lived in New York for part of the year yet (Finish names New York's part-year
-resident return), and stops it for the cases it doesn't work out (a move between two other states, a business, the Yonkers nonresident earnings tax, more than one W-2 that shows New York when some workdays
-were outside New York, and the others the overview lists). Form IT-203 isn't out for 2026: Finish names it among the forms not out yet.
+Personal info asks item H's living quarters and then the statutory residency test, which stops the return when it is met. A
+part-year resident outside New York City and Yonkers gets Form IT-203 too, when they lived in New York on December 31, or elsewhere
+in the United States with a W-2 that shows New York (someone who moved out with no such W-2, or abroad, gets none from Taxi): Personal info asks where they lived and the day of the
+move, and Income their wages and interest of the time they lived in New York, their New York job's wages of the rest of the
+year, and whether they have pay or interest that accrued at the move but that they receive only after the year. Taxi stops the return for the cases it doesn't work out (a move between two other states, a business, the Yonkers nonresident earnings tax, more than one W-2 that shows New York when some workdays
+were outside New York, a part-year New York City or Yonkers resident, a part-year resident's income other than wages and
+interest, pay or interest accrued at the move and received only after the year, a joint Form IT-203 with a part-year
+resident, and the others the overview lists). Form IT-203 isn't out for 2026:
+Finish names it among the forms not out yet.
 
 In Taxi: Married and not filing jointly, Credits asks the tuition you paid for your spouse's courses (0 until you answer it). Filing
 separately, or as a head of household married to a nonresident alien, when your spouse's New York return isn't prepared here (their
-return isn't in the year, or Taxi prepares no New York return for them: it doesn't prepare a part-year resident's) and your New
+return isn't in the year, or Taxi prepares no New York return for them) and your New
 York itemized deductions are more than the standard deduction, Deductions asks whether the
 spouse is required to file a New York return and whether they itemize on it, or files as a head of household considered unmarried
 under IRC 7703(b): if they are required to file and take the New York standard deduction, so does your New York return. It isn't
@@ -549,7 +599,7 @@ asked when your answers, or your spouse's return here, already show that one of 
 when each of you takes the larger. Taxi refuses the head of household answer when your spouse's return is in the year, or you
 answered that your spouse was a nonresident alien, who can't file as head of household. Your federal return's choice doesn't decide New York's, and
 the answer changes nothing on your federal return. Filing separately with both New York returns prepared here (Form IT-201, or a Form
-IT-203 New York requires of a spouse who lived in another state),
+IT-203 New York requires of a spouse who lived in another state or in New York for part of the year),
 unless either of you is considered unmarried under IRC 7703(b), both itemize or neither does, whichever costs the two of you less.
 
 In Taxi: Taxi used to leave out of the college tuition credit what a married person not filing jointly paid for the spouse's courses. It also

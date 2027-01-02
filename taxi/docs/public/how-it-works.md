@@ -305,8 +305,8 @@ left under Before you file, and the download is refused.
   say, once, that the Franchise Tax Board hasn't confirmed whether a return printed this way (its own forms, filled in
   by Taxi) needs its approval: software developers need the FTB's written approval for the substitute forms they use
   (FTB Publication 1345), and the FTB hasn't said whether its own form, filled in by software, is one.
-- A nonresident's New York return (Form IT-203, not out for 2026) prints Form IT-203-B's Schedule A when some workdays were
-  outside New York State (its fields are named by their line's letter and the job's column: `aA` is line 1a; the days are
+- A nonresident's or part-year resident's New York return (Form IT-203, not out for 2026) prints Form IT-203-B's Schedule A
+  when some workdays were outside New York State (for a part-year resident, those of the time they lived elsewhere) (its fields are named by their line's letter and the job's column: `aA` is line 1a; the days are
   whole numbers, line 1n a decimal to the fourth place, such as 0.8712), or blank for Schedule B with item H's Yes; Form IT-2;
   and, with a joint return where only one spouse had New York income, Form IT-203-C (the current 12/24 edition, with the
   tax year written in).

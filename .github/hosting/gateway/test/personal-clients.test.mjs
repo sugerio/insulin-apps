@@ -9,7 +9,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { APPS, assertLimitersWorked, startGateway } from './helpers/harness.mjs'
-import { form } from './helpers/oauth.mjs'
+import { form, registerClient } from './helpers/oauth.mjs'
 import { setUserStatus } from '../src/super/db.ts'
 import { housekeeping } from '../src/housekeeping.ts'
 
@@ -597,6 +597,11 @@ test('T-PAGE-3: Create, Rotate, New secret and a raise need a sign-in in the las
     assert.ok(done.status === 200 || (done.status === 303 && !done.location.includes('/account/confirm')), `${name}: ${done.status} ${done.location}`)
   }
   assert.equal((await h.sql('SELECT access FROM personal_clients WHERE id = ?1', made.id))[0].access, 'EDITOR')
+  // Freshness is told before the client's state: Rotate on a client that needs a new secret, and New secret on one
+  // that doesn't, both go to Confirm it's you first when the session isn't fresh.
+  await setFresh(person.id, 20 * MINUTE)
+  assert.equal(new URL((await post(person, needy.id, 'rotate')).location, h.url('apex')).pathname, '/account/confirm')
+  assert.equal(new URL((await post(person, made.id, 'new-secret')).location, h.url('apex')).pathname, '/account/confirm')
   // The page offers the writes only with at least five minutes left, and Confirm it's you otherwise.
   await setFresh(person.id, 6 * MINUTE)
   const page = await person.client.get(apiPage())
@@ -632,6 +637,10 @@ test('T-PAGE-8, T-PAGE-9: another person\'s client id, and the person\'s own cli
     const crossSite = await h.client().post(h.url('apex', `/apps/journal/settings/api/clients/${mine.id}${action ? `/${action}` : ''}`), fields, { origin: 'https://evil.example.test' })
     assert.equal(crossSite.status, 403, `the Origin check first: ${action}`)
   }
+  // Without a fresh sign-in, another person's id is still the same 404, never Confirm it's you.
+  await setFresh(intruder.id, 20 * MINUTE)
+  for (const action of ['rotate', 'new-secret']) assert.equal((await post(intruder, mine.id, action)).status, 404, `stale, another person's: ${action}`)
+  assert.equal((await post(intruder, randomUUID(), 'rotate')).status, 404, 'stale, unknown')
   assert.equal(JSON.stringify(await h.sql('SELECT * FROM personal_clients WHERE user_id = ?1 ORDER BY id', owner.id)), before)
   const signedOut = await h.client().get(apiPage())
   assert.equal(signedOut.status, 302)
@@ -670,22 +679,45 @@ test('T-USE-4, Delete: a client and its tokens go at once', async () => {
   assert.equal((await post(person, made.id, 'delete')).status, 404)
 })
 
-test('T-RATE-1: a person\'s API clients and agents share one rate per app, apart from their browser and other apps', async () => {
+/** An AI agent of `person` for journal (G2), with an access token, made straight in the database. */
+async function agentToken(person, harness) {
+  const client = await registerClient(harness, { name: 'Rate Agent' })
+  const grant = randomUUID()
+  const [{ credential_version: version }] = await harness.sql('SELECT credential_version FROM users WHERE id = ?1', person.id)
+  await harness.sql(`INSERT INTO personal_grants (id, client_id, user_id, app, access, credential_version, created_at, expires_at)
+    VALUES (?1, ?2, ?3, 'journal', 'VIEWER', ?4, ?5, ?6)`, grant, client.client_id, person.id, version, Date.now(), Date.now() + DAY)
+  const token = secret('ia_pat_')
+  await harness.sql("INSERT INTO personal_grant_tokens (token_hash, grant_id, kind, created_at, expires_at) VALUES (?1, ?2, 'access', ?3, ?4)", sha256(token), grant, Date.now(), Date.now() + HOUR)
+  return token
+}
+
+const mcpList = (token, harness) => harness.client().request(harness.url('journal', '/mcp'), {
+  method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+})
+
+test('T-RATE-1: a person\'s API clients and their agents share one rate per app, apart from their browser and other apps', async () => {
   const limited = await startGateway({ ...SETUP, appLimit: 3 })
   try {
     const person = await limited.user()
     const one = await created(person, { harness: limited })
     const two = await created(person, { name: 'Second Program', harness: limited })
-    const statuses = []
-    for (const made of [one, two, one, two]) statuses.push((await call(await accessToken(made, { harness: limited }), { harness: limited })).status)
-    assert.deepEqual(statuses, [200, 200, 200, 429])
-    const limitedCall = await call(await accessToken(one, { harness: limited }), { harness: limited })
-    assert.equal(limitedCall.status, 429)
+    const agent = await agentToken(person, limited)
+    const oneToken = await accessToken(one, { harness: limited })
+    const twoToken = await accessToken(two, { harness: limited })
+    // Two API clients and an agent, three requests in all: the third, on mcp, is the last the rate allows.
+    assert.equal((await call(oneToken, { harness: limited })).status, 200)
+    assert.equal((await call(twoToken, { harness: limited })).status, 200)
+    assert.equal((await mcpList(agent, limited)).status, 200)
+    const limitedCall = await call(oneToken, { harness: limited })
+    assert.equal(limitedCall.status, 429, 'the API after the agent\'s request')
     assert.equal(limitedCall.headers.get('retry-after'), '60')
     assert.equal(limitedCall.json.error, 'rate_limited')
+    assert.equal((await mcpList(agent, limited)).status, 429, 'and the agent after the API\'s')
     const elsewhere = await created(person, { app: 'notebook', harness: limited })
     assert.equal((await call(await accessToken(elsewhere, { harness: limited }), { app: 'notebook', harness: limited })).status, 200, 'another app')
     assert.equal((await person.client.get(limited.url('journal', '/api/echo'))).status, 200, 'the person\'s browser')
+    assertLimitersWorked(limited)
   } finally {
     await limited.close()
   }

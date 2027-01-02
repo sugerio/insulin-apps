@@ -10,7 +10,7 @@ import { requireSession } from '../auth/guard.ts'
 import { isFresh, type Session } from '../auth/session.ts'
 import type { HostedApp } from '../config.ts'
 import type { Context } from '../context.ts'
-import { apexUrl, appSettingsPath, withReturnTo } from '../context.ts'
+import { apexUrl, appSettingsPath } from '../context.ts'
 import { newId } from '../crypto.ts'
 import { listMemberships } from '../db/orgs.ts'
 import {
@@ -25,7 +25,7 @@ import { sendMail } from '../mail/transport.ts'
 import { PREFIX, PREVIOUS_SECRET_TTL_MS, hashSecret, newIdentifier, newSecret } from '../oauth/tokens.ts'
 import { personalApiAccessPage, type NewPersonalSecret } from '../pages/api-access.tsx'
 import { confirmHref } from '../pages/confirm.tsx'
-import { notFoundPage } from '../pages/status.tsx'
+import { notFoundPage, sessionEndedPage } from '../pages/status.tsx'
 import { cleanText, length } from '../validate.ts'
 
 const NOTICES: Record<string, string> = {
@@ -89,7 +89,7 @@ type Attempt =
 async function explain(ctx: Context, app: HostedApp, session: Session, attempt: Attempt): Promise<Response> {
   const db = ctx.config.db
   const standing = await sessionStanding(db, session.idHash, ctx.now)
-  if (!standing.live) return redirect(apexUrl(ctx, withReturnTo('/login', appSettingsPath(app, 'api'))), 303)
+  if (!standing.live) return sessionEndedPage(ctx, appSettingsPath(app, 'api'))
   let row: PersonalClientRow | null = null
   if (attempt.kind !== 'create') {
     row = await findOwnPersonalClient(db, { id: attempt.id, userId: session.user.id, app: app.name })

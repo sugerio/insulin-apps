@@ -44,7 +44,9 @@ function caller(identity: BearerIdentity): { userAgent: string; clientId: string
 
 /** A kind bearerHeaders doesn't know is a type error here, so a new one can't fall through to another's headers. */
 function unknownKind(identity: never): never {
-  throw new Error(`unknown bearer identity ${JSON.stringify(identity)}`)
+  void identity
+  // A fixed message: an identity carries a person and a client's id and name, which no log line may hold.
+  throw new Error('unknown bearer identity kind')
 }
 
 /** The headers every bearer request carries to the app, besides its own content headers. */

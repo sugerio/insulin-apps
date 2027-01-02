@@ -474,7 +474,9 @@ way), and there the December 31 question comes first. Credits asks whether your 
 prepared here, or in Nova Scotia your spouse or partner who died in the year and counts, moved to or from Canada in the
 year and sold property they owned on the day they moved, or had it counted as sold when they left or died, where the
 family's reduction is more than $0: after a Yes, the reduction isn't worked out either. In Nova Scotia, neither question
-is asked when the return that claims the reduction has no Nova Scotia tax for it to reduce.
+is asked when the return that claims the reduction has no Nova Scotia tax for it to reduce, nor in Prince Edward Island
+when it has no Prince Edward Island tax, unless a spouse or partner whose return isn't prepared here could take what is
+left of it.
 
 Not worked out yet: property that your spouse or partner whose return isn't prepared here, or a late spouse, owned on
 moving and that was worth less than it cost before, which could give a reduction where Taxi gives none; taxable Canadian

@@ -451,6 +451,58 @@ describe("the Atlantic low-income tax reductions of people who moved to or from 
         expect(pe.asked()).toContain(SPOUSE_ARRIVAL);
       });
 
+      it("asks a Prince Edward Island claimant with no tax to reduce only when a spouse could take what is left (32(4))", () => {
+        // The Prince Edward Island newcomer on $3,000 of wages, single, who sold shares: no tax, a family reduction of more
+        // than $0, and no spouse to take what is left of it. Neither answer changes the return, so neither is asked.
+        const own = evaluate(withChanges(inputOf(CASES.peNewcomer, year), wages(3000), soldShares(), without(ARRIVAL)));
+        expect(own.value("PE428.63")).toBe("0");
+        expect(Number(own.value("PE.familyReduction"))).toBeGreaterThan(0);
+        expect(own.asked()).not.toContain(ARRIVAL);
+        expect(own.status("PE428.87")).toBe("complete");
+        expect(own.refused()).toEqual([]);
+        // C4's Noor in Prince Edward Island, single, on $3,000 of wages with a $1,000 taxable capital gain: a family
+        // reduction of $0, more without the gain. Nor December 31.
+        const smallGain: Change = (input) => {
+          input.slips.find((each) => each.type === "T5008")!.boxes = { "20": "2000.00", "21": "4000.00" };
+        };
+        const input = withChanges(inputOf(CASES.nsBand, year), wages(3000), smallGain, answering({ nonResidentIncome: "26500" }), without(DEC31), without(ARRIVAL));
+        input.people[0]!.province = "PE";
+        const band = evaluate(input);
+        expect(band.value("PE428.63")).toBe("0");
+        expect(band.value("PE.familyReduction")).toBe("0");
+        expect(Number(band.value("PE.reductionWithoutGains"))).toBeGreaterThan(0);
+        for (const question of [DEC31, ARRIVAL]) expect(band.asked(), question).not.toContain(question);
+        expect(band.status("PE428.87")).toBe("complete");
+        expect(band.refused()).toEqual([]);
+        // Married to a spouse whose return isn't prepared here, who could take what is left: December 31 first, as above.
+        const married = withChanges(inputOf(CASES.nsBand, year), wages(3000), smallGain, without(DEC31), without(ARRIVAL),
+          answering({ nonResidentIncome: "18550", spouseNetIncome: "15000", spouseIncomeWhileResident: "300" }));
+        married.people[0]!.province = "PE";
+        married.family.maritalStatus = "married";
+        const unprepared = evaluate(married);
+        expect(unprepared.value("PE428.63")).toBe("0");
+        expect(unprepared.value("PE.familyReduction")).toBe("0");
+        expect(Number(unprepared.value("PE.reductionWithoutGains"))).toBeGreaterThan(0);
+        expect(unprepared.missing()).toContain(DEC31);
+        expect(unprepared.asked()).not.toContain(ARRIVAL);
+        // C2's couple in Prince Edward Island, both returns prepared here and neither with tax: Sami, who claims it, on
+        // $1,000 of wages with a $3,000 taxable capital gain. What is left goes to Lina, whose tax is $0 too (the claimant
+        // has the more tax), so none of it is asked of either.
+        const sold: Change = (input) => {
+          input.answers.p1!.hasSoldInvestments = true;
+          input.slips.push({ id: "p1-t5008", person: "p1", type: "T5008", issuer: "Harbour Securities Inc.", boxes: { "20": "2000.00", "21": "8000.00" } });
+        };
+        const together = withChanges(inputOf(CASES.nsCouple, year), wages(1000), sold, answering({ nonResidentIncome: "30000" }), without(ARRIVAL), without(DEC31), without(DEC31, "p2"));
+        for (const person of together.people) person.province = "PE";
+        const couple = evaluate(together);
+        expect([couple.value("PE428.63"), couple.value("PE428.63", "p2")]).toEqual(["0", "0"]);
+        expect(couple.value("PE.familyReduction")).toBe("0");
+        expect(Number(couple.value("PE.reductionWithoutGains"))).toBeGreaterThan(0);
+        for (const person of ["p1", "p2"]) for (const question of [DEC31, ARRIVAL]) expect(couple.asked(person), `${person} ${question}`).not.toContain(question);
+        expect(couple.status("PE428.87")).toBe("complete");
+        expect(couple.refused()).toEqual([]);
+      });
+
       it("never asks it about a spouse whose return is prepared here, nor outside Nova Scotia and Prince Edward Island", () => {
         // C2's couple: both returns prepared here; each answers their own soldArrivalProperty.
         const together = evaluate(inputOf(CASES.nsCouple, year));

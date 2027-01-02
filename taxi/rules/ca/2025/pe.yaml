@@ -371,8 +371,8 @@ lines:
   PE.bandSale:
     label: The reduction could be more than $0 as if resident all year, and a spouse who moved sold property (1 for yes)
     formula: >-
-      if(line.PE.reductionWithoutGains > 0 and (line.RES.soldSomething == 1
-      or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldSomething == 1)), 1, 0)
+      if(line.PE.reductionWithoutGains > 0 and (line.PE428.63 > 0 or (line.HH.partner == 1 and not family.partnerInYear))
+      and (line.RES.soldSomething == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldSomething == 1)), 1, 0)
   PE.spouseSoldOnArrival:
     label: Your spouse or partner moved to or from Canada in {year} and sold property they owned that day, or had it counted as sold (1 for yes)
     formula: "if(line.HH.partner == 1 and not family.partnerInYear, if(answer.spouseArrivalProperty == \"yes\", 1, 0), 0)"
@@ -386,13 +386,15 @@ lines:
   # where the reduction could be more than $0 as if resident all year (PE.reductionWithoutGains), then for a spouse whose
   # return isn't prepared here where the family's reduction is more than $0 (PE.spouseSoldOnArrival; figures, SUG-14780
   # §1). Unlike Nova Scotia, with no Prince Edward Island tax to reduce the claimant's unused part goes to an eligible
-  # spouse (32(4), line 66), so the claimant's tax isn't tested.
+  # spouse (32(4), line 66), so the claimant's tax is tested only without a spouse or partner whose return isn't prepared
+  # here. One whose return is prepared here has no more tax than the claimant (PE.claimsReduction), or isn't eligible, so
+  # what passes on reduces nothing (PE.bandSale too, so December 31 isn't asked for nothing either).
   # Each is read inside an if() whose test is known first, as in Nova Scotia's.
   PE428.87:
     label: Prince Edward Island low-income tax reduction
     formula: >-
       if(line.PE.claimsReduction == 1 and line.PE.eligible == 1,
-      if(line.PE.reductionWithoutGains > 0,
+      if(line.PE.reductionWithoutGains > 0 and (line.PE428.63 > 0 or (line.HH.partner == 1 and not family.partnerInYear)),
       if(line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1),
       unsupported("Prince Edward Island's low-income tax reduction for someone who sold in {year} property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet: it counts your income, and your spouse's or partner's, as if you had lived in Canada all year (Prince Edward Island Income Tax Act, s. 32(6)), and a gain on that property is measured from its value the day you arrived"),
       if(line.PE.familyReduction > 0, if(line.PE.spouseSoldOnArrival == 1,

@@ -25,8 +25,8 @@ import { createShareSchema, createdShareSchema, profileListSchema, shareListSche
 // (`POST /api/scheduled`) and `GET /api/health` are not in it.
 //
 // Every route acts on one tax profile, the caller's own unless `?profile=<id>` names one shared with them, except those
-// marked `profile: false`, which are about the caller (`GET /api/profiles`). Those marked `browserOnly` (sharing) are
-// for people in the browser only.
+// marked `profile: false`, which are about the caller (`GET /api/profiles`). Those marked `browserOnly` (sharing, and
+// who a profile is shared with) are for people in the browser only.
 //
 // A `{year}` in a path is the year's key, `2025-ca` or `2025-us` (each year's `key`), or the bare year, `2025`, while the
 // profile has that year for one country only: a profile can hold Canada's and the United States' year of the same
@@ -109,7 +109,7 @@ export const routes = {
   listProfiles: route({
     method: "GET",
     path: "/api/profiles",
-    summary: "The tax profiles you can open: your own first, then those shared with you, each with your role on it. Pass a profile's id as ?profile= to any other route to act on it.",
+    summary: "The tax profiles you can open: your own first, then those shared with you, each with your role on it and what you may do there (permissions). Pass a profile's id as ?profile= to any other route to act on it.",
     permission: null,
     params: null,
     body: null,
@@ -119,11 +119,12 @@ export const routes = {
   listShares: route({
     method: "GET",
     path: "/api/shares",
-    summary: "Whose profile this is and who it is shared with, each with their role (Admin, Editor or Viewer).",
+    summary: "Whose profile this is and who it is shared with, each with their role (Admin, Editor or Viewer). Browser only.",
     permission: "taxi.view",
     params: null,
     body: null,
     response: shareListSchema,
+    browserOnly: true,
   }),
   createShare: route({
     method: "POST",

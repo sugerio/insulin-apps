@@ -33,6 +33,25 @@ export const accessViaSchema = z.enum(["browser", "mcp", "api"]);
 export type AccessVia = z.infer<typeof accessViaSchema>;
 
 /**
+ * The access a person gave their own AI agent or API client (package.json `agentAccess`, DESIGN.md §2.6): the gateway
+ * sends it as `x-suger-app-role` on `mcp` and `api`, exactly one of these, and it caps their role on whichever profile
+ * they open.
+ */
+export type AgentAccess = "VIEWER" | "EDITOR";
+
+/**
+ * What the caller may do on a profile: in the browser, their role's permissions; through an AI agent or API client,
+ * those intersected with the agent's access (VIEWER reads, EDITOR prepares too), and never sharing. Without an access,
+ * nothing: the server refuses such a request before it gets here.
+ */
+export function effectivePermissions(role: ProfileRole, accessVia: AccessVia, cap: AgentAccess | null): Permission[] {
+  const permissions = rolePermissions(role);
+  if (accessVia === "browser") return [...permissions];
+  const allowed: readonly Permission[] = cap === "EDITOR" ? ["taxi.prepare", "taxi.view"] : cap === "VIEWER" ? ["taxi.view"] : [];
+  return permissions.filter((permission) => allowed.includes(permission));
+}
+
+/**
  * An e-mail address as Taxi keeps it: trimmed and in lower case, so the same address is always the same person. The rule
  * is the platform's own (the gateway's `normalizeEmail`): anyone Insulin Apps signs in can use Taxi and be shared with.
  */

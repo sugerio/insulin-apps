@@ -757,16 +757,30 @@ test('the deploy measures each SITE_APP_<APP> variable in UTF-8 bytes and refuse
   await assert.rejects(config, new RegExp(`App "alpha-app": its gateway variable SITE_APP_ALPHA_APP is ${personalBytes + 19} bytes, over Cloudflare's 5 KB a variable`))
 })
 
-test("T-CFG-2: the gateway variables of this repository's apps carry no agentAccess: none of them sets it", async () => {
+test("T-CFG-2: of this repository's apps only Taxi may set agentAccess, and only its gateway variable carries it, right after personal", async () => {
   const apps = await listApps()
   assert.deepEqual(['captable', 'esign', 'knowledge', 'taxi'].filter((name) => !apps.some((app) => app.name === name)), [], "this repository's apps")
-  for (const app of apps) assert.equal(app.agentAccess, false, `${app.name} reads agentAccess off`)
-  const config = buildGatewayConfig({ root: '/repository', apps, settings: readSettings(settings()), databaseId: null })
-  const variables = Object.entries(config.vars).filter(([name]) => name.startsWith('SITE_APP_'))
+  // Taxi opts in, in the same change as its enforcement (DESIGN.md §2.6), and may turn it off again on its own, as its
+  // rollback's first release does (taxi/AGENTS.md). Another app that opts in fails here, so its enforcement is reviewed
+  // with its flag.
+  for (const app of apps.filter(({ name }) => name !== 'taxi')) assert.equal(app.agentAccess, false, `${app.name} reads agentAccess off`)
+  const taxi = apps.find(({ name }) => name === 'taxi')
+  const vars = (list) => buildGatewayConfig({ root: '/repository', apps: list, settings: readSettings(settings()), databaseId: null }).vars
+  const config = vars(apps)
+  const variables = Object.entries(config).filter(([name]) => name.startsWith('SITE_APP_'))
   assert.deepEqual(variables.map(([name]) => name).sort(), apps.map(({ name }) => siteAppVariable(name)).sort())
-  for (const [name, value] of variables) {
+  for (const [name, value] of variables.filter(([name]) => !taxi.agentAccess || name !== siteAppVariable('taxi'))) {
     assert.equal('agentAccess' in value, false, name)
     assert.doesNotMatch(JSON.stringify(value), /agentAccess/, name)
+  }
+  if (taxi.agentAccess) {
+    // Taxi's variable is the one it has without the flag, 19 bytes longer: ,"agentAccess":true right after personal (T-CFG-3).
+    assert.equal(taxi.personal, true, 'Taxi is personal, as agentAccess needs')
+    const on = JSON.stringify(config[siteAppVariable('taxi')])
+    const off = JSON.stringify(vars(apps.map((app) => (app === taxi ? { ...app, agentAccess: false } : app)))[siteAppVariable('taxi')])
+    assert.doesNotMatch(off, /agentAccess/)
+    assert.equal(on, off.replace('"personal":true', '"personal":true,"agentAccess":true'), 'right after personal, nothing else changed')
+    assert.equal(Buffer.byteLength(on, 'utf8') - Buffer.byteLength(off, 'utf8'), 19)
   }
 })
 

@@ -2,7 +2,8 @@ import { SHARES_PER_PROFILE } from "#shared";
 import { DocLink, DocTable, type DocTopic } from "./parts.tsx";
 
 // Docs › Sharing and access: Taxi is personal (each person's profile is theirs, by their sign-in address), how a profile
-// is shared and with which roles, switching between profiles, leaving, and what happens when someone's account changes.
+// is shared and with which roles, switching between profiles, leaving, what happens when someone's account changes, and
+// what a person's own AI agents and API clients reach (server/lib/identity.ts, shared/access.ts effectivePermissions).
 
 export const sharing: DocTopic = {
   slug: "sharing",
@@ -133,11 +134,41 @@ export const sharing: DocTopic = {
       id: "ai-agents",
       title: "AI agents and API clients",
       body: (
-        <p>
-          AI agents and API clients can't connect to Taxi yet: it is used in the browser. Its API is published at <code>GET /api/catalog</code>,
-          and each call for a profile shared with you names it with <code>?profile=</code>. When agents can connect, sharing will still be done in
-          the browser only.
-        </p>
+        <>
+          <p>
+            You can connect your own AI agents to Taxi, such as Claude Code, Codex or ChatGPT, from <b>Connect AI</b> under <b>Settings</b>,
+            Insulin Apps' own page. You give each one <b>Viewer</b> or <b>Editor</b> access, and you can disconnect it there at any time. Your own
+            API clients, once Insulin Apps offers API access for Taxi, follow the same rules.
+          </p>
+          <p>
+            An agent or API client reaches your own profile and every profile shared with you, as you do in the browser, but never with more than
+            its access or your role on that profile: the lower of the two.
+          </p>
+          <DocTable
+            label="What an agent or API client may do on a profile"
+            columns={["Your role on the profile", "With Viewer access", "With Editor access"]}
+            rows={[
+              ["Owner or Admin", "Reads", "Reads and prepares"],
+              ["Editor", "Reads", "Reads and prepares"],
+              ["Viewer", "Reads", "Reads"],
+            ]}
+          />
+          <p>
+            No agent or API client shares a profile, changes or removes a share, leaves one, or sees who else a profile is shared with: that is
+            done in the browser, by a person. Each change one makes is recorded with which agent or client made it. It lists the profiles it can
+            open, with what it may do on each, with <code>GET /api/profiles</code>, and names one with <code>?profile=</code>; Taxi's API is
+            published at <code>GET /api/catalog</code>.
+          </p>
+          <p>
+            <b>If you own a profile</b>: the people you share it with can open it with their own AI agents and API clients too, never with more
+            than the role you gave them. Their agents may send what they read to other services, as they could with a copy they download. Taxi
+            checks the share at every request, so changing their role or removing them applies from their next request. The Sharing page says so,
+            and Returns tells you once while your profile is shared, until you dismiss it in that browser.
+          </p>
+          <p>
+            AI reads up to 100 uploaded files a day for each profile; AI agents and API clients, whoever's they are, may ask for at most 50 of them.
+          </p>
+        </>
       ),
     },
   ],

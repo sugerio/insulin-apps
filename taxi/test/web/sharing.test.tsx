@@ -1,10 +1,11 @@
 import "./setup.ts";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Person, ShareList } from "#shared";
 import { browser } from "../../src/app/lib/platform.ts";
 import { PROFILE_STORAGE_KEY, chosenProfile } from "../../src/app/lib/profile.ts";
-import { EDITOR, OTHER, OWNER, VIEWER, type TestServer } from "../support/server.ts";
+import { SHARE_REACH_NOTICE_KEY } from "../../src/app/lib/share-reach.ts";
+import { ADMIN, EDITOR, OTHER, OWNER, VIEWER, type TestServer } from "../support/server.ts";
 import { renderApp } from "./support.tsx";
 
 // The Sharing page and the profile switcher: Taxi is personal, so the owner shares their profile with people by
@@ -181,4 +182,75 @@ describe("the profile switcher", () => {
     const owners = (await (await server.call("GET", "/api/people", { as: OWNER })).json()) as { people: Person[] };
     expect(owners.people.map((person) => person.name)).toContain("Jamie Martin");
   }, 60_000);
+});
+
+describe("what a share reaches", () => {
+  const REACH = /^People you share this profile with can also open it with their own AI agents and API clients, never with more than the role you gave them\./;
+
+  it("says on the Sharing page that a share reaches the person's AI agents and API clients too, at most at its role", async () => {
+    await renderApp("/sharing", { seed });
+    expect(await screen.findByText(REACH)).toBeTruthy();
+    expect(screen.getByText(/it applies from their next request\.$/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Role"), { target: { value: "VIEWER" } });
+    expect(screen.getByText(/They can open it in Taxi, and with their own AI agents and API clients, as Viewer\./)).toBeTruthy();
+    // Beside the role, as its description.
+    expect(screen.getByLabelText("Role").getAttribute("aria-describedby")).toBe(screen.getByText(/as Viewer\./).id);
+  });
+
+  it("tells someone a profile is shared with that their own agents open it too, and not that they share it", async () => {
+    await renderApp("/sharing", {
+      as: OTHER,
+      seed: async (s) => {
+        await seed(s);
+        await s.call("POST", "/api/shares", { as: OWNER, body: { email: OTHER.email, role: "VIEWER" } });
+      },
+    });
+    const shared = (await screen.findByText("Shared with you")).closest<HTMLElement>("[data-slot=card]")!;
+    expect(await within(shared).findByText(/Your AI agents and API clients can open these too, with at most the role each was shared with you as\./)).toBeTruthy();
+  });
+
+  it("leaves the text about people you share with out for a Viewer, who shares nothing", async () => {
+    await renderApp("/sharing", { as: VIEWER, seed });
+    expect(await screen.findByText("People with access")).toBeTruthy();
+    expect(screen.queryByText(REACH)).toBeNull();
+  });
+
+  it("tells an owner whose profile is shared on Returns until they dismiss it, which this browser remembers", async () => {
+    const sharedSeed = async (s: TestServer) => {
+      await seed(s);
+      await s.call("POST", "/api/shares", { as: OWNER, body: { email: "pat@example.test", role: "EDITOR" } });
+    };
+    const { server } = await renderApp("/returns", { seed: sharedSeed });
+    const notice = (await screen.findByText("Your shares reach AI agents and API clients too")).closest<HTMLElement>("[role=status]")!;
+    expect(within(notice).getByText(REACH)).toBeTruthy();
+    expect(within(notice).getByRole("link", { name: "Open Sharing" }).getAttribute("href")).toBe("/sharing");
+    fireEvent.click(within(notice).getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(screen.queryByText("Your shares reach AI agents and API clients too")).toBeNull());
+    // Remembered in this browser only, for this profile: nothing is sent to the server.
+    const profileOf = async (s: TestServer) => (await s.db.prepare("SELECT id FROM households WHERE org_id = ?").bind(OWNER.email).first<{ id: string }>())!.id;
+    expect(window.localStorage.getItem(SHARE_REACH_NOTICE_KEY)).toBe(await profileOf(server));
+    cleanup();
+    // Back on Returns in this browser, with the notice dismissed for the profile: it stays away.
+    await renderApp("/returns", {
+      seed: async (s) => {
+        await sharedSeed(s);
+        window.localStorage.setItem(SHARE_REACH_NOTICE_KEY, await profileOf(s));
+      },
+    });
+    expect((await screen.findAllByText("Alex Martin")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Your shares reach AI agents and API clients too")).toBeNull();
+    window.localStorage.removeItem(SHARE_REACH_NOTICE_KEY);
+  });
+
+  it("shows no notice on Returns to an owner who shares with nobody, or to someone it is shared with", async () => {
+    await renderApp("/returns", { seed });
+    expect((await screen.findAllByText("Alex Martin")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Your shares reach AI agents and API clients too")).toBeNull();
+  });
+
+  it("shows no notice to an admin of someone else's profile", async () => {
+    await renderApp("/returns", { as: ADMIN, seed });
+    expect((await screen.findAllByText("Alex Martin")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Your shares reach AI agents and API clients too")).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ArrowRight, Check, Plus } from "lucide-react";
-import { COUNTRY_NAMES, STEPS, canPrepare, filingDeadline, routes, yearKeyOf, yearName, type Country, type Person, type YearList } from "#shared";
+import { COUNTRY_NAMES, STEPS, canPrepare, canShare, filingDeadline, routes, yearKeyOf, yearName, type Country, type Person, type YearList } from "#shared";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
@@ -15,20 +15,64 @@ import { MemberPicker } from "../components/PeopleEditor.tsx";
 import { YearPeople } from "../components/YearPeople.tsx";
 import { STEP_LABELS, nextStep, stepPath } from "../components/YearFrame.tsx";
 import { RELATIONSHIP_LABELS, formatDate } from "../lib/format.ts";
+import { SHARE_REACH, dismissShareReach, shareReachDismissed } from "../lib/share-reach.ts";
 import { useResource } from "../lib/useResource.ts";
 
 // `/returns`: the tax years. Each year shows its country, the filing deadline and each adult's return with its
 // steps and their state; a year not yet started can be started, for Canada or the United States, by someone who
 // prepares returns, and a year started for one country can be started for the other too (both countries' returns
-// for the same year).
+// for the same year). An owner whose profile is shared is told once that shares reach AI agents and API clients too.
 
 export function ReturnsPage() {
   const resource = useResource("years", (signal) => apiRequest(routes.listYears, { signal }));
   return (
     <Page title="Returns" crumbs={[["Returns"]]}>
       <PageHead title="Tax years" />
+      <ShareReachNotice />
       <ResourceView resource={resource}>{(data) => <Years data={data} reload={resource.reload} />}</ResourceView>
     </Page>
+  );
+}
+
+/**
+ * For the owner of a shared profile, in the browser, until they dismiss it here: the people they share it with reach it
+ * through their own AI agents and API clients too (lib/share-reach.ts).
+ */
+function ShareReachNotice() {
+  const me = useMe();
+  const profileId = me.profile.own && me.accessVia === "browser" && canShare(me) ? me.profile.id : null;
+  // Dismissed for this profile here, or earlier in this browser: read for the profile open now, whichever it is.
+  const [dismissedNow, setDismissedNow] = useState<string | null>(null);
+  if (!profileId || dismissedNow === profileId || shareReachDismissed(profileId)) return null;
+  return (
+    <SharedNotice
+      profileId={profileId}
+      onDismiss={() => {
+        dismissShareReach(profileId);
+        setDismissedNow(profileId);
+      }}
+    />
+  );
+}
+
+function SharedNotice({ profileId, onDismiss }: { profileId: string; onDismiss: () => void }) {
+  const shares = useResource(`shares:${profileId}`, (signal) => apiRequest(routes.listShares, { signal }));
+  if (shares.status !== "ready" || shares.data.shares.length === 0) return null;
+  return (
+    <Banner
+      kind="info"
+      title="Your shares reach AI agents and API clients too"
+      action={
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link to="/sharing">Open Sharing</Link>
+          </Button>
+          <Button size="sm" variant="ghost" onClick={onDismiss}>Dismiss</Button>
+        </div>
+      }
+    >
+      {SHARE_REACH}
+    </Banner>
   );
 }
 

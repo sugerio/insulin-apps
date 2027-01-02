@@ -2,6 +2,7 @@ import {
   PROFILE_ROLE_LABELS,
   SHARES_PER_PROFILE,
   SHARE_ROLE_DESCRIPTIONS,
+  effectivePermissions,
   type CreateShare,
   type CreatedShare,
   type ProfileList,
@@ -43,7 +44,10 @@ const toShare = (row: ShareRow): Share => ({
 
 const SHARE_COLUMNS = "id, email, role, invited_by, created_at, updated_at";
 
-/** Your own profile, then those shared with you, by their owner's address. */
+/**
+ * Your own profile, then those shared with you, by their owner's address, each with what you may do on it: for an AI
+ * agent or API client, the role capped at its access, as on every other route (`effectivePermissions`).
+ */
 export async function listProfiles(db: Db, caller: Caller): Promise<ProfileList> {
   const { results } = await db
     .prepare(
@@ -53,10 +57,11 @@ export async function listProfiles(db: Db, caller: Caller): Promise<ProfileList>
     )
     .bind(caller.email)
     .all<{ id: string; owner: string; owner_name: string | null; role: ShareRole; created_at: number }>();
+  const permissions = (role: ProfileRole) => effectivePermissions(role, caller.accessVia, caller.cap);
   return {
     profiles: [
-      { id: caller.profileId, owner: { email: caller.email, name: caller.ownerName ?? caller.name }, own: true, role: "OWNER" as ProfileRole, sharedAt: null },
-      ...results.map((row) => ({ id: row.id, owner: { email: row.owner, name: row.owner_name }, own: false, role: row.role as ProfileRole, sharedAt: row.created_at })),
+      { id: caller.profileId, owner: { email: caller.email, name: caller.ownerName ?? caller.name }, own: true, role: "OWNER", permissions: permissions("OWNER"), sharedAt: null },
+      ...results.map((row) => ({ id: row.id, owner: { email: row.owner, name: row.owner_name }, own: false, role: row.role, permissions: permissions(row.role), sharedAt: row.created_at })),
     ],
   };
 }
@@ -126,10 +131,10 @@ export async function createShare(
         .bind(id, caller.owner, profileId, email, input.role, caller.email, now, SHARES_PER_PROFILE),
       db
         .prepare(
-          `INSERT INTO audit_events (id, org_id, at, actor_id, actor_name, access_via, action, subject_id)
-           SELECT ?, ?, ?, ?, ?, ?, 'share.created', ? WHERE EXISTS (SELECT 1 FROM profile_shares WHERE id = ? AND org_id = ?)`,
+          `INSERT INTO audit_events (id, org_id, at, actor_id, actor_name, access_via, client_id, action, subject_id)
+           SELECT ?, ?, ?, ?, ?, ?, ?, 'share.created', ? WHERE EXISTS (SELECT 1 FROM profile_shares WHERE id = ? AND org_id = ?)`,
         )
-        .bind(crypto.randomUUID(), caller.owner, now, caller.userId, caller.name, caller.accessVia, id, id, caller.owner),
+        .bind(crypto.randomUUID(), caller.owner, now, caller.userId, caller.name, caller.accessVia, caller.clientId, id, id, caller.owner),
     ]);
   } catch (error) {
     if (isConstraintError(error, "profile_shares.profile_id")) throw conflict(`It is shared with ${email} already. Change their role instead.`);
@@ -149,10 +154,10 @@ export async function updateShare(db: Db, caller: Caller, id: string, input: Upd
     // Its audit event, only when a share was changed.
     db
       .prepare(
-        `INSERT INTO audit_events (id, org_id, at, actor_id, actor_name, access_via, action, subject_id)
-         SELECT ?, ?, ?, ?, ?, ?, 'share.role_changed', ? WHERE EXISTS (SELECT 1 FROM profile_shares WHERE id = ? AND org_id = ? AND updated_at = ?)`,
+        `INSERT INTO audit_events (id, org_id, at, actor_id, actor_name, access_via, client_id, action, subject_id)
+         SELECT ?, ?, ?, ?, ?, ?, ?, 'share.role_changed', ? WHERE EXISTS (SELECT 1 FROM profile_shares WHERE id = ? AND org_id = ? AND updated_at = ?)`,
       )
-      .bind(crypto.randomUUID(), caller.owner, now, caller.userId, caller.name, caller.accessVia, id, id, caller.owner, now),
+      .bind(crypto.randomUUID(), caller.owner, now, caller.userId, caller.name, caller.accessVia, caller.clientId, id, id, caller.owner, now),
   ]);
   const row = updated?.results[0];
   if (!row) throw notFound("Nobody with that share has this profile");

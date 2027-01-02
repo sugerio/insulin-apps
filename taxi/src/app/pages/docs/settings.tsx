@@ -1,12 +1,12 @@
 import { DocLink, type DocTopic } from "./parts.tsx";
 
-// Docs › Settings: what is under Settings in Taxi's navigation (Sharing today), and that Insulin Apps' own settings pages
-// (Integrations, API access, Connect AI) appear there only when Taxi offers them.
+// Docs › Settings: what is under Settings in Taxi's navigation (Sharing, then Connect AI), and that Insulin Apps' own
+// settings pages (Integrations, API access, Connect AI) appear there only when Taxi offers them.
 
 export const settings: DocTopic = {
   slug: "settings",
   title: "Settings",
-  summary: "What is under Settings in Taxi's navigation: Sharing, and later the Insulin Apps pages Taxi offers there.",
+  summary: "What is under Settings in Taxi's navigation: Sharing, then the Insulin Apps pages Taxi offers there, such as Connect AI.",
   group: "app",
   sections: [
     {
@@ -38,8 +38,9 @@ export const settings: DocTopic = {
             (programs that call the app's API) and <b>Connect AI</b> (AI agents), which are Insulin Apps' own pages on insulinapps.com.
           </p>
           <p>
-            Taxi doesn't offer them yet. When it does, each appears under Settings after Sharing, for you alone: no organization has a say in
-            Taxi. Settings lists only the pages Taxi offers you, so none of its entries leads to a page that isn't there. A personal app such as
+            Taxi offers <b>Connect AI</b>, for your own AI agents (see <DocLink to="sharing">Sharing and access</DocLink>), and lists it under
+            Settings after Sharing, for you alone: no organization has a say in Taxi. Integrations and API access it doesn't offer yet. Settings
+            lists only the pages Insulin Apps gives Taxi for you, so none of its entries leads to a page that isn't there. A personal app such as
             Taxi has no <b>People</b> page: who can open your profile is decided on Sharing.
           </p>
         </>

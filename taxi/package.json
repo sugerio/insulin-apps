@@ -8,6 +8,7 @@
   "type": "module",
   "insulin": {
     "personal": true,
+    "agentAccess": true,
     "storage": {
       "maxFiles": 3000,
       "maxMiB": 40

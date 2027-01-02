@@ -61,13 +61,14 @@ const RELATIONSHIP_ORDER: Record<Relationship, number> = { self: 0, spouse: 1, c
 
 const toPerson = (row: PersonRow): Person => ({ id: row.id, name: row.name, relationship: row.relationship, birthDate: row.birth_date });
 
+/** A change's audit event: who made it, how they reached Taxi and, through an AI agent or API client, its id. */
 export function audit(db: Db, caller: Caller, action: string, subjectId: string | null, now: number): D1PreparedStatement {
   return db
     .prepare(
-      `INSERT INTO audit_events (id, org_id, at, actor_id, actor_name, access_via, action, subject_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO audit_events (id, org_id, at, actor_id, actor_name, access_via, client_id, action, subject_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(crypto.randomUUID(), caller.owner, now, caller.userId, caller.name, caller.accessVia, action, subjectId);
+    .bind(crypto.randomUUID(), caller.owner, now, caller.userId, caller.name, caller.accessVia, caller.clientId, action, subjectId);
 }
 
 /**

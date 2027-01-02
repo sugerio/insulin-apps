@@ -357,6 +357,8 @@ export const auditEvents = sqliteTable(
     actorName: text("actor_name"),
     /** `browser`, `mcp` or `api`. */
     accessVia: text("access_via").notNull(),
+    /** On `mcp` and `api`, the AI agent's or API client's id (`x-suger-client-id`, opaque); null in the browser. */
+    clientId: text("client_id"),
     action: text("action").notNull(),
     subjectId: text("subject_id"),
   },
@@ -365,7 +367,8 @@ export const auditEvents = sqliteTable(
 
 /**
  * Files AI read for a profile (server/lib/ai.ts): one row claimed before each read, whatever becomes of the file, so a
- * profile's reads in a day can be counted and capped. Rows older than a day are deleted as new ones are claimed.
+ * profile's reads in a day can be counted and capped, and those of AI agents and API clients apart. Rows older than a
+ * day are deleted as new ones are claimed.
  */
 export const aiReads = sqliteTable(
   "ai_reads",
@@ -373,6 +376,8 @@ export const aiReads = sqliteTable(
     id: text("id").primaryKey(),
     orgId: text("org_id").notNull(),
     readAt: integer("read_at").notNull(),
+    /** How the read was asked for: `browser`, `mcp` or `api` (rows from before it was kept are the browser's). */
+    accessVia: text("access_via").notNull().default("browser"),
   },
   (table) => [index("ai_reads_org_at").on(table.orgId, table.readAt)],
 );

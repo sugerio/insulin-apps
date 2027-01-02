@@ -23,14 +23,18 @@ export async function openMigratedDatabase(): Promise<LocalD1> {
 
 /**
  * A person calling, as the gateway sends a personal app's caller: their id (also as the organization id), their
- * address and name, always as the app's admin. `of` makes them someone the other person's profile is shared with, as
- * `role`: their calls then open that profile (`?profile=`), and the share is made the first time they call.
+ * address and name, as the app's admin in the browser. `of` makes them someone the other person's profile is shared
+ * with, as `role`: their calls then open that profile (`?profile=`), and the share is made the first time they call.
  */
 export interface Identity {
   userId: string;
   email: string;
   name?: string;
   via?: string;
+  /** `x-suger-app-role` as sent (null: none): `ADMIN` by default; an AI agent's or API client's access (`agentOf`). */
+  appRole?: string | null;
+  /** `x-suger-client-id`, which the gateway sends on `mcp` and `api`: the agent's or the API client's id. */
+  clientId?: string;
   of?: { owner: Identity; role: ShareRole };
 }
 
@@ -44,17 +48,33 @@ export const ADMIN: Identity = { userId: "user-admin", email: "ada.admin@example
 /** Another person, with nothing shared with them: they see their own profile only. */
 export const OTHER: Identity = { userId: "user-other", email: "olive.other@example.test", name: "Olive Other" };
 
-/** The headers the gateway sends for a personal app: the person's id as the organization, ADMIN, nothing else. */
+/**
+ * The headers the gateway sends for a personal app: the person's id as the organization, and ADMIN in the browser; on
+ * `mcp` and `api`, the access the person gave their agent or client as the app role, and its id (DESIGN.md §2.6).
+ */
 export function identityHeaders(identity: Identity): Record<string, string> {
+  const role = identity.appRole === undefined ? "ADMIN" : identity.appRole;
   return {
     "x-suger-user-id": identity.userId,
     "x-suger-organization-id": identity.userId,
     "x-suger-app-id": "app-taxi",
-    "x-suger-app-role": "ADMIN",
+    ...(role === null ? {} : { "x-suger-app-role": role }),
     "x-suger-user-email": identity.email,
     "x-suger-user-name": identity.name ?? "Test Person",
     ...(identity.via === undefined ? {} : { "x-suger-access-via": identity.via }),
+    ...(identity.clientId === undefined ? {} : { "x-suger-client-id": identity.clientId }),
   };
+}
+
+/**
+ * A client id of each channel's shape, as the gateway sends it: an AI agent's `mcp_` and 22 characters (G2), an API
+ * client's `ia_psa_` and 22 (G3). Taxi never reads the prefix.
+ */
+export const CLIENT_IDS = { mcp: "mcp_Ab3dEf6hIj9kLm2oPq5rSt", api: "ia_psa_Zy8xWv5uTs2rQp9oNm6lKj" } as const;
+
+/** `identity` calling through their own AI agent (`mcp`) or API client (`api`) with `access`, and the channel's id. */
+export function agentOf(identity: Identity, via: "mcp" | "api", access: string | null, clientId: string = CLIENT_IDS[via]): Identity {
+  return { ...identity, via, appRole: access, clientId };
 }
 
 /** `path` with `?profile=<id>` added. */

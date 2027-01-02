@@ -1890,10 +1890,11 @@ and address printed on it are in the file until you delete it or upload a new ve
 Taxi runs at `https://taxi.insulinapps.com`. It is a personal app: sign in to Insulin Apps (no organization needed)
 and open it, and your tax profile is yours, by the address you signed in with. No organization's owners or admins can
 see it. Share it with your spouse or a tax professional as Admin, Editor or Viewer, and open the profiles shared with
-you; see [Sharing and access](/docs/taxi/roles-and-access). AI agents and API clients can't connect to Taxi yet; its API
+you; see [Sharing and access](/docs/taxi/roles-and-access). Connect your own AI agents from Connect AI, with Viewer or
+Editor access: they reach your profile and those shared with you, never above your role there, and never share. Its API
 is described in [Taxi API](/docs/taxi/api).
 
 Taxi's navigation has **Returns** and **Profile**, then **Docs** and **Settings**. Settings opens **Sharing**, the
 first of its pages, which a second column lists; it isn't a page of its own. Insulin Apps' own settings pages
-(Integrations, API access and Connect AI) appear there, after Sharing, only once Taxi offers them; a personal app has no
-People page.
+(Integrations, API access and Connect AI) appear there, after Sharing, only once Taxi offers them, as it offers Connect
+AI; a personal app has no People page.

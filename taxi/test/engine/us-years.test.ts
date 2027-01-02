@@ -285,6 +285,8 @@ describe("the year in the US rule texts", () => {
         "NYS.files",
         // ... whose Form IT-196 takes the STAR credit and subtraction F off as a resident's does (SUG-12315)
         "NYS.lowersCanChange",
+        // New York's resident credit, Form IT-112-R, on line 41 of a resident's Form IT-201 (SUG-12317)
+        "IT201.43",
       ].sort(),
     );
   });

@@ -1659,7 +1659,7 @@ Form IT-201 and Form IT-203, unless both choose one joint Form IT-201), a part-y
 Yonkers, spouses who lived in different places (or were residents of different places), a New York City resident's gift
 to the New York Charitable Gifts Trust Fund deducted on Form IT-196 (the Line 47 worksheet adds it back; elsewhere
 nothing changes, and Finish and the worksheet say to fill in IT-196's line 16b by hand), Build America Bond interest more
-than the taxable interest on your Forms 1099-INT, tax withheld for another state (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
+than the taxable interest on your Forms 1099-INT, what the resident credit below doesn't take (Form IT-112-R), New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC (no
 New York form takes it: check with the payer whether it was paid to New York), Yonkers earnings of a nonresident (Form
 Y-203), a business both
 inside and outside the MCTMT zones, other additions and subtractions (Form IT-225, such as a New York City public
@@ -1669,6 +1669,20 @@ IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record f
 1099-R with New York tax withheld). The New York State Department of Taxation and Finance hasn't confirmed whether a
 return printed this way (its own forms, filled in by Taxi) needs its approval, and Finish and the worksheet say so on a
 return Taxi prints.
+
+**Living in New York and working in another state (Form IT-112-R).** When a W-2 of a New York resident all year shows wages or
+tax for one other state that taxes a nonresident's wages there, such as New Jersey, Taxi works out New York's resident credit on
+Form IT-112-R: the smaller of the other state's tax on those wages and New York's tax on them (its tax, less the household credit,
+times the share of the New York adjusted gross income the other state taxed, to four decimals). Line 41 of Form IT-201 takes it.
+The other state's tax (after its credits, before its payments) and the wages it taxed come from that state's return when Taxi
+prepares it; otherwise Credits asks them, from your return there, and never takes a blank as 0. Credits also asks the payments
+you made to that state besides the tax withheld from your wages (Part 4), whether it taxed income of yours other than wages, and
+whether it took you as its resident too. Write the other state's two-letter abbreviation on line 23 yourself, and keep a copy of
+your return there. Taxi says so instead of giving a wrong amount for: wages taxed by more than one other state, income other than
+wages the other state taxed, a city's or county's tax there, dual residency (a resident of the other state under its own law
+too), tax withheld for a state that doesn't tax your wages there (such as one with no income tax), another state's tax withheld
+with no wages for it, and federal adjustments to income that the other state may have allowed against those wages when they could
+change the credit. For a part-year resident, New York's credit for the resident period (on Form IT-203) isn't worked out yet.
 
 **Living in another state and working in New York (Form IT-203).** For someone who lived all year in another state and earned wages in New York State, Taxi prepares New York's
 nonresident return, Form IT-203, using their Forms W-2 that show New York and, when some workdays were outside New York,

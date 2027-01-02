@@ -3,7 +3,8 @@ import type { StateFixture } from "../state-fixtures.ts";
 // New York: its 2025 return (rules/us/2025/new-york.yaml, declared in rules/us/2025/states.yaml) and its 2026 rules, in
 // their own folder (rules/us/2026/states/ny/, SUG-4238, from SUG-4232's figures and SUG-9483's recheck), which replace
 // 2025's entry; from SUG-12313 (figures SUG-12306), its 2026 nonresident return, Form IT-203 (nonresident.yaml), and from
-// SUG-12315 a part-year resident's (part-year.yaml).
+// SUG-12315 a part-year resident's (part-year.yaml), and from SUG-12317 a resident's credit for another state's tax on
+// wages, Form IT-112-R (it112r.yaml).
 export default {
   code: "NY",
   name: "New York",
@@ -62,5 +63,29 @@ export default {
     "NYPYSCOPE.eic": "a part-year resident's New York earned income credit, whose refundable part isn't worked out: zero, or says so",
     "NYSCOPE.partYearSpouse": "a couple filing jointly, one a New York resident all year and the other part of it: zero, or says so (test/engine/new-york-part-year.test.ts)",
     "IT203PY.2c": "interest has no New York source in the nonresident period (Figures SUG-12306 §3): always 0, as the part-year worksheet's column C line 2",
+    // Form IT-112-R (SUG-12317): each NYSCOPE.it112r line is zero, or says what the resident credit doesn't take
+    // (test/engine/new-york-it112r.test.ts).
+    "NYSCOPE.it112r": "what New York's Form IT-112-R doesn't take: zero, or says so",
+    "NYSCOPE.it112rStates": "wages taxed by two or more other states, one Form IT-112-R each: zero, or says so",
+    "NYSCOPE.it112rOtherTax": "state tax withheld on a W-2 for a state whose tax no credit counts, such as Texas: zero, or says so",
+    "NYSCOPE.it112rWages": "another state's tax withheld with no wages reported to it: zero, or says so",
+    "NYSCOPE.it112rIncome": "income other than wages the other state taxed, by the amounts: zero, or says so",
+    "NYSCOPE.it112rOtherIncome": "income other than wages the other state taxed, as answered: zero, or says so",
+    "NYSCOPE.it112rDual": "a resident of the other state under its own law too (dual residency status): zero, or says so",
+    "NYSCOPE.it112rAdjustments": "federal adjustments the other state may allow that could change the credit: zero, or says so",
+    // Column A holds Form IT-201's lines, of which the figures' two IT-112-R cases (wages and interest) have only lines 1
+    // and 2 (SUG-12306 §12); test/engine/new-york-it112r.test.ts makes line 17 (an IRA deduction), line 32 (the household
+    // credit) and line 36 (payments over the tax) non-zero.
+    "IT112R.3a": "Form IT-112-R, column A, line 3: IT-201's line 3, dividends, which the figures' cases don't have",
+    "IT112R.6a": "Form IT-112-R, column A, line 6: IT-201's line 6, a business, which the figures' cases don't have",
+    "IT112R.7a": "Form IT-112-R, column A, line 7: IT-201's line 7, capital gains, which the figures' cases don't have",
+    "IT112R.9a": "Form IT-112-R, column A, line 9: IT-201's line 9, IRA distributions, which the figures' cases don't have",
+    "IT112R.10a": "Form IT-112-R, column A, line 10: IT-201's line 10, pensions, which the figures' cases don't have",
+    "IT112R.14a": "Form IT-112-R, column A, line 14: IT-201's line 15, social security, which the figures' cases don't have",
+    "IT112R.15a": "Form IT-112-R, column A, line 15: IT-201's line 16, other income, which the figures' cases don't have",
+    "IT112R.17a": "Form IT-112-R, column A, line 17: IT-201's line 18, federal adjustments, which the figures' cases don't have (new-york-it112r.test.ts has an IRA deduction)",
+    "IT112R.19a": "Form IT-112-R, column A, line 19: New York's additions less its subtractions, which the figures' cases don't have",
+    "IT112R.32": "Form IT-112-R, line 32: the household credit, which the figures' cases' incomes are too high for (new-york-it112r.test.ts has one)",
+    "IT112R.36": "Form IT-112-R, line 36: the other state's overpayment, 0 in the figures' cases (new-york-it112r.test.ts has one)",
   },
 } satisfies StateFixture;

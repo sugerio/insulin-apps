@@ -744,6 +744,7 @@ export class Evaluation {
         if (state === undefined) return { value: "none", status: "complete", label: "The kind of return this person files in the state that Taxi prepares", reads: [] };
         if (rest[0] === "code") return { value: state, status: "complete", label: "The state of the return", reads: [] };
         if (rest[0] === "monthDays") return this.monthDays(person, state);
+        if (rest[0] === "from" || rest[0] === "to") return this.stateDate(person, state, rest[0]);
         if (rest[0] === "days") {
           // The days of the year: those of each month added up.
           const key = this.key(personId, ["state", "monthDays"], state);
@@ -864,19 +865,45 @@ export class Evaluation {
     return kind("nonresident");
   }
 
-  /**
-   * The days a person lived in a state in each month of the year (0 to the month's days), from where they lived
-   * (RESIDENCE): all of it in their state on December 31, or each period of their answers, from the day it starts to the
-   * day before the next, the last to December 31. It reads the shared line that checks those answers first, for the
-   * state's return (its refusals are in that state's words): an answer that doesn't hold leaves it missing, with why.
-   */
+  /** The days a person lived in a state in each month of the year (0 to the month's days), from their periods there (periodsIn). */
   private monthDays(person: EngineInput["people"][number], code: string): Node {
     const named = this.rules.states.find((each) => each.code === code)?.name ?? code;
     const label = `${named}: the days this person lived there in each month of ${this.input.year}`;
+    const { periods, status, reads } = this.periodsIn(person, code);
+    if (periods === null) return { ...MISSING, status, label, reads };
+    const months = Array.from({ length: 12 }, () => 0);
+    for (const { first, last } of periods) {
+      for (let day = first; day <= last; day += 1) months[new Date(Date.UTC(this.input.year, 0, day)).getUTCMonth()]! += 1;
+    }
+    return { value: months.map((days) => Dec.of(days)), status, label, reads };
+  }
+
+  /**
+   * The first (`from`) or the last (`to`) day a person lived in a state in the year, as a day of the year (January 1 is
+   * 1), from where they lived (RESIDENCE): 1 and the year's last day for all of it; 0 when they didn't live there, or lived
+   * there for two periods, which one date can't say (a part-year resident's form has one From and one To).
+   */
+  private stateDate(person: EngineInput["people"][number], code: string, which: "from" | "to"): Node {
+    const named = this.rules.states.find((each) => each.code === code)?.name ?? code;
+    const label = `${named}: the ${which === "from" ? "first" : "last"} day this person lived there in ${this.input.year}, as a day of the year (0 for none, or for two periods)`;
+    const { periods, status, reads } = this.periodsIn(person, code);
+    if (periods === null) return { ...MISSING, status, label, reads };
+    const [only, ...more] = periods;
+    const day = only === undefined || more.length > 0 ? 0 : which === "from" ? only.first : only.last;
+    return { value: Dec.of(day), status, label, reads };
+  }
+
+  /**
+   * The periods a person lived in a state in the year, each its first and last day of the year, from where they lived
+   * (RESIDENCE): all of it in their state on December 31, or each period of their answers, from the day it starts to the
+   * day before the next, the last to December 31. It reads the shared line that checks those answers first, for the
+   * state's return (its refusals are in that state's words): an answer that doesn't hold leaves them missing (null), with why.
+   */
+  private periodsIn(person: EngineInput["people"][number], code: string): { periods: { first: number; last: number }[] | null; status: Status; reads: string[] } {
     const checkKey = this.key(person.id, ["line", ...splitLine(RESIDENCE.line)], code);
     const checked = this.node(checkKey);
     const reads = [checkKey];
-    if (checked.value === null) return { ...MISSING, status: checked.status, label, reads };
+    if (checked.value === null) return { periods: null, status: checked.status, reads };
     const count = Number((checked.value as Dec).toString());
     const answer = (id: string) => {
       const key = this.key(person.id, ["answer", id]);
@@ -884,18 +911,13 @@ export class Evaluation {
       return this.node(key).value;
     };
     // Each period's state and the day of the year it starts; the line has checked them, the last being the December 31 state's.
-    const periods =
+    const all =
       count === 1
         ? [{ state: person.province, first: 1 }]
         : RESIDENCE.periods.slice(0, count).map((period) => ({ state: answer(period.state) as string, first: "from" in period ? Number((answer(period.from) as Dec).toString()) : 1 }));
     const last = daysInYear(this.input.year);
-    const months = Array.from({ length: 12 }, () => 0);
-    periods.forEach((period, index) => {
-      if (period.state !== code) return;
-      const end = index + 1 < periods.length ? periods[index + 1]!.first - 1 : last;
-      for (let day = period.first; day <= end; day += 1) months[new Date(Date.UTC(this.input.year, 0, day)).getUTCMonth()]! += 1;
-    });
-    return { value: months.map((days) => Dec.of(days)), status: checked.status, label, reads };
+    const periods = all.flatMap((period, index) => (period.state === code ? [{ first: period.first, last: index + 1 < all.length ? all[index + 1]!.first - 1 : last }] : []));
+    return { periods, status: checked.status, reads };
   }
 
   /** The family facts: the same for both returns. */

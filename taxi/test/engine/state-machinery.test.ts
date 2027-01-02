@@ -1161,6 +1161,10 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
       // New Jersey's lines count months too (SUG-12316): whichever reader comes first names it.
       "ST.residence finds a part-year return, so it reads no kind of return, no state's days or months, no state's own line and no spouse's shared line: ST.residence does",
     );
+    // Nor the first or last day lived in the state (state.from, state.to), which it gives too (SUG-14471).
+    expect(partYear((rules) => ({ ...rules, lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: "if(state.to > 0, 1, 0)" } } }))).toThrow(
+      "ST.residence finds a part-year return, so it reads no kind of return",
+    );
     const without = (rules: CompiledRules): CompiledRules => ({
       ...rules,
       lines: { ...rules.lines, "ST.residence": { ...rules.lines["ST.residence"]!, formula: "1" } },
@@ -1218,6 +1222,9 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
     );
     // It counts the days or months someone lived there as a line of the folder does, from where they lived (SUG-12314).
     expect(withFormToAdd({ applies: "state.days + stateMonths(15) > 0", state: "NJ" })).not.toThrow();
+    // And the first and last day they lived there, as days of the year (state.from, state.to: a part-year form's dates).
+    expect(withFormToAdd({ applies: "state.from + state.to > 0", state: "NJ" })).not.toThrow();
+    expect(withFormToAdd({ applies: "state.from > 0" })).toThrow(`formsToAdd.${year.id}, column 1: state.from: only a line or a form to add of a state's folder`);
     expect(
       load((rules) => ({
         ...rules,
@@ -1227,7 +1234,7 @@ describe("the compile checks of the state machinery (rules.ts loadRuleSet)", () 
       })),
     ).toThrow("Where a person lived in the year needs an adult's question residence3From, a date");
     expect(withLine("NJ.scope", { formula: 'if(state.kind == "resident", 1, 0)', state: "NJ" })).not.toThrow();
-    expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code, kind, credits and days");
+    expect(withLine("NJ.scope", { formula: "if(state.county == 1, 1, 0)", state: "NJ" })).toThrow("state.county: the state of a return has code, kind, credits, days, from and to");
     expect(withLine("NJ.scope", { state: "ZZ" })).toThrow("lines.NJ.scope: Worked out for states.ZZ, which the year doesn't have");
     expect(withLine("ST.scope", { state: "NJ" })).toThrow("lines.ST.scope: A shared state line (ST.*) is the year's");
     // The wages that find a nonresident's return read no kind of return.

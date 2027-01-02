@@ -1905,6 +1905,19 @@ const IRS_PLACES_IN: Record<string, Record<string, Record<string, IrsPlace | Irs
       "1o": { field: "o dollarsA", label: "o dollarsA" },
       "1p": { field: "p dollarsA", label: "p dollarsA" },
     },
+    // Form IT-112-R (SUG-12317): its amount fields are named by their line and column and end in "R" ("1a dollarsR" is line
+    // 1, column A; "25 dollarsR" line 25), which nyLineOf doesn't read; line 26's box, "26R left", is a ratio set to the
+    // left. Line 23, the other state's abbreviation, is the person's to write.
+    IT112R: {
+      names: { field: "firstname", label: "firstname" },
+      ...Object.fromEntries(
+        ["1a", "2a", "3a", "6a", "7a", "9a", "10a", "14a", "15a", "16a", "17a", "18a", "19a", "20a", "22a", "1b", "16b", "18b", "20b", "22b"].map((line) => [line, { field: `${line} dollarsR`, label: `${line} dollarsR` }]),
+      ),
+      ...Object.fromEntries(["24a", "24", "25", "27", "28", "30", "31", "32", "33", "34", "35", "36", "37"].map((line) => [line, { field: `${line} dollarsR`, label: `${line} dollarsR` }])),
+      "26": { field: "26R left", label: "26R left", amount: true },
+      // The one field labelled in words.
+      "9a": { field: "9a dollarsR", label: "Line 9 Taxable amount of IRA distributions. A Amount reported on New York State return, dollars" },
+    },
     // Form IT-203-C (edition 12/24, not a year's own): the tax year it certifies, the rest (the names, the social security
     // numbers, the signature and the date) for the spouse to write.
     IT203C: {

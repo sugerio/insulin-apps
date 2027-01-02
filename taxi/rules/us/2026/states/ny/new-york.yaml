@@ -34,6 +34,9 @@ states:
     form: Form IT-201
     partYearForm: Form IT-203
     credit: Form IT-112-R
+    # Its own lines work out Form IT-112-R for wages another state taxed a resident all year (it112r.yaml, SUG-12317), so
+    # the shared refusals leave those wages to them (state-returns.yaml ST.scopeOtherState).
+    credits: wages
     agency: New York State Department of Taxation and Finance
     site: tax.ny.gov
     # Taxi prepares Form IT-201 for a resident all year and, from SUG-12313, Form IT-203 for a nonresident all year whose
@@ -96,6 +99,11 @@ states:
     # 2025's note on IT-216's Worksheet 1, line 11 (NYS.carePlanLimit) is gone: the 2026 credit takes off what a
     # dependent care account paid, with no plan limit to read (NY-5).
     notes:
+      # Form IT-112-R's line 23, the other state's two-letter abbreviation, isn't a number a line holds (it112r.yaml).
+      - line: NY112R.note
+        text: >-
+          New York: on Form IT-112-R, write the other state's two-letter abbreviation at line 23 (DC for the District of
+          Columbia), and keep a copy of the return you filed there.
       - line: NYS.canadianWagesNote
         text: >-
           New York: your wages from a Canadian employer have no Form W-2. Form IT-201's instructions ask you to complete
@@ -534,8 +542,8 @@ lines:
       benefit; over $25,000,000, 10.9% of it all
   IT201.43:
     label: New York State nonrefundable credits
-    formula: "line.IT201.40"
-    source: "Instructions, line 43: lines 40, 41 and 42 (no resident credit, line 41: ST.scopeOtherState, or other credits, line 42)"
+    formula: "line.IT201.40 + line.IT201.41"
+    source: "Instructions, line 43: lines 40, 41 and 42 (the resident credit, line 41, from Form IT-112-R: it112r.yaml; no other credits, line 42)"
 
   # NY-2: the MCTMT threshold.
   NYS.ownZone1:
@@ -776,8 +784,9 @@ lines:
       41, for resident, nonresident and part-year resident filers alike
 
   # Refusals. ST.scope (state-returns.yaml) refuses a part-year resident or nonresident, wages or state tax withheld for
-  # another state or for none named, and spouses filing jointly who lived in two states, in New York's words: it takes
-  # the place of 2025's NYSCOPE.residency and of NYSCOPE.withholding's tax for another state. 2025's other refusals
+  # no state named (and, on a Form 1099, for another state), and spouses filing jointly who lived in two states, in New
+  # York's words: it takes the place of 2025's NYSCOPE.residency and of NYSCOPE.withholding's tax for another state. The
+  # wages another state taxed are Form IT-112-R's, which refuses what it doesn't take (it112r.yaml, NYSCOPE.it112r). 2025's other refusals
   # stay: a married head of household's care credit (NYSCOPE.care, below), a nonqualified plan's pension at 59½
   # (NYSCOPE.pension) and IT-196's long-term care premiums over the medical expenses (NYSCOPE.itemized).
   # Worked out only for someone who files Form IT-201 (SUG-12315): New York's kind of return, which ST.scope reads, reads
@@ -788,7 +797,7 @@ lines:
     formula: >-
       if(line.NYS.files == 1, line.ST.scope + line.NYSCOPE.partYearSpouse + line.NYSCOPE.locality + line.NYSCOPE.adjustments
       + line.NYSCOPE.withholding + line.NYSCOPE.mctmt + line.NYSCOPE.realProperty + line.NYSCOPE.care + line.NYSCOPE.careIndividuals
-      + line.NYSCOPE.pension + line.NYSCOPE.itemized + line.NYSCOPE.bondInterest + line.NYSCOPE.canadaTax, 0)
+      + line.NYSCOPE.pension + line.NYSCOPE.itemized + line.NYSCOPE.bondInterest + line.NYSCOPE.canadaTax + line.NYSCOPE.it112r, 0)
   # A couple filing jointly who both lived in New York State on December 31, one of them all year and the other for part
   # of it (SUG-12315): New York requires separate returns, the resident's Form IT-201 and the other's Form IT-203, unless
   # both choose one joint Form IT-201 taxing both as full-year residents (IT-203-I (2026), Item A). ST.scopeResidency
@@ -899,7 +908,8 @@ lines:
       unsupported("A form shows local tax withheld for a place other than New York City or Yonkers, or doesn't name the place: check box 20 of each W-2 (and box 18 of each 1099-R) at Confirm"), 0)
     source: >-
       What ST.scopeOtherState doesn't refuse: New York tax on a Form 1099-INT, 1099-DIV or 1099-NEC, which no New York
-      form takes to line 72, and local tax for a place other than New York City or Yonkers
+      form takes to line 72, and local tax for a place other than New York City or Yonkers (a local tax of another state,
+      which Form IT-112-R would take with that state's: Figures SUG-12306 §7)
 
   # Form IT-1099-R takes a record for each Form 1099-R with New York State, New York City or Yonkers tax withheld (its
   # page 2; N5 of SUG-9139): one with New York City or Yonkers tax and another state, or none, in box 15 too. Only

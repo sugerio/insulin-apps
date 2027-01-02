@@ -67,4 +67,19 @@ describe("printing New York's 2026 forms", () => {
     const it2 = await printed(nySlipsReturn2026(), "IT2");
     expect(inside(it2[0]!, { x: 311, y: 598, width: 23, height: 12 }).join("")).toBe("W");
   });
+
+  it("writes Form IT-112-R's columns, line 26 to the fourth decimal place and the credit on line 34, inside their boxes (SUG-12317)", async () => {
+    // IT-112-R (2026): page 1, line 1's column A "1a dollarsR" from x 300.5, 113 wide, and column B "1b dollarsR" from x
+    // 450.5, 113.5 wide, from y 576; page 2, line 26's "26R left" from x 450.5, 125 wide, from y 474, and line 34's from x
+    // 450.5, 113.5 wide, from y 318; each 10 high. Whole dollars: the form prints ".00".
+    const free = await printed(golden("ny-it112r-nj-limit-not-binding"), "IT112R");
+    expect(inside(free[0]!, { x: 300.5, y: 576, width: 113, height: 10 })).toEqual(["80000"]);
+    expect(inside(free[0]!, { x: 450.5, y: 576, width: 113.5, height: 10 })).toEqual(["80000"]);
+    expect(inside(free[1]!, { x: 450.5, y: 474, width: 125, height: 10 })).toEqual(["0.9816"]);
+    expect(inside(free[1]!, { x: 450.5, y: 318, width: 113.5, height: 10 })).toEqual(["2948"]);
+    expect([overlapsOf(free[0]!), overlapsOf(free[1]!)]).toEqual([[], []]);
+    const binds = await printed(golden("ny-it112r-nj-limit-binds"), "IT112R");
+    expect(inside(binds[1]!, { x: 450.5, y: 474, width: 125, height: 10 })).toEqual(["1.0000"]);
+    expect(inside(binds[1]!, { x: 450.5, y: 318, width: 113.5, height: 10 })).toEqual(["67952"]);
+  });
 });

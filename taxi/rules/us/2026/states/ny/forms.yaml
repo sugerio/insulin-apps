@@ -89,6 +89,53 @@ forms:
       "13": line.IT201.31
       "18": line.IT201.31
 
+  # Form IT-112-R, New York's resident credit for the wages another state taxed a resident all year (it112r.yaml,
+  # SUG-12317): Part 1's columns A (Form IT-201's lines) and B (the wages the other state taxed), Parts 2 and 3, and Part
+  # 4, in whole dollars, line 26 to the fourth decimal place, zeros included. Line 23, the other state's two-letter
+  # abbreviation, is the person's to write (states.NY notes); the group return's box and EIN and line 24b stay blank.
+  # Fetched 2027-01-02 (SHA-256 in form-layout.yaml, as the figures pinned it on 2026-12-30).
+  IT112R:
+    title: Form IT-112-R, New York State Resident Credit
+    url: https://www.tax.ny.gov/pdf/2026/inc/it112r_2026_fill_in.pdf
+    applies: "line.NY112R.applies == 1 and line.IT201.41 > 0"
+    wholeDollars: true
+    fields:
+      names: { text: returnNames }
+      1a: line.IT112R.1a
+      2a: line.IT112R.2a
+      3a: line.IT112R.3a
+      6a: line.IT112R.6a
+      7a: line.IT112R.7a
+      9a: line.IT112R.9a
+      10a: line.IT112R.10a
+      14a: line.IT112R.14a
+      15a: line.IT112R.15a
+      16a: line.IT112R.16a
+      17a: line.IT112R.17a
+      18a: line.IT112R.18a
+      19a: line.IT112R.19a
+      20a: line.IT112R.20a
+      22a: line.IT112R.22a
+      1b: line.IT112R.1b
+      16b: line.IT112R.16b
+      18b: line.IT112R.18b
+      20b: line.IT112R.20b
+      22b: line.IT112R.22b
+      24a: line.IT112R.24a
+      "24": line.IT112R.24
+      "25": line.IT112R.25
+      "26": { value: line.IT112R.26, decimals: 4, fixed: true }
+      "27": line.IT112R.27
+      "28": line.IT112R.28
+      "30": line.IT112R.30
+      "31": line.IT112R.31
+      "32": line.IT112R.32
+      "33": line.IT112R.33
+      "34": line.IT112R.34
+      "35": line.IT112R.35
+      "36": line.IT112R.36
+      "37": line.IT112R.37
+
   IT213:
     title: Form IT-213, Claim for Empire State Child Credit
     url: https://www.tax.ny.gov/pdf/2026/inc/it213_2026_fill_in.pdf
@@ -160,6 +207,10 @@ forms:
       "15": line.IT215.15
       "16": line.IT215.16
       B1: line.IT201.39
+      # Worksheet B's lines 2 and 4: the resident credit of Form IT-112-R's line 30 (SUG-12317; no accumulation distribution
+      # credit, line 3).
+      B2: line.IT112R.30
+      B4: line.IT112R.30
       B5: { value: line.IT215.13, zero: true }
       "27": line.IT201.70
     # Line 4: up to three of the children on federal Schedule EIC (their SSN and date of birth stay for the person), each

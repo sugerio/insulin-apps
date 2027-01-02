@@ -3685,6 +3685,19 @@ notes:
     more:
       - when: "line.HH.partner == 1"
         text: "Your spouse's or partner's is {line.HH.spouseWorldIncome}"
+  # British Columbia's sales tax and renter's credits count a part-year resident's income, and their spouse's, as if
+  # resident in Canada all year (BC ITA 8(1.2), 8.3(3)): their net world income (bc.yaml BC479.5, which adds the income
+  # from abroad before line 5's floor, so it can be less than line 23600 plus that income). BC479 line 1 says line 23600
+  # and is silent on it (figures, SUG-11939 §3). Only on the return that claims one of them, at more than $0.
+  WORLDINCOMEBC:
+    text: "Your British Columbia sales tax credit and renter's tax credit count each net income on Form BC479, line 1 (and so lines 5 and 6), as if you had lived in Canada all of {year} (British Columbia Income Tax Act, ss. 8(1.2) and 8.3(3)): net world income, not line 23600 of the return. Yours is {line.BC479.5}"
+    applies: >-
+      person.province == "BC" and (line.BC479.13 > 0 or line.BC479.44 > 0)
+      and (line.BC479.5 != line.T1.23600 or (line.HH.partner == 1 and line.HH.spouseWorldIncome != line.HH.spouseNetIncome))
+    worksheet: true
+    more:
+      - when: "line.HH.partner == 1"
+        text: "Your spouse's or partner's is {line.HH.spouseWorldIncome}"
   WORLDINCOMEPE:
     text: "Your Prince Edward Island low-income tax reduction counts each net income on Form PE428, line 68 (and so lines 73 and 82), as if you had lived in Canada all of {year} (Prince Edward Island Income Tax Act, s. 32(6)): net world income, not line 23600 of the return. Yours is {line.RES.worldIncome}"
     applies: >-

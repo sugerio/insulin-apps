@@ -398,6 +398,55 @@
 }
 }
 },
+"ns-emigrant-volunteer-firefighter":{
+"about":"A volunteer firefighter who left Nova Scotia and Canada on September 30, 2026 (273 days), with $18,000 of wages here and $3,000 abroad afterwards: the $500 Nova Scotia volunteer firefighters tax credit is only for someone resident in Nova Scotia on December 31 (NS Income Tax Act 38A(3)(a)), so $0; the federal amount (line 31220) stays, and so does no low-income tax reduction (35(1)(b)). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Rowan Fraser","role":"self","birthDate":"1990-10-05","province":"NS","residentAllYear":false}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"hasVolunteerService":true,
+"daysResident":"273",
+"nonResidentIncome":"3000",
+"nonResidentCanadianIncome":"0",
+"volunteerKind":"firefighter",
+"residentDec31":false
+},
+"absent":["hasPensionIncome","hasEiBenefits","maritalChangeInYear"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Mahone Bay Marine Ltd.",
+"boxes":{"14":"18000.00","16":"862.75","18":"293.40","22":"900.00","24":"18000.00","26":"18000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"RES.factor":"0.747945205479",
+"T1.23600":"17855",
+"T1.31220":"6000",
+"T1.33800":"2914.43",
+"T1.42000":"0",
+"NS428.64":"696.11",
+"NS428.84":"0",
+"NS428.99":"696.11",
+"NS479.1":"0",
+"NS479.5":"0",
+"T1.47900":"0",
+"T1.42800":"696.11",
+"T1.48400":"203.89"
+}
+}
+},
 "ns-full-year-low-income-reduction":{
 "about":"A single person who lived in Nova Scotia all of 2026 with $19,000 of wages: the low-income tax reduction's adjusted income is the net income on line 23600, $18,845, as before, so the $300 reduction is $107.75. Synthetic data.",
 "input":{

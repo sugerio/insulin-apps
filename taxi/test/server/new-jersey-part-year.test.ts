@@ -93,7 +93,11 @@ describe("a 2026 part-year NJ-1040 with the NJ-1040NR through the API", () => {
     // Both New Jersey returns' balances and mailing on the worksheet: the NJ-1040's refund of $268, the NJ-1040NR's $7.
     expect(text).toContain("PO Box 555, Trenton NJ 08647-0555");
     expect(text).toContain("PO Box 244, Trenton NJ 08646-0244");
-    expect(text).toContain("write the dates you lived in New Jersey in 2026 (From and To)");
+    // The period of New Jersey residency on the NJ-1040NR (the NJ-1040's is written one digit to a box), so the worksheet
+    // asks for no dates.
+    expect(text).toContain("01/01/26");
+    expect(text).toContain("04/30/26");
+    expect(text).not.toContain("write the dates you lived in New Jersey");
     // The NJ-1040NR's columns, drawn: $48,000 and $6,000 of wages, $48,800 and $6,000 in all.
     for (const amount of ["48,000", "6,000", "48,800", "12.30"]) expect(text, amount).toContain(amount);
   });

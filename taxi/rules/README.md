@@ -209,12 +209,23 @@ for the state of their return: `state.days`, the days the person lived there in 
 months in which they lived there `n` days or more (all of a shorter month counts), so each state counts months by its
 own rule (`stateMonths(1)` any day, `stateMonths(15)` 15 days or more, `stateMonths(31)` whole months); `stateMonthsAway(n)`
 counts the months with `n` days or more not lived there by the same rule (New Jersey's NJ-1040NR prorates by the months
-of nonresidence), so a month can count on both sides of a move or on neither. A state whose
+of nonresidence), so a month can count on both sides of a move or on neither. `state.from` and `state.to` are the first
+and last day of the person's period there, as days of the year (1 and 365 for all of it; 0 when they didn't live there, or
+lived there for two periods, which one date can't say): a form prints them with a `date` field, `{ date: <formula>,
+format: MM/DD/YY }`, a day of the year written in the form's format (`MM`, `DD`, `YY` and `YYYY`, with `/`, `-`, `.`, a
+space or nothing between them) in a box or a comb, and nothing for 0, as New Jersey's NJ-1040 and NJ-1040NR print a part-year
+resident's residency dates (through its lines `NJ.residentFrom` and `NJ.residentTo`: a form reads no state fact itself;
+SUG-14471). A state whose
 `kinds` has `partYear` gets a part-year resident's return of a person who lived there for part of the year
 (`state.kind` `partYear`, December 31's state too), and `ST.scopeResidency` doesn't refuse it; a state without one keeps
 the refusal, which names the state lived in on January 1 once it is given (a reason names a choice's answer in its
 option's words as `{answer.<id>}`, once `given(answer.<id>)` says it is answered). The engine reads the questions by
-their names in `RESIDENCE` (rules.ts), through `ST.residence`, which reads no kind of return.
+their names in `RESIDENCE` (rules.ts), through `ST.residence`, which reads no kind of return. Finish and the worksheet
+name each state of the history before the December 31 one whose return Taxi doesn't prepare for that person (no `files`
+line of the state's is 1), with the days they lived there, and on a joint return the spouse's (print.ts
+`livedInUnprepared`, SUG-14473): a mover out of New Jersey with no New Jersey W-2 may have to file its part-year
+resident return. Only a history a return asks, and that holds, and never a state without an income tax on wages
+(`other-states.yaml`) or one a W-2 of theirs names, whose part-year resident return `otherStateWages` names instead.
 
 `npm run rules` compiles each state's folder to a file of its own, `node_modules/.taxi-rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal

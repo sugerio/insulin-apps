@@ -325,14 +325,14 @@ care credit and the Child Tax Credit. A resident whose wages another state taxed
 credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
 Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
 and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
-agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
+agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, the dates printed at its top, with only the
 income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
 those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New
 Jersey, or kept a New Jersey job after moving away, gets the NJ-1040NR, New Jersey's nonresident return, which taxes
 income from everywhere as a resident's and keeps New Jersey's share of it; a mover who needs both gets both, each with
-its own balance and mailing, and the New Jersey tax withheld split between them. Taxi looks for a New Jersey return of
+its own balance and mailing, the dates they lived in New Jersey printed on both, and the New Jersey tax withheld split between them. Taxi looks for a New Jersey return of
 someone outside New Jersey on December 31 only when a W-2 of theirs, or of their spouse's filing jointly, reports New
-Jersey wages or tax. A couple filing jointly, one a New Jersey resident all year and the other living in another state
+Jersey wages or tax; without one, someone who told Taxi they lived in New Jersey for part of the year is told on Finish that they may have to file its part-year resident return, which Taxi didn't prepare. A couple filing jointly, one a New Jersey resident all year and the other living in another state
 all year, chooses their New Jersey return: Taxi prepares the resident's separate NJ-1040, not the joint one that taxes
 them both as residents. A married couple who both lived outside New Jersey all of 2026 and filed a joint federal return, only one of them with New Jersey income, chooses between a separate NJ-1040NR for that spouse, with income and exemptions as if they had filed separate federal returns, and a joint NJ-1040NR with both incomes in column A, when that spouse is the one preparing the return: either can cost less, Taxi prepares the one they choose, and it says when the other would cost less, where it can work that out from what they entered. When the spouse with New Jersey income is the other one, Taxi prepares the joint NJ-1040NR and, where the separate one could cost less, says it is also allowed. Taxi doesn't prepare the separate one when they claim dependants, live in a community property state, have interest or dividends from accounts they hold together, or the other spouse has business income or sales. Someone who moved into or out of New Jersey gets, on the NJ-1040NR for the months they lived elsewhere, the medical expenses they paid in those months, and the NJBEST, NJCLASS and tuition deductions prorated by those months. A Pennsylvania resident's New Jersey wages aren't taxed by New Jersey under the agreement, and
 Taxi names the NJ-1040NR that gets back any New Jersey tax withheld, with the signed Statement of NJ Nonresidency. It doesn't prepare
@@ -986,7 +986,7 @@ the IRS has told you of keeps the return from printing, and otherwise Finish nam
 unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since (other than for a
 math or clerical error), or, for the earned income credit without a qualifying child, a child was the only reason before. Filing jointly, each spouse answers for their own. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
-the two states means; for a state you lived in for part of the year, it names that state's part-year resident return instead. Someone without a social security number valid for employment says which number the IRS knows them
+the two states means; for a state you lived in for part of the year, it names that state's part-year resident return instead. Without such a W-2, Finish also names each state you said you lived in before the December 31 one whose return Taxi didn't prepare, with the days you lived there: you may have to file its part-year resident return. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
 Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
 education credits follow the numbers each needs. An ITIN applied for with Form W-7 sent with the return asks when the
@@ -1456,11 +1456,21 @@ The Franchise Tax Board hasn't confirmed whether a return printed this way (its 
 approval, and Finish and the worksheet say so on a return Taxi prints.
 A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
 right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it
-on every California head of household return, with the year's form at ftb.ca.gov and what to write on each line: line
-1's box for your marital status, then the person who qualifies you, the youngest if more than one does (lines 2 and 3,
-with 3a and 3b only for someone 19 or older), their gross income (line 4) and the days they lived with you (line 5,
-where more than half the year is 183 days, and 365 for someone born or who died in the year). You write your SSN or
-ITIN at the top and theirs on line 3.
+on every California head of household return Taxi prepares, for the person who qualifies you, with the year's form at ftb.ca.gov and
+what goes on each line: line 1's box for your marital status (a divorced filer is asked how the marriage ended), the
+box for your relationship on line 2, lines 3a and 3b only for someone 19 or older, their gross income (line 4) and the
+days they lived with you (line 5). California counts days, not months: someone who lives with you qualifies you only
+if your home was theirs at least 183 days of the year or, for someone born or who died in the year who was alive half
+of it or less, all of the time they were alive; line 5 is 365 for someone born or who died in the year. A father or
+mother who lived in their own home needs no days with you. A great-grandparent or more remote ancestor goes in box e:
+the law California follows (R&TC 17042 and 17056, which adopt IRC sections 2(b) and 152) counts any ancestor, but FTB's
+guide (Pub. 1540) and box e name only a grandparent, so the FTB may ask about it. With more than one such person, Taxi names the youngest
+who passes California's test, and asks only where the months don't already settle it: the days (of someone not born in the year with
+1 to 11 months, and of a baby born in the first half of the year with exactly 7 months), whether someone died (never a baby) and
+whether a baby born in the second half of the year was home since the birth. It doesn't prepare the California return when no one passes that test (it
+asks one day more than California does of a baby born on July 1), nor when your spouse or former spouse lived in your
+home with the person who qualifies you and you were divorced in the year or legally separated, where FTB 3532 may count
+only half of those days: neither means you don't qualify. You write your SSN or ITIN at the top and theirs on line 3.
 On a 2026 California return, Finish and the worksheet also name what California asks Form 540 to carry that Taxi
 doesn't print, each only when it applies: form FTB 3805P with the tax on an early distribution (line 63), a copy of the
 federal return when it has forms or schedules other than Schedules A and B, a statement of a couple's estimated tax
@@ -1632,7 +1642,9 @@ Form IT-201 yourself.
   the student as a dependent. A student the federal education answers already count is asked only the New York amount;
   any other is first asked whether such tuition was paid, then, only on Yes, the amount: yours on Credits, a dependent's
   on Personal info, under their name. Married and not filing jointly, Credits asks what you paid for your spouse's
-  courses, and for those the return counts only what you paid); the
+  courses, and for those the return counts only what you paid. Someone another person can claim as a dependent gets it
+  unless another taxpayer lists them as a dependent on a New York return (Form IT-272, question 1), which Credits asks
+  them once the return has such tuition; filing jointly, Taxi gives no credit if either of you is listed); the
   New York City school tax credits; and the New York City income tax elimination credit (Form IT-270).
 - The MCTMT for net earnings from self-employment over $50,000 in New York City or the seven counties near it (over
   $150,000 in each zone from 2026).
@@ -1723,6 +1735,14 @@ courses, which goes on their return), answer the new questions (your own on Cred
 print it again: Form IT-272 and line 68 of Form IT-201 can be higher, and the refund with them. If you already mailed it
 and it differs, New York corrects a return already filed with Form IT-201-X, the amended resident return, which Taxi
 doesn't prepare.
+
+**A New York return of a student someone can claim, printed earlier.** Taxi used to give no college tuition credit to
+anyone another person could claim as a dependent, even when no one listed them as a dependent on a New York return. If
+that is you, with undergraduate tuition, and you printed a 2025 or 2026 New York return before this changed, answer the
+new questions on Credits and print it again: Form IT-272 and line 68 of Form IT-201 can be higher, and the refund with
+them. The 2025 Form IT-272 Taxi prints leaves question 1 blank for someone another person can claim: mark its "No" box
+before you sign. If you already mailed the return and it differs, New York corrects a return already filed with Form
+IT-201-X, the amended resident return, which Taxi doesn't prepare.
 
 **A New York return of a married person not filing jointly, printed earlier.** Taxi used to leave out of the college
 tuition credit what a married person filing separately, or as a head of household, paid for the spouse's courses. It

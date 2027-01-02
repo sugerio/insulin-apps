@@ -1206,6 +1206,28 @@ questions:
       you know. Student and other loans, and grants that must be repaid, aren't financial aid: tuition paid with them
       counts. It gives the New York college tuition credit (Form IT-272). Enter 0 for graduate courses, or for a school
       that doesn't meet this test.
+  # IT-272 question 1 (incident SUG-9159 E4, Figures SUG-9188 §1 and SUG-11289): "Are you claimed as a dependent on
+  # another taxpayer's New York State tax return for this tax year? If Yes, stop". Being listed there (IT-201 item H, or
+  # IT-203 item I, whose item H is living quarters: the section 616 exemption of Tax Law 606(t)(2)(D)), not "can be
+  # claimed" (item C). Neither federal answer stands for it: a parent may list in item H a child they chose not to claim
+  # federally (IT-201-I, item H, Example), and a parent who files no New York return lists no one. Only someone who can
+  # be claimed can be listed (items H and I list only dependents someone claimed, or was entitled to claim, federally),
+  # so it is asked of them alone, once IT-272 line 3 is more than 0 (NYS.ownClaimedOnNyReturn, read by IT272.credit
+  # after line 3). Only the yes/no is stored, with no default (a return saved before it was asked waits for it), and
+  # only IT-272 reads it. A return filed the other way can ask it where this one doesn't (a spouse with no tuition of
+  # their own, filing separately, whose joint line 3 has the other's): a what-if counts it as Yes while it has no answer
+  # (whatIf), no credit, so the filing-status hints still show, their saving counting no credit until it is answered.
+  nyClaimedAsDependent:
+    type: boolean
+    module: credits
+    whatIf: { counts: true, atBest: false }
+    ask: Someone lists you as a dependent on their {year} New York State return
+    help: >-
+      A parent or other person who can claim you lists you as a dependent on their New York return (item H of Form
+      IT-201, or item I of Form IT-203). New York lets them do that even if they don't claim you on their federal
+      return, and a federal claim alone isn't it: someone who files no New York return lists no one. If they list you,
+      only they can take the New York college tuition credit for your tuition, even what you paid (Form IT-272, question
+      1). Ask them if you aren't sure.
   # Each dependant you claim, whatever their age (Tax Law 606(t)(2)(B) sets none): asked when their federal education
   # amount is 0 (under 14, where it isn't asked, or an amount of 0), and the amount only on Yes (DEP.nyTuition). Only the
   # yes/no is stored, with no default. Both dependant questions are on Personal info (about), under the dependant's name:
@@ -2629,12 +2651,29 @@ lines:
       IT-272, line 3: line I for each eligible student, at most ${param.tuitionStudentLimit} each: you, your spouse and
       each dependent you claim (Tax Law 606(t)(2)(B)); filing separate returns, only what you paid, or what is treated as
       paid by you, for yourself, your spouse or a dependent you claim (IT-272-I, Spouses filing separately)
+  NYS.ownClaimedOnNyReturn:
+    label: This person is claimed as a dependent on another taxpayer's New York return (1 for yes)
+    formula: "if(answer.canBeClaimed, if(answer.nyClaimedAsDependent, 1, 0), 0)"
+    source: >-
+      IT-272, question 1: "Are you claimed as a dependent on another taxpayer's New York State tax return"; only someone
+      who can be claimed federally can be (IT-201-I, item H; Tax Law 616(a))
+  # A joint return: either spouse listed bars its credit (Tax Law 606(t)(2)(D)(i), "no credit ... shall be allowed to such
+  # individual"), as US.claimedOnAnother does the federal credits. No New York source speaks to it; Figures SUG-11289 §2a
+  # keeps Taxi's choice (Figures SUG-9188 §1).
+  NYS.claimedOnNyReturn:
+    label: You, or your spouse on a joint return, are claimed as a dependent on another taxpayer's New York return (1 for yes)
+    formula: "if(line.NYS.ownClaimedOnNyReturn == 1, 1, if(line.US.joint == 1, spouse.line.NYS.ownClaimedOnNyReturn, 0))"
+    source: "IT-272, question 1, for you and, on a joint return, your spouse (Tax Law 606(t)(2)(D)(i))"
+  # Line 3 first: a filer with no tuition is never asked question 1 (ny-claimable-graduate-tuition-only).
   IT272.credit:
     label: College tuition credit
     formula: >-
-      if(line.US.claimable == 1, 0, if(line.IT272.3 < param.tuitionSmall, min(line.IT272.3, param.tuitionSmallCredit),
-      round(line.IT272.3 * param.tuitionRate, 0)))
-    source: "IT-272, lines 4 to 7: the lesser of the tuition and $200 under $5,000, 4% of it otherwise; none if you can be claimed (question 1)"
+      if(line.IT272.3 <= 0, 0, if(line.NYS.claimedOnNyReturn == 1, 0, if(line.IT272.3 < param.tuitionSmall,
+      min(line.IT272.3, param.tuitionSmallCredit), round(line.IT272.3 * param.tuitionRate, 0))))
+    source: >-
+      IT-272, lines 4 to 7: the lesser of the tuition and $200 under $5,000, 4% of it otherwise; none if you, or your
+      spouse on a joint return, are claimed as a dependent on another taxpayer's New York return (question 1; IT-272-I
+      (2026), Eligibility; Tax Law 606(t)(2)(D))
   IT201.68:
     label: College tuition credit
     formula: "line.IT272.credit"

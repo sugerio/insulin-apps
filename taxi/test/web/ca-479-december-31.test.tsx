@@ -16,7 +16,7 @@ import { clickWhenEnabled, pageSave, renderApp } from "./support.tsx";
 
 const KEY = "2026-ca";
 const DEC31 = "You were a resident of Canada on December 31, 2026";
-const ARRIVAL = "Did you own any of the property you sold in 2026 when you came (or came back) to live in Canada in 2026?";
+const ARRIVAL = "Did you own any of the property you sold in 2026, other than real estate in Canada, on a day you came (or came back) to live in Canada in 2026?";
 
 async function seed(server: TestServer, name: string, residentAllYear: boolean, skip: string[], extra: Record<string, string | boolean> = {}): Promise<Person> {
   const golden = goldenInput(`ca-2026/${name}`);
@@ -83,6 +83,7 @@ describe("the Form 479 credits that need residence in the province on December 3
 
   it("asks a newcomer to British Columbia who sold property on Income whether they owned it on arriving: Yes isn't prepared", async () => {
     let lucia!: Person;
+    // A cottage outside Canada: the question leaves out real estate in Canada, which keeps its cost on arriving.
     const sale = { soldProperty: true, propertyUse: "personal_use", propertyProceeds: "50000", propertyCost: "50000", propertyOutlays: "0", loggingTax: false };
     const { server, router } = await renderApp("/returns", { seed: async (s) => void (lucia = await seed(s, "bc-newcomer-sales-tax-credit-world-income", false, [], sale)) });
     await waitFor(() => expect(router.state.location.pathname).toBe("/returns"));

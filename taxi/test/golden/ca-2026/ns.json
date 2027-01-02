@@ -515,6 +515,60 @@
 "p1":{"T1.30300":"0","T1.30400":"0","NS428.13":"0","NS428.16":"0","T1.35000":"3023.46","T1.42000":"5020.24"}
 }
 },
+"ns-newcomer-arrival-gain-band-refused":{
+"about":"Noor, single, came to live in Halifax on September 1, 2026 (122 days), and sold for $12,000 shares owned that day, whose value on arrival was $2,000 (ITA 128.1(1)): a $5,000 taxable capital gain. With it, the Nova Scotia low-income tax reduction is $0; without it, it would be $105.25. Income as if resident all year (NS Income Tax Act 35(2)) measures the gain from the shares' earlier cost, which could be higher than their value on arrival, so the reduction could be more than $0, and it is refused (SUG-14780, the widened gate). Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Noor Haddad","role":"self","birthDate":"1998-05-14","province":"NS","residentAllYear":false}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"daysResident":"122",
+"nonResidentIncome":"5000",
+"nonResidentCanadianIncome":"0",
+"residentDec31":true,
+"hasSoldInvestments":true,
+"soldArrivalProperty":"yes"
+},
+"absent":["hasPensionIncome","hasEiBenefits","maritalChangeInYear"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Harbourside Cafe Ltd.",
+"boxes":{"14":"14000.00","16":"624.75","18":"228.20","22":"600.00","24":"14000.00","26":"14000.00"}
+},
+{"id":"s2","person":"p1","type":"T5008","issuer":"Harbour Securities Inc.","boxes":{"20":"2000.00","21":"12000.00"}}
+]
+},
+"expected":{
+"p1":{
+"T1.12700":"5000",
+"T1.23600":"18895",
+"RES.worldIncome":"23895",
+"NS428.64":"1244.56",
+"NS428.70":"23895",
+"NS428.83":"444.75",
+"NS.familyReduction":"0",
+"NS.eligible":"1",
+"T1.42000":"1560.58",
+"NS428.84":null,
+"NS428.85":null,
+"T1.42800":null
+}
+},
+"refused":{
+"p1":[
+"Nova Scotia's low-income tax reduction for someone who sold in 2026 property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet: it counts your income, and your spouse's or partner's, as if you had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2)), and a gain on that property is measured from its value the day you arrived"
+]
+}
+},
 "ns-newcomer-arrival-property-refused":{
 "about":"The single newcomer of ns-newcomer-low-income-reduction (Nova Scotia, September 1, 2026), who also sold at cost shares owned on coming to live in Canada: Nova Scotia's low-income tax reduction counts the income as if resident all year (NS Income Tax Act 35(2)), and a gain on property owned on arrival is measured from its value that day (ITA 128.1(1)), so the reduction is refused. Synthetic data.",
 "input":{
@@ -1033,6 +1087,55 @@
 }
 }
 },
+"ns-survivor-arrival-property-refused":{
+"about":"Jordan, in Nova Scotia, widowed: the spouse Jordan lived with came to live in Canada in 2026, was resident in Nova Scotia when they died later in 2026, and property they owned on arriving was sold, or counted as sold at their death (ITA 70(5)), in 2026; their net income for 2026 is $2,000. The late spouse is Jordan's qualified relation (NS Income Tax Act 35(1)(d)), whose income counts as if they had lived in Canada all year (35(2)), and that property's gain or loss is worked out with its value on arrival (ITA 128.1(1)), so the reduction is refused (SUG-14780). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Jordan Comeau","role":"self","birthDate":"1982-10-19","province":"NS"}],
+"family":{"maritalStatus":"widowed","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"maritalStatusChangedFrom":true,
+"lateSpouseCohabiting":"yes",
+"lateSpouseInNovaScotia":"yes",
+"formerSpouseIncome":"2000",
+"pensionSplitLateSpouse":false,
+"spouseArrivalProperty":"yes"
+},
+"absent":["hasPensionIncome","hasEiBenefits","departureProperty","maritalChangeInYear"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Yarmouth Marine Supply",
+"boxes":{"14":"22100.00","16":"1106.70","18":"360.23","22":"1500.00","24":"22100.00","26":"22100.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"21914",
+"NS428.64":"764.82",
+"NS428.70":"23914",
+"NS428.74":"600",
+"NS428.83":"445.7",
+"NS.familyReduction":"154.3",
+"T1.42000":"375.21",
+"NS428.84":null,
+"NS428.85":null,
+"T1.42800":null
+}
+},
+"refused":{
+"p1":[
+"Nova Scotia's low-income tax reduction when your spouse or partner moved to or from Canada in 2026 and sold property they owned that day, or had it counted as sold, isn't handled by this app yet: it counts their income as if they had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2)), and the gain or loss on such property is worked out with its value on the day they moved"
+]
+}
+},
 "ns-survivor-low-income-reduction":{
 "about":"Morgan, Nova Scotia, widowed: the spouse Morgan lived with died in August 2026, resident in Nova Scotia, with $20,000 of net income for 2026. The late spouse is Morgan's qualified relation for the low-income tax reduction (NS Income Tax Act 35(1)(d)): the spouse's $300 is added, but the family income ends the reduction. Synthetic data.",
 "input":{
@@ -1088,7 +1191,8 @@
 "lateSpouseCohabiting":"yes",
 "lateSpouseInNovaScotia":"yes",
 "eligibleDependantInYear":true,
-"dependantNetIncome":"0"
+"dependantNetIncome":"0",
+"spouseArrivalProperty":"no"
 }
 }
 },
@@ -1116,6 +1220,48 @@
 "NS428.83":"687.75",
 "NS428.84":"77.25",
 "NS428.85":"118.05"
+}
+}
+},
+"ns-unprepared-spouse-arrival-property-no":{
+"about":"Sam, in Nova Scotia all of 2026, on employment insurance benefits, with a child born in 2016, married to a spouse whose return isn't prepared here, with $12,900 of net income for 2026 who didn't sell property owned on moving to or from Canada (No). The low-income tax reduction is worked out: $600 for the couple and $165 for the child, less 5% of $13,900 (NS Income Tax Act 35(4)), $70 (SUG-14780). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Sam Doucette","role":"self","birthDate":"1988-07-02","province":"NS"}],
+"family":{"maritalStatus":"married","dependants":[{"id":"d1","name":"Riley Doucette","birthDate":"2016-04-11"}]},
+"answers":{
+"p1":{
+"differ":{"spouseNetIncome":"12900","spouseArrivalProperty":"no"},
+"absent":["hasPensionIncome","hasEiBenefits","departureProperty"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4E",
+"issuer":"Service Canada",
+"boxes":{"14":"16000.00","15":"16000.00","22":"1000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"16000",
+"HH.spouseNetIncome":"12900",
+"T1.30300":"3552",
+"T1.42000":"0",
+"NS428.13":"0",
+"NS428.64":"357.58",
+"NS428.70":"28900",
+"NS428.74":"600",
+"NS428.75":"165",
+"NS428.83":"695",
+"NS.familyReduction":"70",
+"NS428.84":"70",
+"NS428.85":"287.58",
+"T1.42800":"287.58",
+"T1.43500":"287.58"
 }
 }
 },

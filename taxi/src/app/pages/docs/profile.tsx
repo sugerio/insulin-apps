@@ -161,8 +161,10 @@ export const profile: DocTopic = {
             it is left for them). Someone who left Canada in the year and didn't come back before it ended can't claim it
             (in Newfoundland and Labrador, they can still take the part their spouse or partner doesn't use). In Nova Scotia and Prince Edward Island,
             it counts each spouse's income as if they had lived in Canada all year: their net world income, line 23600 plus their income from
-            outside Canada while not resident. See{" "}
-            <DocLink to="tax-basics" section="moved-reduction">The low-income tax reduction of someone who moved to or from Canada</DocLink>.
+            outside Canada while not resident. Someone who moved and sold property is asked whether they owned any of it, other than real estate in
+            Canada, on a day they came to live in Canada, and Credits asks whether a spouse or partner whose return isn't prepared here (in Nova
+            Scotia, also one who died in the year) moved to or from Canada with property they sold: after a Yes, the reduction isn't worked out yet.
+            See <DocLink to="tax-basics" section="moved-reduction">The low-income tax reduction of someone who moved to or from Canada</DocLink>.
           </p>
           <p>
             Some provincial credits of Form 479 are only for someone resident in the province on December 31 too: Nova Scotia's volunteer

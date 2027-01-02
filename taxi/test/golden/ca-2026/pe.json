@@ -967,6 +967,90 @@
 }
 }
 },
+"pe-unprepared-spouse-arrival-property-refused":{
+"about":"Avery, in Prince Edward Island all of 2026, on employment insurance benefits, married to a spouse whose return isn't prepared here, with $11,000 of net world income for 2026. The spouse came to live in Canada in 2026 and sold shares in 2026 they owned that day. The low-income tax reduction counts the spouse's income as if they had lived in Canada all year (PEI Income Tax Act 32(6)), and a gain on that property is measured from its value on arrival (ITA 128.1(1)), so the reduction is refused (SUG-14780). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Avery Arsenault","role":"self","birthDate":"1991-03-08","province":"PE"}],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{
+"differ":{"maritalChangeInYear":false,"spouseNetIncome":"11000","spouseArrivalProperty":"yes"},
+"absent":["hasPensionIncome","hasEiBenefits","departureProperty"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4E",
+"issuer":"Service Canada",
+"boxes":{"14":"22000.00","15":"22000.00","22":"1500.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"22000",
+"HH.spouseNetIncome":"11000",
+"T1.30300":"5452",
+"T1.42000":"13.44",
+"PE428.13":"3014",
+"PE428.63":"378.67",
+"PE428.73":"33000",
+"PE428.81":"700",
+"PE428.86":"500",
+"PE.familyReduction":"200",
+"PE428.87":null,
+"PE428.88":null,
+"T1.42800":null
+}
+},
+"refused":{
+"p1":[
+"Prince Edward Island's low-income tax reduction when your spouse or partner moved to or from Canada in 2026 and sold property they owned that day, or had it counted as sold, isn't handled by this app yet: it counts their income as if they had lived in Canada all year (Prince Edward Island Income Tax Act, s. 32(6)), and the gain or loss on such property is worked out with its value on the day they moved"
+]
+}
+},
+"pe-unprepared-spouse-reduction-zero":{
+"about":"Quinn, in Prince Edward Island all of 2026, on employment insurance benefits, married to a spouse whose return isn't prepared here, with $30,000 of net income for 2026: the family's low-income tax reduction is $0 (5% of $29,000 is more than $700), so the question about property the spouse owned on moving to or from Canada isn't asked (SUG-14780). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Quinn Arsenault","role":"self","birthDate":"1991-03-08","province":"PE"}],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{
+"differ":{"maritalChangeInYear":false,"spouseNetIncome":"30000"},
+"absent":["hasPensionIncome","hasEiBenefits","departureProperty"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4E",
+"issuer":"Service Canada",
+"boxes":{"14":"22000.00","15":"22000.00","22":"1500.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"22000",
+"HH.spouseNetIncome":"30000",
+"T1.30300":"0",
+"T1.42000":"776.72",
+"PE428.13":"0",
+"PE428.63":"665",
+"PE428.73":"52000",
+"PE428.86":"1450",
+"PE.familyReduction":"0",
+"PE428.87":"0",
+"T1.42800":"665",
+"T1.43500":"1441.72"
+}
+}
+},
 "pe-young-couple":{
 "about":"A young couple in Prince Edward Island with a toddler, both returns prepared and a low family income: Robin, with more tax, claims the low-income tax reduction and Drew claims what Robin couldn't use (line 66); Drew, with the lower net income, claims the amount for young children; Robin claims the children's wellness credit and unused tuition from earlier years. Synthetic data.",
 "input":{

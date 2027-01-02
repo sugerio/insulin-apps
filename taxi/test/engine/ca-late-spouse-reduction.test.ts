@@ -9,7 +9,8 @@ import { goldenInput } from "../support/golden.ts";
 // partner who died in the year as the survivor's qualified relation, with their net income for the year (NL ITA
 // 21.1(1)(a), (c); NS ITA 35(1)(a), (d), (4); NB ITA 49.1 and guide 5004-PC line 78). Rules 2026 shares with 2025.
 // Taxi Tax Analyst's figures for SUG-11526, section H and cases C7 to C9; Chengjun Yuan's yes to q4 on SUG-11519; Taxi
-// Lead's decisions on SUG-11567. The amounts are the golden cases' (test/golden/ca-2026/*-survivor-low-income-*.json),
+// Lead's decisions on SUG-11567; and, for a late spouse in Nova Scotia who moved to or from Canada with property, Taxi Tax
+// Analyst's figures for SUG-14780 §1 and case C2, with Taxi Lead's decisions on SUG-14891. The amounts are the golden cases' (test/golden/ca-2026/*-survivor-low-income-*.json),
 // or worked out below from each year's parameters with the forms' rounding. Fictional people.
 
 const YEARS = [2025, 2026] as const;
@@ -21,6 +22,8 @@ const COHABITING = "lateSpouseCohabiting";
 const IN_NOVA_SCOTIA = "lateSpouseInNovaScotia";
 const INCOME = "formerSpouseIncome";
 const NEW = [GATE, COHABITING, IN_NOVA_SCOTIA, INCOME];
+/** Asked, in Nova Scotia, once the late spouse counts and the family's reduction is more than $0 (SUG-14891). */
+const MOVED = "spouseArrivalProperty";
 
 const CASES: Record<Province, string> = {
   NL: "nl-survivor-low-income-reduction",
@@ -55,6 +58,7 @@ function evaluate(input: EngineInput) {
   return {
     asked: person.questions,
     missing: person.missing.map((each) => each.question),
+    refused: person.unhandled,
     value: (id: string) => evaluation.line("p1", id).value?.toString() ?? null,
     status: (id: string) => evaluation.line("p1", id).status,
     notes: (where: "finish" | "worksheet" = "finish") => notesOf(rules, evaluation, "p1", where).join("\n"),
@@ -160,12 +164,15 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
           const under = evaluate(withChanges(inputOf(CASES[province], year), interestOnly(dollars(last))));
           expect(under.value("T1.23600")).toBe(plain(last));
           expect(under.asked).toEqual(expect.arrayContaining([GATE, COHABITING, INCOME]));
-          // With the late spouse's income at $0, the reduction is a cent or more there.
-          const atZero = evaluate(withChanges(inputOf(CASES[province], year), interestOnly(dollars(last)), answering({ [INCOME]: "0" })));
+          // With the late spouse's income at $0, the reduction is a cent or more there: in Nova Scotia, the late spouse's
+          // move with property is asked then (answered No here).
+          const atZero = evaluate(withChanges(inputOf(CASES[province], year), interestOnly(dollars(last)), answering({ [INCOME]: "0", ...(province === "NS" ? { [MOVED]: "no" } : {}) })));
           expect(Number(atZero.value(reduction))).toBeGreaterThan(0);
+          if (province === "NS") expect(atZero.asked).toContain(MOVED);
+          else expect(atZero.asked).not.toContain(MOVED);
 
           const over = evaluate(withChanges(inputOf(CASES[province], year), interestOnly(dollars(last + 1))));
-          for (const question of NEW) expect(over.asked).not.toContain(question);
+          for (const question of [...NEW, MOVED]) expect(over.asked).not.toContain(question);
           // Above it, the reduction is $0 either way: the single one is what the return gives.
           expect(over.value(reduction)).toBe("0");
           expect(over.value(income)).toBe(plain(last + 1));
@@ -207,11 +214,49 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
         expect(over.value("NS428.84")).toBe("0");
       });
 
-      it("NS: waits for the residence answer before asking the income", () => {
-        const unanswered = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(IN_NOVA_SCOTIA, INCOME)));
+      it("NS: waits for the residence answer before asking the income, and for the income before asking about a move", () => {
+        const unanswered = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(IN_NOVA_SCOTIA, INCOME, MOVED)));
         expect(unanswered.missing).toContain(IN_NOVA_SCOTIA);
-        expect(unanswered.asked).not.toContain(INCOME);
+        for (const question of [INCOME, MOVED]) expect(unanswered.asked).not.toContain(question);
         expect(unanswered.status("NS428.84")).toBe("missing");
+        // Resident in Nova Scotia: the income is asked, and the move only once the income gives a reduction of more than $0.
+        const noIncome = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(INCOME, MOVED)));
+        expect(noIncome.missing).toContain(INCOME);
+        expect(noIncome.asked).not.toContain(MOVED);
+        expect(noIncome.status("NS428.84")).toBe("missing");
+        const withIncome = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(MOVED)));
+        expect(withIncome.missing).toEqual([MOVED]);
+      });
+
+      it("NS: asks whether the late spouse moved with property only where the family's reduction is more than $0, to the last cent, and a Yes refuses", () => {
+        // Morgan with $20,000 of interest, whose reduction with a late spouse at $0 is more than $0: the late spouse's
+        // income moved to the last cent at which the family's reduction is a cent or more, and to a cent above it.
+        const last = lastCent("NS", year) - 2_000_000;
+        const at = evaluate(withChanges(inputOf(CASES.NS, year), interestOnly("20000"), answering({ [INCOME]: dollars(last) })));
+        expect(at.value("NS.familyReduction")).toBe("0.01");
+        expect(at.asked).toContain(MOVED);
+        expect(at.missing).toContain(MOVED);
+        expect(at.status("NS428.84")).toBe("missing");
+        const above = evaluate(withChanges(inputOf(CASES.NS, year), interestOnly("20000"), answering({ [INCOME]: dollars(last + 1) })));
+        expect(above.value("NS.familyReduction")).toBe("0");
+        expect(above.asked).toEqual(expect.arrayContaining([GATE, COHABITING, IN_NOVA_SCOTIA, INCOME]));
+        expect(above.asked).not.toContain(MOVED);
+        expect(above.status("NS428.84")).toBe("complete");
+        // The survivor with a child: a Yes refuses the reduction, a No works it out ($77.25 in 2026).
+        const yes = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), answering({ [MOVED]: "yes" })));
+        expect(yes.status("NS428.84")).toBe("missing");
+        expect(yes.refused.join("\n")).toContain("(Nova Scotia Income Tax Act, s. 35(2)), and the gain or loss on such property is worked out with its value on the day they moved");
+        const no = evaluate(inputOf(`${CASES.NS}-with-child`, year));
+        expect(no.value("NS428.84")).toBe(no.value("NS.familyReduction"));
+        expect(Number(no.value("NS428.84"))).toBeGreaterThan(0);
+        // Not asked where the late spouse doesn't count for Nova Scotia's reduction, nor with no Nova Scotia tax to reduce.
+        const notResident = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(MOVED), answering({ [IN_NOVA_SCOTIA]: "no" })));
+        expect(notResident.asked).not.toContain(MOVED);
+        const noTax = evaluate(withChanges(inputOf(`${CASES.NS}-with-child`, year), without(MOVED), interestOnly("10000")));
+        expect(noTax.value("NS428.64")).toBe("0");
+        expect(Number(noTax.value("NS.familyReduction"))).toBeGreaterThan(0);
+        expect(noTax.asked).not.toContain(MOVED);
+        expect(noTax.status("NS428.84")).toBe("complete");
       });
 
       it("asks Nova Scotia's own yes/no only of a Nova Scotia resident, and a no gives the single Nova Scotia reduction", () => {
@@ -289,12 +334,12 @@ describe("the NL, NS and NB low-income tax reductions with a spouse or partner w
       it("asks nothing outside Newfoundland and Labrador, Nova Scotia and New Brunswick, or of someone not widowed", () => {
         for (const province of ["PE", "ON", "QC", "MB", "YT"]) {
           const result = evaluate(withChanges(inputOf(CASES.NL, year), without(...NEW), living(province)));
-          for (const question of NEW) expect(result.asked, province).not.toContain(question);
+          for (const question of [...NEW, MOVED]) expect(result.asked, province).not.toContain(question);
         }
         for (const maritalStatus of ["single", "divorced", "separated"] as const) {
           for (const province of ["NL", "NS", "NB"] as const) {
             const result = evaluate(withChanges(inputOf(CASES[province], year), without(...NEW), status(maritalStatus)));
-            for (const question of NEW) expect(result.asked, `${maritalStatus} ${province}`).not.toContain(question);
+            for (const question of [...NEW, MOVED]) expect(result.asked, `${maritalStatus} ${province}`).not.toContain(question);
           }
         }
       });

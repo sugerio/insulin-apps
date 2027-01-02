@@ -325,6 +325,17 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // the year (SUG-11940): ca-2026's ns-newcomer-arrival-property-refused.json; 2025's are tested a year back in
       // ca-part-year-reduction.test.ts.
       "RES.soldOnArrival",
+      // The same reductions ask about a sale where the reduction could be more than $0 as if resident all year, and about
+      // a spouse whose return isn't prepared here, or a late spouse, who moved with property (SUG-14891): ca-2026's
+      // ns-newcomer-arrival-gain-band-refused.json, ns-survivor-arrival-property-refused.json and
+      // pe-unprepared-spouse-arrival-property-refused.json; 2025's are tested a year back in ca-part-year-reduction.test.ts.
+      "RES.soldSomething",
+      "NS.movedGains",
+      "NS.bandSale",
+      "NS.spouseSoldOnArrival",
+      "PE.movedGains",
+      "PE.bandSale",
+      "PE.spouseSoldOnArrival",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

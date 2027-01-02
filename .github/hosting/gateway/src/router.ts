@@ -3,7 +3,7 @@
 // host only redirects to the apex.
 import { siteIcon, staticAsset } from './assets.ts'
 import { isGatewayAppPath, loadConfig } from './config.ts'
-import { apexUrl, createContext, type Context } from './context.ts'
+import { apexUrl, createContext, type AppSettingsTab, type Context } from './context.ts'
 import { UUID_PATTERN } from './crypto.ts'
 import type { Env } from './env.ts'
 import { fillEmailKeys } from './db/users.ts'
@@ -24,15 +24,17 @@ import {
   forgot, forgotForm, login, loginForm, logout, resend, resendForm, reset, resetForm, signup, signupForm, verifyEmail,
   verifyEmailForm,
 } from './auth/accounts.ts'
-import { agentsView, disconnectAgent } from './auth/agents.ts'
+import { agentsView, disconnectAgent, disconnectPersonalAgent } from './auth/agents.ts'
+import { appSettingsTabs } from './navigation.ts'
 import { googleCallback, googleStart } from './auth/google.ts'
+import { confirmCode, confirmCodeForm, confirmGoogle, confirmPassword, confirmSso, confirmView } from './auth/confirm.ts'
 import { mfaForm, mfaVerify } from './auth/mfa.ts'
 import { cancelSetup, disable as disableMfa, enable as enableMfa, regenerateCodes, securityView, startSetup } from './auth/security.ts'
 import {
   apiAccess, createApiClient, deleteApiClient, revokePreviousApiClientSecret, rotateApiClientSecret, updateApiClient,
 } from './integrations/api-clients.ts'
 import { createCredential, deleteCredential, integrations, updateCredential } from './integrations/settings.ts'
-import { connectAi, disconnectAppAgent } from './mcp/connect-ai.ts'
+import { connectAi, disconnectAllAppAgents, disconnectAppAgent } from './mcp/connect-ai.ts'
 import { docsMcpEndpoint } from './mcp/docs.ts'
 import { mcpEndpoint, protectedResourceMetadata } from './mcp/server.ts'
 import { preflight } from './oauth/http.ts'
@@ -177,24 +179,33 @@ const APEX_ROUTES: Route[] = [
   route('POST', '/account/security/enable', enableMfa),
   route('POST', '/account/security/recovery-codes', regenerateCodes),
   route('POST', '/account/security/disable', disableMfa),
+  route('GET', '/account/confirm', confirmView),
+  route('POST', '/account/confirm', confirmPassword),
+  route('POST', '/account/confirm/google', confirmGoogle),
+  route('POST', '/account/confirm/sso', confirmSso),
+  route('GET', '/account/confirm/code', confirmCodeForm),
+  route('POST', '/account/confirm/code', confirmCode),
   route('GET', '/account/agents', agentsView),
   route('POST', `/account/agents/(${GRANT})/disconnect`, disconnectAgent),
+  route('POST', `/account/agents/personal/(${GRANT})/disconnect`, disconnectPersonalAgent),
   route('GET', '/oauth/authorize', authorize),
   route('POST', '/oauth/authorize/decision', decide),
 ]
 
 
 /**
- * A handler for one app's settings page on the apex: the app named in the path, as `ctx.app`, or a 404. These pages
- * live on the apex, not on the app's host: the session cookie reaches app hosts too, so code the app serves could
+ * A handler for one app's settings page (`tab`) on the apex: the app named in the path, as `ctx.app`, or a 404. These
+ * pages live on the apex, not on the app's host: the session cookie reaches app hosts too, so code the app serves could
  * otherwise read them and post their forms as the visitor (DESIGN.md §3).
  */
-function forApp(handler: Handler): Handler {
+function forApp(tab: AppSettingsTab, handler: Handler): Handler {
   return (ctx, [name, ...params]) => {
     const app = ctx.config.apps.find((candidate) => candidate.name === name)
     if (!app) return notFoundPage(ctx)
-    // A personal app is no organization's (DESIGN.md §2.6): none of these pages apply to it, and nothing posted changes.
-    if (app.personal) return personalAppSettingsPage(ctx, app)
+    // A personal app is no organization's (DESIGN.md §2.6): only the pages it has for the person themselves (Connect AI
+    // when it opts in, navigation.ts appSettingsTabs) apply to it, for their GET and every POST alike; any other answers
+    // the personal 404 page, and nothing posted there changes anything.
+    if (app.personal && !appSettingsTabs(app).includes(tab)) return personalAppSettingsPage(ctx, app)
     ctx.app = app
     return handler(ctx, params)
   }
@@ -202,24 +213,25 @@ function forApp(handler: Handler): Handler {
 
 /** Each app's people, integrations, API access and Connect AI pages, on the apex (DESIGN.md §3, §5.2, §5.3, §6). */
 const APP_SETTINGS_ROUTES: Route[] = [
-  route('GET', `/apps/(${APP})/settings/users`, forApp(appUsers)),
-  route('POST', `/apps/(${APP})/settings/users/invite`, forApp(inviteToApp)),
-  route('POST', `/apps/(${APP})/settings/users/(${USER})/role`, forApp(changeAppRole)),
-  route('POST', `/apps/(${APP})/settings/users/(${USER})/remove`, forApp(removeFromApp)),
-  route('POST', `/apps/(${APP})/settings/users/invitations/(${INVITATION})/revoke`, forApp(revokeAppInvitation)),
-  route('POST', `/apps/(${APP})/settings/users/invitations/(${INVITATION})/resend`, forApp(resendAppInvitation)),
-  route('GET', `/apps/(${APP})/settings/integrations`, forApp(integrations)),
-  route('POST', `/apps/(${APP})/settings/integrations/credentials`, forApp(createCredential)),
-  route('POST', `/apps/(${APP})/settings/integrations/credentials/(${CREDENTIAL})`, forApp(updateCredential)),
-  route('POST', `/apps/(${APP})/settings/integrations/credentials/(${CREDENTIAL})/delete`, forApp(deleteCredential)),
-  route('GET', `/apps/(${APP})/settings/api`, forApp(apiAccess)),
-  route('POST', `/apps/(${APP})/settings/api/clients`, forApp(createApiClient)),
-  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})`, forApp(updateApiClient)),
-  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/rotate`, forApp(rotateApiClientSecret)),
-  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/revoke-previous`, forApp(revokePreviousApiClientSecret)),
-  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/delete`, forApp(deleteApiClient)),
-  route('GET', `/apps/(${APP})/settings/connect-ai`, forApp(connectAi)),
-  route('POST', `/apps/(${APP})/settings/connect-ai/agents/(${GRANT})/disconnect`, forApp(disconnectAppAgent)),
+  route('GET', `/apps/(${APP})/settings/users`, forApp('users', appUsers)),
+  route('POST', `/apps/(${APP})/settings/users/invite`, forApp('users', inviteToApp)),
+  route('POST', `/apps/(${APP})/settings/users/(${USER})/role`, forApp('users', changeAppRole)),
+  route('POST', `/apps/(${APP})/settings/users/(${USER})/remove`, forApp('users', removeFromApp)),
+  route('POST', `/apps/(${APP})/settings/users/invitations/(${INVITATION})/revoke`, forApp('users', revokeAppInvitation)),
+  route('POST', `/apps/(${APP})/settings/users/invitations/(${INVITATION})/resend`, forApp('users', resendAppInvitation)),
+  route('GET', `/apps/(${APP})/settings/integrations`, forApp('integrations', integrations)),
+  route('POST', `/apps/(${APP})/settings/integrations/credentials`, forApp('integrations', createCredential)),
+  route('POST', `/apps/(${APP})/settings/integrations/credentials/(${CREDENTIAL})`, forApp('integrations', updateCredential)),
+  route('POST', `/apps/(${APP})/settings/integrations/credentials/(${CREDENTIAL})/delete`, forApp('integrations', deleteCredential)),
+  route('GET', `/apps/(${APP})/settings/api`, forApp('api', apiAccess)),
+  route('POST', `/apps/(${APP})/settings/api/clients`, forApp('api', createApiClient)),
+  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})`, forApp('api', updateApiClient)),
+  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/rotate`, forApp('api', rotateApiClientSecret)),
+  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/revoke-previous`, forApp('api', revokePreviousApiClientSecret)),
+  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/delete`, forApp('api', deleteApiClient)),
+  route('GET', `/apps/(${APP})/settings/connect-ai`, forApp('connect-ai', connectAi)),
+  route('POST', `/apps/(${APP})/settings/connect-ai/agents/(${GRANT})/disconnect`, forApp('connect-ai', disconnectAppAgent)),
+  route('POST', `/apps/(${APP})/settings/connect-ai/agents/disconnect-all`, forApp('connect-ai', disconnectAllAppAgents)),
 ]
 
 /**

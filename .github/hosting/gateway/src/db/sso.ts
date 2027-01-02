@@ -47,6 +47,8 @@ export interface ScimTokenRow {
 }
 
 export interface PendingSignIn {
+  /** A sign-in, or Confirm it's you (DESIGN.md §5.1), which never becomes a sign-in. */
+  purpose: 'sign_in' | 'confirm'
   nonce: string | null
   verifier: string | null
   return_to: string | null
@@ -352,15 +354,19 @@ export async function ssoRequiredForDomain(db: D1Database, domain: string): Prom
   return row !== null
 }
 
-export async function insertPendingSignIn(db: D1Database, pending: {
+/**
+ * A pending single sign-on request: a sign-in, or Confirm it's you (`confirm`), whose confirmation the caller records
+ * in the same batch. The statement, for that batch.
+ */
+export function pendingSignInStatement(db: D1Database, pending: {
   idHash: string; connectionId: string; domain: string | null; providerVersion: number; bindingHash: string; nonce: string | null
-  verifier: string | null; returnTo: string | null; now: number; expiresAt: number
-}): Promise<void> {
-  await db.prepare(
-    `INSERT INTO sso_requests (id_hash, connection_id, domain, provider_version, binding_hash, nonce, verifier, return_to, created_at, expires_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+  verifier: string | null; returnTo: string | null; now: number; expiresAt: number; purpose: PendingSignIn['purpose']
+}): D1PreparedStatement {
+  return db.prepare(
+    `INSERT INTO sso_requests (id_hash, connection_id, domain, provider_version, binding_hash, nonce, verifier, return_to, created_at, expires_at, purpose)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
   ).bind(pending.idHash, pending.connectionId, pending.domain, pending.providerVersion, pending.bindingHash, pending.nonce, pending.verifier,
-    pending.returnTo, pending.now, pending.expiresAt).run()
+    pending.returnTo, pending.now, pending.expiresAt, pending.purpose)
 }
 
 /**
@@ -378,7 +384,7 @@ export function consumePendingSignIn(db: D1Database, idHash: string, connectionI
                    JOIN orgs o ON o.id = c.org_id AND o.status = 'active'
                    WHERE c.id = ?2 AND c.enabled = 1 AND c.version = sso_requests.provider_version
                      AND (sso_requests.domain IS NULL OR sso_requests.domain = c.domain))
-     RETURNING nonce, verifier, return_to, domain, provider_version`,
+     RETURNING purpose, nonce, verifier, return_to, domain, provider_version`,
   ).bind(idHash, connectionId, bindingHash, now).first<PendingSignIn>()
 }
 

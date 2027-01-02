@@ -85,7 +85,7 @@ and **Connect AI** pages on `insulinapps.com`, which show the app's first level 
 
 An app learns where those pages are from `/__insulin/me`, whose `settings` gives each page's address, or null where you
 can't use it. A personal app, such as Taxi, has no **People** page: its `settings` come from you alone, never from an
-organization, and none of its other three pages is there yet.
+organization. Of its other three pages, only **Connect AI** is there, and only once the app turns AI agents on.
 
 ## How a request reaches an app
 
@@ -120,6 +120,7 @@ These headers reach the app on every request from a person, an AI agent or an OA
 | `x-suger-app-role` | `ADMIN`, `EDITOR` or `VIEWER`. For a custom role, the least built-in role that covers its permissions |
 | `x-suger-app-permissions` | Apps with a permission catalog only: the effective permissions, space-separated |
 | `x-suger-access-via` | `browser`, `mcp` (an AI agent) or `api` (an OAuth client); `public` and `schedule` are described below |
+| `x-suger-client-id` | An AI agent's requests to a personal app only: the agent's client id (`mcp_…`, the id it registered with), the same across its grants, for the app's audit trail; the app never parses it. `x-suger-app-role` is then `VIEWER` or `EDITOR`, the access the person chose, never `ADMIN`. Never sent to an organization's app |
 | `x-suger-org-role` | A person's organization role: `OWNER`, `ADMIN`, `EDITOR`, `VIEWER`, or `APPS` for access to specific apps. In a browser and through an AI agent; never for an OAuth client |
 | `x-suger-member-lookup` | Browser requests only: the organization, the person and an expiry five minutes ahead, signed for this app. The app passes it back to [look up members](#members-and-member-events) |
 

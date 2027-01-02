@@ -906,3 +906,20 @@ test('T1: emailKey, the key accounts are matched by (DESIGN.md §5.1): one key p
   // Idempotent, for every vector.
   for (const email of vectors) assert.equal(emailKey(emailKey(email)), emailKey(email), `idempotent: ${email}`)
 })
+
+test('T-PFX-1: no credential prefix is a prefix of another, and a secret of one kind is never taken for another', async () => {
+  const { PREFIX, RESERVED_PREFIX, isSecret, newIdentifier, newSecret } = await import('../src/oauth/tokens.ts')
+  assert.equal(PREFIX.personalAccess, 'ia_pat_')
+  assert.equal(PREFIX.personalRefresh, 'ia_prt_')
+  assert.equal(PREFIX.personalCode, 'ia_pac_')
+  // Fixed now for the personal apps' API clients (G3), which use none of them yet.
+  assert.deepEqual(RESERVED_PREFIX, { personalServiceAccount: 'ia_psa_', personalSecret: 'ia_psk_', personalClientToken: 'ia_pct_' })
+  const all = [...Object.values(PREFIX), ...Object.values(RESERVED_PREFIX)]
+  assert.equal(new Set(all).size, all.length)
+  for (const a of all) for (const b of all) if (a !== b) assert.ok(!b.startsWith(a), `${a} is a prefix of ${b}`)
+  const identifiers = new Set([PREFIX.client, PREFIX.serviceAccount, RESERVED_PREFIX.personalServiceAccount])
+  for (const prefix of all) {
+    const value = identifiers.has(prefix) ? newIdentifier(prefix) : newSecret(prefix)
+    for (const other of all) assert.equal(isSecret(value, other), !identifiers.has(prefix) && other === prefix, `${prefix} as ${other}`)
+  }
+})

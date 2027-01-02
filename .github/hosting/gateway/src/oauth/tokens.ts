@@ -7,6 +7,7 @@ import type { Context } from '../context.ts'
 import { appUrl, originOf } from '../context.ts'
 import { base64url, randomBytes, sha256, sha256Hex } from '../crypto.ts'
 import { findAccessToken, touchGrant, touchServiceAccount, type AccessTokenRow } from '../db/oauth.ts'
+import { findPersonalAccessToken, touchPersonalGrant } from '../db/personal.ts'
 import type { Actor } from '../http/forward.ts'
 import { logError } from '../log.ts'
 
@@ -26,6 +27,18 @@ export const PREFIX = {
   secret: 'ia_sk_',
   client: 'mcp_',
   serviceAccount: 'ia_sa_',
+  // A person's own AI agent in a personal app (DESIGN.md §2.6): the prefix picks the personal tables, and only a
+  // personal app that opts in accepts them; an organization's never reach one, nor these an organization's app.
+  personalAccess: 'ia_pat_',
+  personalRefresh: 'ia_prt_',
+  personalCode: 'ia_pac_',
+} as const
+
+/** Fixed for a personal app's own API clients (a later release), so that no prefix above is ever reused for them. */
+export const RESERVED_PREFIX = {
+  personalServiceAccount: 'ia_psa_',
+  personalSecret: 'ia_psk_',
+  personalClientToken: 'ia_pct_',
 } as const
 
 /** A new secret with its prefix: 32 random bytes, base64url. */
@@ -86,8 +99,15 @@ export function hasBearer(request: Request): boolean {
 export type BearerIdentity =
   | { kind: 'person'; grantId: string; clientName: string; orgId: string; actor: Actor; access: AppAccess; row: AccessTokenRow }
   | { kind: 'service'; serviceAccountId: string; orgId: string; actor: Actor; access: AppAccess; row: AccessTokenRow }
+  // A person's own AI agent in a personal app (DESIGN.md §2.6): the tenant is the person (orgId is their id), the access
+  // the one they chose for it, Viewer or Editor, and clientId its registration (x-suger-client-id).
+  | { kind: 'personal'; grantId: string; clientId: string; clientName: string; orgId: string; actor: Actor; access: AppAccess }
 
-export type BearerResult = BearerIdentity | { refused: 'invalid_token' | 'no_access' }
+/** An agent of a person: theirs in an organization, or their own in a personal app. */
+export type AgentIdentity = Extract<BearerIdentity, { kind: 'person' | 'personal' }>
+
+/** `agent_access_off`: a personal app that doesn't let AI agents in now (its flag off), whatever the token. */
+export type BearerResult = BearerIdentity | { refused: 'invalid_token' | 'no_access' | 'agent_access_off' }
 
 /**
  * Who an access token acts for in `app`, checked again at every request: the token is live, it is for this app, the
@@ -95,6 +115,8 @@ export type BearerResult = BearerIdentity | { refused: 'invalid_token' | 'no_acc
  * exists, with its role). `invalid_token` sends a client to sign in again; `no_access` means the person lost access.
  */
 export async function resolveBearer(ctx: Context, app: HostedApp, token: string | null): Promise<BearerResult> {
+  // The prefix picks the tables, and the app's kind must match; there is no fallback from one kind to the other.
+  if (isSecret(token, PREFIX.personalAccess)) return resolvePersonalBearer(ctx, app, token)
   if (!isSecret(token, PREFIX.access)) return { refused: 'invalid_token' }
   const row = await findAccessToken(ctx.config.db, await hashSecret(token), ctx.now)
   if (!row) return { refused: 'invalid_token' }
@@ -120,6 +142,25 @@ export async function resolveBearer(ctx: Context, app: HostedApp, token: string 
     }
   }
   return { refused: 'invalid_token' }
+}
+
+/**
+ * A person's own agent's token in a personal app (DESIGN.md §2.6, §7): only for a personal app, which must let agents
+ * in now (the flag, read from the configuration at every request), then one statement: the token live, for this app,
+ * its grant unexpired under the account's current credential version, the account active and confirmed.
+ */
+async function resolvePersonalBearer(ctx: Context, app: HostedApp, token: string): Promise<BearerResult> {
+  if (!app.personal) return { refused: 'invalid_token' }
+  if (!app.agentAccess) return { refused: 'agent_access_off' }
+  const row = await findPersonalAccessToken(ctx.config.db, await hashSecret(token), ctx.now, app.name)
+  if (!row) return { refused: 'invalid_token' }
+  if (ctx.now - (row.last_used_at ?? 0) >= TOUCH_INTERVAL_MS) touch(ctx, () => touchPersonalGrant(ctx.config.db, row.grant_id, ctx.now))
+  const label = row.access === 'EDITOR' ? 'Editor' : 'Viewer'
+  return {
+    kind: 'personal', grantId: row.grant_id, clientId: row.client_id, clientName: row.client_name, orgId: row.user_id,
+    actor: { id: row.user_id, email: row.email, name: row.name || row.email },
+    access: { role: row.access, permissions: [], label, source: 'personal', admin: false, customRole: null, orgRole: null },
+  }
 }
 
 /** The address an app receives for a service account: on a reserved domain nobody can own (RFC 2606). */

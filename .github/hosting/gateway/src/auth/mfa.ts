@@ -193,7 +193,11 @@ export async function mfaVerify(ctx: Context): Promise<Response> {
   // meanwhile), or requirement 4 for every other way.
   const method = challenge.method as SignInCheck['method']
   const authority = challenge.sso_connection_id ? { provider: challenge.sso_connection_id, version: challenge.sso_connection_version } : null
-  if (!(await startSession(ctx, { id: challenge.user_id, credential_version: challenge.credential_version }, challenge.active_org_id, { method, email: mfa.email, authority }))) {
+  // The code is a credential proved now, whatever the first factor was: the session is fresh (DESIGN.md §5.1).
+  const started = await startSession(ctx, { id: challenge.user_id, credential_version: challenge.credential_version }, {
+    authenticatedAt: ctx.now, activeOrgId: challenge.active_org_id, signIn: { method, email: mfa.email, authority },
+  })
+  if (!started) {
     const now = await findMfa(db, challenge.user_id)
     if (!now || now.credential_version !== challenge.credential_version) return credentialsChangedPage(ctx)
     if (method === 'sso') return htmlResponse(ssoFailedPage(ctx, SSO_TURNED_OFF), { status: 409 })

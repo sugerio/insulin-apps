@@ -238,12 +238,28 @@ test("a personal app's settings shell is the person's alone: its own level 1, an
   assert.deepEqual(model.breadcrumb.map((crumb) => crumb.label), ['Diary', 'Settings', 'Connect AI'])
   assert.equal(model.breadcrumb[0].href, 'http://diary.insulinapps.localhost/')
 
-  // With an organization active, the same: it only fills the switcher.
+  // With an organization active, the same: the app's menu takes the switcher's place either way (DESIGN.md §3.2).
   const org = { id: 'org-1', name: 'Northwind Example', role: 'VIEWER' }
   const inOrg = appShell(ctx, session, { orgs: [], org, apps: [] }, app, 'ADMIN', 'connect-ai')
-  assert.equal(inOrg.org, org)
+  assert.equal(model.personalApp, app)
+  assert.equal(inOrg.personalApp, app)
   assert.deepEqual(inOrg.section, model.section)
   assert.deepEqual(inOrg.primary, model.primary)
+
+  // T-NAV-2: a personal app that lets agents in has Connect AI in level 2, after its own items; with none of its own,
+  // Settings opens on Connect AI.
+  const journalCtx = apexContext([{ ...diary, name: 'journal', title: 'Journal', agentAccess: true }, { name: 'notes', title: 'Notes', personal: true, agentAccess: true }], '/apps/journal/settings/connect-ai')
+  const [journal, notes] = journalCtx.config.apps
+  const withItems = appShell(journalCtx, session, { orgs: [], org: null, apps: [] }, journal, 'ADMIN', 'connect-ai')
+  assert.deepEqual(withItems.section.groups.flatMap((group) => group.items.map((item) => [item.label, item.href, item.current])), [
+    ['Sharing', 'http://journal.insulinapps.localhost/sharing', false],
+    ['Export', 'http://journal.insulinapps.localhost/export?format=csv', false],
+    ['Connect AI', 'http://insulinapps.localhost/apps/journal/settings/connect-ai', true],
+  ])
+  assert.equal(withItems.platform.items[1].href, 'http://journal.insulinapps.localhost/sharing')
+  const bare = appShell(journalCtx, session, { orgs: [], org: null, apps: [] }, notes, 'ADMIN', 'connect-ai')
+  assert.deepEqual(bare.section.groups.flatMap((group) => group.items.map((item) => item.label)), ['Connect AI'])
+  assert.equal(bare.platform.items[1].href, 'http://insulinapps.localhost/apps/notes/settings/connect-ai', 'Settings links to Connect AI')
 
   // An organization app without settings items keeps its four pages, with Settings on People, as before.
   const books = apexContext([{ name: 'books', title: 'Books', navigation: [{ key: 'ledger', label: 'Ledger', icon: 'list', path: '/ledger' }] }], '/apps/books/settings/users')
@@ -251,6 +267,7 @@ test("a personal app's settings shell is the person's alone: its own level 1, an
   assert.deepEqual(flat(orgModel.primary), ['Ledger'])
   assert.deepEqual(orgModel.section.groups.flatMap((group) => group.items.map((item) => item.label)), ['People', 'Integrations', 'API access', 'Connect AI'])
   assert.equal(orgModel.platform.items[1].href, 'http://insulinapps.localhost/apps/books/settings/users')
+  assert.equal(orgModel.personalApp, null, 'T-NAV-5: an organization app keeps its switcher')
 })
 
 test("an app's settings pages stack below xl, so a long organization name or the invite form can't widen the page", async () => {

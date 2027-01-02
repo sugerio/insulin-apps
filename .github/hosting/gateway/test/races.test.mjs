@@ -50,13 +50,13 @@ test('review 2, first interleaving: a sign-in that verified the old password bef
   assert.equal(version, seen.credential_version + 1)
   // ...and the sign-in's session insert, conditional on the version it verified, creates nothing.
   const created = await insertSession(h.db, {
-    idHash: sha256('late sign-in'), userId: id, activeOrgId: null, credentialVersion: seen.credential_version, now: Date.now(), expiresAt: Date.now() + DAY,
+    idHash: sha256('late sign-in'), userId: id, activeOrgId: null, credentialVersion: seen.credential_version, now: Date.now(), expiresAt: Date.now() + DAY, authenticatedAt: null,
   })
   assert.equal(created, false)
   assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', sha256('late sign-in')), 0)
   // The same insert under the current version works: the guard is the version, nothing else.
   assert.equal(await insertSession(h.db, {
-    idHash: sha256('fresh sign-in'), userId: id, activeOrgId: null, credentialVersion: version, now: Date.now(), expiresAt: Date.now() + DAY,
+    idHash: sha256('fresh sign-in'), userId: id, activeOrgId: null, credentialVersion: version, now: Date.now(), expiresAt: Date.now() + DAY, authenticatedAt: null,
   }), true)
 })
 
@@ -1077,14 +1077,14 @@ test('review N9: turning two-step sign-in on after another session replaced the 
   const [{ credential_version: version }] = await h.sql('SELECT credential_version FROM users WHERE id = ?1', id)
   // Session A started a setup and its enable read the pending secret and checked a code...
   const mine = await seal(key, `totp-setup:${sha256('session a')}`, 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP')
-  assert.ok(await setPendingSecret(h.db, id, mine, version, Date.now()))
+  assert.ok(await setPendingSecret(h.db, { userId: id, sealed: mine, verifiedVersion: version, sessionHash: sha256('session a'), now: Date.now() }))
   // ...session B started a new setup in the meantime...
   const theirs = await seal(key, `totp-setup:${sha256('session b')}`, 'KRSXG5BAMFZGK3TUKRSXG5BAMFZGK3TU')
-  assert.ok(await setPendingSecret(h.db, id, theirs, version, Date.now()))
+  assert.ok(await setPendingSecret(h.db, { userId: id, sealed: theirs, verifiedVersion: version, sessionHash: sha256('session b'), now: Date.now() }))
   // ...and A's write, conditional on the pending secret it read, changes nothing.
   const enabled = await enableMfa(h.db, {
-    userId: id, pending: mine, secret: await seal(key, 'totp', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'), verifiedVersion: version, step: timeStep(Date.now()),
-    codeHashes: [sha256('abcdefghijklmnop')], now: Date.now(),
+    userId: id, pending: mine, secret: await seal(key, 'totp', 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'), verifiedVersion: version, sessionHash: sha256('session a'),
+    step: timeStep(Date.now()), codeHashes: [sha256('abcdefghijklmnop')], now: Date.now(),
   })
   assert.equal(enabled, null)
   assert.deepEqual(await h.sql('SELECT totp_secret, totp_pending, credential_version FROM users WHERE id = ?1', id), [{ totp_secret: null, totp_pending: theirs, credential_version: version }])
@@ -1374,4 +1374,77 @@ test('S17: SCIM\'s authority between a reactivation\'s read and its join: the to
     assert.equal(await roleIn(f.orgId, id), null, `${why}: nobody added`)
     assert.equal(await count('SELECT COUNT(*) AS n FROM memberships WHERE org_id = ?1', f.orgId), 0, `${why}: nobody at all`)
   }
+})
+
+// Confirm it's you (DESIGN.md §5.1, SUG-11936): each completion is bound to its pending confirmation, in one batch.
+
+/** A confirmed person with a stale session and a pending Google confirmation for it, as the statements see them. */
+async function pendingConfirmation({ factor = false } = {}) {
+  const person = await h.user()
+  const [session] = await h.sql('SELECT id_hash, credential_version FROM sessions WHERE user_id = ?1', person.id)
+  await h.sql('UPDATE sessions SET authenticated_at = ?2 WHERE id_hash = ?1', session.id_hash, Date.now() - 20 * 60 * 1000)
+  const requestHash = sha256(randomUUID())
+  const { startConfirmationStatement, findConfirmation } = await import('../src/db/sessions.ts')
+  await startConfirmationStatement(h.db, {
+    sessionHash: session.id_hash, userId: person.id, credentialVersion: session.credential_version, method: 'google', authority: null, requestHash,
+    returnTo: '/account', now: Date.now(), expiresAt: Date.now() + 10 * 60 * 1000,
+  }).run()
+  if (factor) await h.sql('UPDATE session_confirmations SET factor_at = ?2 WHERE request_hash = ?1', requestHash, Date.now())
+  return { person, session, requestHash, row: await findConfirmation(h.db, requestHash, Date.now()) }
+}
+
+test('T-CF-8: a credential change between the provider\'s step and the code: the code step changes nothing', async () => {
+  const { completeConfirmation } = await import('../src/db/sessions.ts')
+  const { person, session, row } = await pendingConfirmation({ factor: true })
+  // The code checked, then a password reset lands: the trigger ends the confirmation, and the session's version is old.
+  await h.sql('UPDATE users SET credential_version = credential_version + 1 WHERE id = ?1', person.id)
+  const done = await completeConfirmation(h.db, { row, way: { method: 'google', email: person.email }, step: 'code', at: Date.now(), now: Date.now() })
+  assert.equal(done, false)
+  assert.ok((await h.sql('SELECT authenticated_at FROM sessions WHERE id_hash = ?1', session.id_hash))[0].authenticated_at < Date.now() - 10 * 60 * 1000)
+  // A confirmation whose first factor is older than ten minutes doesn't finish either.
+  const late = await pendingConfirmation({ factor: true })
+  await h.sql('UPDATE session_confirmations SET factor_at = ?2 WHERE request_hash = ?1', late.requestHash, Date.now() - 11 * 60 * 1000)
+  late.row.factor_at = Date.now() - 11 * 60 * 1000
+  assert.equal(await completeConfirmation(h.db, { row: late.row, way: { method: 'google', email: late.person.email }, step: 'code', at: Date.now(), now: Date.now() }), false)
+})
+
+test('T-CF-13: two completions of one confirmation at once, and its code step twice at once: exactly one succeeds', async () => {
+  const { completeConfirmation } = await import('../src/db/sessions.ts')
+  for (const step of ['provider', 'code']) {
+    const { person, session, requestHash, row } = await pendingConfirmation({ factor: step === 'code' })
+    const at = Date.now() - 1000
+    const results = await Promise.all([0, 1].map(() => completeConfirmation(h.db, { row, way: { method: 'google', email: person.email }, step, at, now: Date.now() })))
+    assert.deepEqual(results.sort(), [false, true], step)
+    assert.equal((await h.sql('SELECT authenticated_at FROM sessions WHERE id_hash = ?1', session.id_hash))[0].authenticated_at, at, step)
+    assert.equal((await h.sql('SELECT COUNT(*) AS n FROM session_confirmations WHERE request_hash = ?1', requestHash))[0].n, 0, `${step}: consumed`)
+  }
+})
+
+test('T-CON-9: two Allows at the nineteenth agent, the second\'s batch after the first\'s: the cap counted in the grant\'s own insert makes nothing', async () => {
+  const { insertPersonalGrantWithCode } = await import('../src/db/personal.ts')
+  const person = await h.user()
+  const [session] = await h.sql('SELECT id_hash FROM sessions WHERE user_id = ?1', person.id)
+  await h.sql('UPDATE sessions SET authenticated_at = ?2 WHERE id_hash = ?1', session.id_hash, Date.now())
+  const clientId = `mcp_${randomBytes(12).toString('hex')}`
+  await h.sql("INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES (?1, 'Racing Agent', '[]', ?2)", clientId, Date.now())
+  const [{ credential_version: version }] = await h.sql('SELECT credential_version FROM users WHERE id = ?1', person.id)
+  for (let n = 0; n < 19; n += 1) {
+    await h.sql(`INSERT INTO personal_grants (id, client_id, user_id, app, access, credential_version, created_at, expires_at)
+      VALUES (?1, ?2, ?3, 'journal', 'VIEWER', ?4, ?5, ?6)`, randomUUID(), clientId, person.id, version, Date.now(), Date.now() + 30 * DAY)
+  }
+  // Both Allows read nineteen live agents before either writes; then their batches run, one after the other.
+  const requests = [sha256(randomUUID()), sha256(randomUUID())]
+  for (const idHash of requests) {
+    await h.sql(`INSERT INTO oauth_requests (id_hash, session_hash, client_id, app, redirect_uri, code_challenge, state, created_at, expires_at)
+      VALUES (?1, ?2, ?3, 'journal', 'http://127.0.0.1:33418/callback', ?4, NULL, ?5, ?6)`, idHash, session.id_hash, clientId, 'c'.repeat(43), Date.now(), Date.now() + 10 * 60 * 1000)
+  }
+  const allow = (requestHash) => insertPersonalGrantWithCode(h.db, {
+    id: randomUUID(), requestHash, sessionHash: session.id_hash, access: 'VIEWER', now: Date.now(), expiresAt: Date.now() + 30 * DAY,
+    codeHash: sha256(randomUUID()), codeExpiresAt: Date.now() + 60 * 1000,
+  })
+  assert.equal(await allow(requests[0]), true)
+  assert.equal(await allow(requests[1]), false, 'the twentieth was the last')
+  assert.equal(await count("SELECT COUNT(*) AS n FROM personal_grants WHERE user_id = ?1 AND app = 'journal'", person.id), 20)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM personal_codes c JOIN personal_grants g ON g.id = c.grant_id WHERE g.user_id = ?1', person.id), 1)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM oauth_requests WHERE id_hash = ?1', requests[1]), 1, 'the second request stays open')
 })

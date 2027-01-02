@@ -31,5 +31,8 @@ describe("the part-year Form IT-203 in the Docs", () => {
     // A nonresident who itemizes is asked for the STAR credit and the premiums (N2), and Form IT-249 is named (N5).
     expect(overview).toContain("Itemizing on Form IT-196, a nonresident is asked, as a resident is, for the STAR credit and other New York property tax credits and for the long-term care insurance premiums where they can change the return (lines 6 and 41), and Finish names Form IT-249 with Form IT-203-ATT for the premiums. Taxi used to ask neither of a nonresident, which made the New York tax too low");
     expect(overview).not.toContain("Taxi doesn't yet prepare Form IT-203 for someone who lived in New York for part of the year");
+    // Nothing on Finish or the worksheet says to write them: the to-do lists them among what is still to do by hand.
+    expect(overview).toContain("Taxi doesn't fill in the dates of your move at item G: write them in yourself.");
+    expect(overview).not.toContain("Finish says to write the dates of your move at item G");
   });
 });

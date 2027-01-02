@@ -104,7 +104,7 @@ describe("a part-year resident's Form IT-203", () => {
     expect(rules.questions.get("nyNonresidentNyWages")!.help).toContain("those paid to you before you moved into New York, or earned after you moved away");
     // Finish says what Taxi's Form IT-203 stops for, a move in and a move out alike (the tax checks SUG-14865 M2, SUG-14888 N3).
     expect(rules.states.find((state) => state.title === "New York nonresident and part-year resident")!.disclosures).toContain(
-      "stops the return for pay or interest that accrued at your move but that you receive only after 2026: if you moved out of New York, pay or interest you had earned or been awarded before the move; if you moved in, pay for work outside New York State, or interest, fixed before the move. Form IT-203 for 2026 counts such an item in its Federal amount column, and for a move out in its New York State amount column too",
+      "stops the return for pay or interest that accrued at your move but that you receive only after 2026: if you moved out of New York, pay or interest you had earned or been awarded before the move (not stock options, restricted stock or restricted stock units and stock appreciation rights, which count when they are taxed federally); if you moved in, pay for work outside New York State, or interest, fixed before the move. Form IT-203 for 2026 counts such an item in its Federal amount column, and for a move out in its New York State amount column too",
     );
     expect(help).toContain("Tax Law 639");
   });
@@ -163,7 +163,7 @@ describe("a part-year resident's Form IT-203", () => {
     expect(refused(options)).toContain("a stock option, restricted stock or restricted stock units, or a stock appreciation right");
     expect(blockers(options).join(" ")).toContain("Form IT-203-F");
     expect(rules.questions.get("nyAllocatedIncome")!.help).toContain(
-      "If you lived in New York for part of 2026, answer for what you received while you lived elsewhere: what you received while a New York resident is New York's in full, stock options included (TSB-M-07(7)I)",
+      "If you lived in New York for part of 2026, answer for your wages of the time you lived elsewhere, and for stock options, restricted stock or restricted stock units and stock appreciation rights, for the income taxed federally while you lived elsewhere (at exercise or vesting, say), whenever it was granted: what was taxed while you were a New York resident is New York's in full (TSB-M-07(7)I)",
     );
   });
 
@@ -279,6 +279,8 @@ describe("what a part-year resident's Form IT-203 refuses", () => {
     const question = rules.questions.get("nyPyAccruedAfterYear")!;
     expect(question.type).toBe("choice");
     expect(question.help).toContain("If you moved out of New York: pay or interest you had earned or been awarded before the move, such as a bonus, that is paid to you only after 2026");
+    // Stock-based pay awarded before a move out doesn't accrue at the move: it counts when it is taxed federally.
+    expect(question.help).toContain("Stock options, restricted stock or restricted stock units and stock appreciation rights aren't such pay: they count when they are taxed federally, not when they were awarded (TSB-M-07(7)I)");
     expect(question.help).toContain(
       "If you moved into New York: pay for work you did outside New York State, or interest, that was fixed before the move and is paid to you only after 2026 (pay for normal workdays at home for a job based at an office in New York State isn't such pay",
     );

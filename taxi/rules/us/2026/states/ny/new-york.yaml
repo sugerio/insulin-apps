@@ -155,8 +155,10 @@ states:
           {year} were outside New York (by that year's workdays). For a part-year resident, it takes your wages and
           interest of the time you lived in New York, and your New York job's wages of the rest of the year, as you entered
           them, and stops the return for pay or interest that accrued at your move but that you receive only after {year}:
-          if you moved out of New York, pay or interest you had earned or been awarded before the move; if you moved in,
-          pay for work outside New York State, or interest, fixed before the move. Form IT-203 for {year} counts such an
+          if you moved out of New York, pay or interest you had earned or been awarded before the move (not stock options,
+          restricted stock or restricted stock units and stock appreciation rights, which count when they are taxed
+          federally); if you moved in, pay for work outside New York State, or interest, fixed before the move. Form IT-203
+          for {year} counts such an
           item in its Federal amount column, and for a move out in its New York State amount column too (Tax Law 639; Form
           IT-225, A-115), and a later year's New York return leaves it out (639(c); S-129).
         toDo:

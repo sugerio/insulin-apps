@@ -1732,7 +1732,7 @@ subtractions, a Canadian employer's wages, the earned income credit (part of it 
 another state taxed while you lived in New York (Form IT-112-R), three states in the year or two separate times in New
 York, amounts entered that are more than the federal ones, pay or interest accrued at the move and received only after
 the year, income New York allocates otherwise, and a couple filing jointly either of whom was a part-year
-resident (their joint Form IT-203). Finish says to write the dates of your move at item G.
+resident (their joint Form IT-203). Taxi doesn't fill in the dates of your move at item G: write them in yourself.
 
 **A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
 IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67

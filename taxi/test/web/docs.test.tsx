@@ -56,7 +56,8 @@ describe("the in-app Docs", () => {
     const settings = (screen.getByRole("article").textContent ?? "").replace(/\s+/g, " ");
     expect(settings).toMatch(/Settings is at the foot of the navigation, after Docs\. Select it to open its first page, Sharing/);
     expect(settings).toMatch(/Settings isn't a page of its own/);
-    expect(settings).toMatch(/Taxi doesn't offer them yet\. When it does, each appears under Settings after Sharing, for you alone/);
+    expect(settings).toMatch(/Taxi offers Connect AI, for your own AI agents \(see Sharing and access\), and lists it under Settings after Sharing, for you alone/);
+    expect(settings).toMatch(/Integrations and API access it doesn't offer yet/);
     expect(settings).toMatch(/Taxi has no People page/);
     cleanup();
 
@@ -66,10 +67,21 @@ describe("the in-app Docs", () => {
     expect(sharing).toMatch(/Select Settings in the navigation: it opens Sharing/);
     expect(sharing).toMatch(/on the Sharing page under Settings/);
     expect(sharing).not.toMatch(/Taxi has no Settings/);
+    // What a person's own AI agents and API clients reach: every profile they open, capped at their access, never sharing.
+    expect(sharing).toMatch(/never with more than its access or your role on that profile: the lower of the two/);
+    expect(sharing).toMatch(/No agent or API client shares a profile, changes or removes a share, leaves one, or sees who else a profile is shared with/);
+    expect(sharing).toMatch(/the people you share it with can open it with their own AI agents and API clients too, never with more than the role you gave them/);
+    expect(sharing).toMatch(/AI agents and API clients, whoever's they are, may ask for at most 50 of them/);
+    expect(sharing).not.toMatch(/can't connect to Taxi yet/);
 
     const page = (name: string) => readFileSync(resolve(import.meta.dirname, `../../docs/public/${name}.md`), "utf8").replace(/\s+/g, " ");
     expect(page("roles-and-access")).toMatch(/1\. Select \*\*Settings\*\* in Taxi's navigation: it opens \*\*Sharing\*\*/);
     expect(page("roles-and-access")).not.toMatch(/Taxi has no settings pages on Insulin Apps/);
+    expect(page("roles-and-access")).toMatch(/never with more than its access or your role on that profile, whichever is lower/);
+    expect(page("roles-and-access")).not.toMatch(/can't connect to Taxi yet/);
+    expect(page("api")).toMatch(/\| `GET \/api\/shares` \| View returns \| .* Browser only\. \|/);
+    expect(page("api")).not.toMatch(/can't connect to it yet/);
+    expect(page("overview")).not.toMatch(/can't connect to Taxi yet/);
     expect(page("overview")).toMatch(/Taxi's navigation has \*\*Returns\*\* and \*\*Profile\*\*, then \*\*Docs\*\* and \*\*Settings\*\*\. Settings opens \*\*Sharing\*\*/);
   });
 

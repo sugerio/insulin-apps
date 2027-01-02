@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ApiCatalog, type CreatedShare, type Me, type Person, type ProfileList, type Share, type ShareList } from "#shared";
-import { ADMIN, EDITOR, OTHER, OWNER, VIEWER, startServer, withProfileParam, type Identity, type TestServer } from "../support/server.ts";
+import { ADMIN, EDITOR, OTHER, OWNER, VIEWER, agentOf, startServer, withProfileParam, type Identity, type TestServer } from "../support/server.ts";
 
 let server: TestServer;
 beforeEach(async () => {
@@ -267,20 +267,19 @@ describe("sharing", () => {
     expect(me.profile.id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it("is done in the browser only: an AI agent or API client can't share, change or remove", async () => {
+  it("is done in the browser only: an AI agent or API client can't share, change, remove, or see who has access", async () => {
     await seed();
-    const viaApi = { ...OWNER, via: "api" };
-    const viaMcp = { ...OWNER, via: "mcp" };
+    const viaApi = agentOf(OWNER, "api", "EDITOR");
+    const viaMcp = agentOf(OWNER, "mcp", "EDITOR");
     expect((await server.call("POST", "/api/shares", { as: viaApi, body: { email: "pat@example.test", role: "VIEWER" } })).status).toBe(403);
     expect((await server.call("POST", "/api/shares", { as: viaMcp, body: { email: "pat@example.test", role: "VIEWER" } })).status).toBe(403);
     const { share } = await json<CreatedShare>(server.call("POST", "/api/shares", { body: { email: "pat@example.test", role: "VIEWER" } }));
     expect((await server.call("PATCH", `/api/shares/${share.id}`, { as: viaMcp, body: { role: "ADMIN" } })).status).toBe(403);
     expect((await server.call("DELETE", `/api/shares/${share.id}`, { as: viaApi })).status).toBe(403);
-    // They can still see who has access, and their catalog leaves the browser-only routes out.
-    expect((await server.call("GET", "/api/shares", { as: viaMcp })).status).toBe(200);
+    // Nor who else has it: their catalog leaves every share route out.
+    expect((await server.call("GET", "/api/shares", { as: viaMcp })).status).toBe(403);
     const paths = (await json<ApiCatalog>(server.call("GET", "/api/catalog", { as: viaMcp }))).endpoints.map((endpoint) => `${endpoint.method} ${endpoint.path}`);
-    expect(paths).toContain("GET /api/shares");
-    expect(paths.filter((path) => /^(POST|PATCH|DELETE) \/api\/shares/.test(path))).toEqual([]);
+    expect(paths.filter((path) => path.includes("/api/shares"))).toEqual([]);
   });
 
   it("lets someone leave a profile shared with them, and then it is closed to them", async () => {

@@ -75,6 +75,25 @@ leaving is recorded, with who did it and when.
 
 ## AI agents and API clients
 
-AI agents (MCP) and API clients can't connect to Taxi yet, because it isn't an organization's app: it is used in the
-browser. Its API is published at `GET /api/catalog`; see [Taxi API](/docs/taxi/api). When agents can connect, sharing
-will still be done in the browser only.
+You can connect your own AI agents (MCP) to Taxi from **Connect AI** under Settings, Insulin Apps' own page, with
+**Viewer** or **Editor** access, and disconnect them there. Your own API clients follow the same rules once Insulin Apps
+offers API access for Taxi.
+
+An agent or API client reaches your own profile and every profile shared with you, never with more than its access or
+your role on that profile, whichever is lower:
+
+| Your role on the profile | With Viewer access | With Editor access |
+|---|---|---|
+| Owner or Admin | Reads | Reads and prepares |
+| Editor | Reads | Reads and prepares |
+| Viewer | Reads | Reads |
+
+No agent or API client shares a profile, changes or removes a share, leaves one, or sees who else a profile is shared
+with: that is done in the browser. Each change one makes is recorded with which agent or client made it. AI reads up to
+100 files a day for each profile, and agents and API clients may ask for at most 50 of them.
+
+**If you own a profile,** the people you share it with can open it with their own AI agents and API clients too, never
+with more than the role you gave them. Their agents may send what they read to other services, as they could with a
+copy they download. Taxi checks the share at every request, so changing their role or removing them applies from their
+next request. The Sharing page says so, and Returns tells you once while your profile is shared, until you dismiss it in
+that browser. Taxi's API is published at `GET /api/catalog`; see [Taxi API](/docs/taxi/api).

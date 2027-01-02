@@ -11,9 +11,16 @@ The list for any caller is `GET /api/catalog`, which returns only what that call
 
 The base URL is `https://taxi.insulinapps.com`, and every endpoint is under `/api/`.
 
-Taxi is a personal app (see [Sharing and access](/docs/taxi/roles-and-access)): it is used in the browser, by a person
-signed in to Insulin Apps, and AI agents (MCP) and OAuth clients can't connect to it yet. Calls are made with the
-person's Insulin Apps session.
+Taxi is a personal app (see [Sharing and access](/docs/taxi/roles-and-access)): a person signed in to Insulin Apps uses
+it in the browser, with their Insulin Apps session, and can connect their own AI agents (MCP) from Connect AI, with
+Viewer or Editor access. Their own API clients follow the same rules once Insulin Apps offers API access for Taxi.
+
+An AI agent or API client acts for its person: it reaches their own profile and every profile shared with them, with
+the lower of its access and their role on each (Viewer access reads; Editor access prepares too), and never shares or
+lists a profile's shares. Taxi checks the share at every request, so a change of role or a removed share applies from
+the next one. Each change it makes is recorded with its client id. Before anything else, Taxi refuses a request from an
+agent or API client whose access isn't exactly Viewer or Editor (401 when Insulin Apps' own check doesn't know the
+role, 403 for Admin), or that doesn't say which client it is (403).
 
 ## Profiles and roles
 
@@ -34,8 +41,8 @@ table names what each endpoint needs:
 |---|---|---|
 | `GET /api/me` | any | Who is calling, the profile open (`profile`: its `id`, `owner` and whether it is `own`), their role on it and its permissions. |
 | `GET /api/catalog` | any | The endpoints the caller may use, with request bodies and query parameters as JSON Schema, the two that answer with a file included. |
-| `GET /api/profiles` | any | The profiles you can open: your own first (its `id` is null until something is saved in it), then each one shared with you, with its owner and your role. Takes no `?profile=`. |
-| `GET /api/shares` | View returns | Whose the profile is (`owner`) and everyone it is shared with (`shares`: `id`, `email`, `role`, `invitedBy`, `createdAt`, `updatedAt`). |
+| `GET /api/profiles` | any | The profiles you can open: your own first (its `id` is null until something is saved in it), then each one shared with you, with its owner, your role and what you may do there (`permissions`: an AI agent's or API client's are capped at its access). Takes no `?profile=`. |
+| `GET /api/shares` | View returns | Whose the profile is (`owner`) and everyone it is shared with (`shares`: `id`, `email`, `role`, `invitedBy`, `createdAt`, `updatedAt`). Browser only. |
 | `POST /api/shares` | Share | Share the profile with someone: `{"email", "role"}`, `role` being `ADMIN`, `EDITOR` or `VIEWER`. The address is kept in lower case. Answers 201 with the share and `emailed` (whether the e-mail telling them could be sent). Refused with 409 for the owner's own address, someone it is shared with already, or a 21st person. Browser only. |
 | `PATCH /api/shares/{id}` | Share | Change someone's role: `{"role"}`. Browser only. |
 | `DELETE /api/shares/{id}` | View returns | Stop sharing with someone. The owner and admins remove anyone; anyone removes their own share, to leave the profile. Answers 204. Browser only. |

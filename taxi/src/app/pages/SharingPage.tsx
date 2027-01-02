@@ -25,12 +25,14 @@ import { profileName } from "../auth/access.ts";
 import { Banner, ResourceView } from "../components/Feedback.tsx";
 import { Page, PageHead } from "../components/Page.tsx";
 import { openProfile } from "../lib/profile.ts";
+import { SHARED_WITH_YOU_REACH, SHARE_REACH, shareReachOf } from "../lib/share-reach.ts";
 import { useResource } from "../lib/useResource.ts";
 
 // `/sharing`, under Settings in the navigation: who can open the profile that is open, and the profiles shared with
 // you. Taxi is a personal app: the owner (and the admins they share it with) give other people a role on their profile
 // by e-mail address. Everyone it is shared with sees who else has it; anyone can leave a profile shared with them.
-// Sharing is done in the browser.
+// Sharing is done in the browser. A share reaches the person's own AI agents and API clients too, capped at its role
+// (lib/share-reach.ts says so on this page).
 
 type Notice = { kind: "success" | "warning" | "error"; text: string };
 
@@ -85,6 +87,7 @@ function PeopleWithAccess({ me, data, onChanged, onNotice }: {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {canShare(me) ? <p className="mb-3 text-sm text-muted-foreground">{SHARE_REACH}</p> : null}
         <Table>
           <TableHeader>
             <TableRow>
@@ -248,7 +251,9 @@ function ShareForm({ me, onShared, onNotice }: { me: Me; onShared: () => Promise
             </NativeSelect>
           </div>
           <Button type="submit" disabled={busy}>{busy ? "Sharing…" : "Share"}</Button>
-          <p id={roleHelp} className="text-sm text-muted-foreground @md:col-span-3">{SHARE_ROLE_LABELS[role]}: {SHARE_ROLE_DESCRIPTIONS[role]}</p>
+          <p id={roleHelp} className="text-sm text-muted-foreground @md:col-span-3">
+            {SHARE_ROLE_LABELS[role]}: {SHARE_ROLE_DESCRIPTIONS[role]} {shareReachOf(SHARE_ROLE_LABELS[role])}
+          </p>
         </form>
       </CardContent>
     </Card>
@@ -262,7 +267,9 @@ function SharedWithYou({ me, profiles }: { me: Me; profiles: ProfileSummary[] })
       <CardHeader>
         <CardTitle><h2 className="text-base font-semibold">Shared with you</h2></CardTitle>
         <CardDescription>
-          {profiles.length ? "Other people's returns you can open. Switch between them from the menu at the top of the navigation." : "Nobody has shared their returns with you."}
+          {profiles.length
+            ? `Other people's returns you can open. Switch between them from the menu at the top of the navigation. ${SHARED_WITH_YOU_REACH}`
+            : "Nobody has shared their returns with you."}
         </CardDescription>
       </CardHeader>
       {profiles.length ? (

@@ -12,6 +12,11 @@ export const SECRET_NAME = "TAXI_ANTHROPIC_API_KEY";
 
 /** Files AI reads for one profile in a day: everyone shares the app's key, so one profile can't use it up. */
 export const AI_READS_PER_DAY = 100;
+/**
+ * Of those, the most that AI agents and API clients may ask for together (uploads and reading again over `mcp` and
+ * `api`), whoever's they are, so software can't use up a profile's day before the people who prepare it in the browser.
+ */
+export const AI_AGENT_READS_PER_DAY = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function apiKey(): string | undefined {
@@ -26,11 +31,12 @@ export function platformReader(caller: Caller, db: D1Database, now: number): Sli
 }
 
 /**
- * `reader`, limited to `limit` files a day for the caller's open profile. Each read claims a row in `ai_reads` first, in
- * one statement that counts the profile's last day and inserts only under the cap, so reads that arrive together can't
- * all pass. A claim stands whatever becomes of the file (replaced, not saved, deleted, failed): the model was called.
+ * `reader`, limited to `limit` files a day for the caller's open profile, of which AI agents and API clients may ask for
+ * `agentLimit`. Each read claims a row in `ai_reads` first, with how it was asked for, in one statement that counts the
+ * profile's last day and inserts only under both caps, so reads that arrive together can't pass either. A claim stands
+ * whatever becomes of the file (replaced, not saved, deleted, failed): the model was called.
  */
-export function capReads(reader: SlipReader, caller: Caller, db: D1Database, now: number, limit = AI_READS_PER_DAY): SlipReader {
+export function capReads(reader: SlipReader, caller: Caller, db: D1Database, now: number, limit = AI_READS_PER_DAY, agentLimit = AI_AGENT_READS_PER_DAY): SlipReader {
   return {
     async read(file, context) {
       const since = now - DAY_MS;
@@ -38,16 +44,23 @@ export function capReads(reader: SlipReader, caller: Caller, db: D1Database, now
         db.prepare("DELETE FROM ai_reads WHERE org_id = ? AND read_at <= ?").bind(caller.owner, since),
         db
           .prepare(
-            `INSERT INTO ai_reads (id, org_id, read_at)
-             SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM ai_reads WHERE org_id = ?2 AND read_at > ?4) < ?5
+            `INSERT INTO ai_reads (id, org_id, read_at, access_via)
+             SELECT ?1, ?2, ?3, ?6
+             WHERE (SELECT COUNT(*) FROM ai_reads WHERE org_id = ?2 AND read_at > ?4) < ?5
+               AND (?6 = 'browser' OR (SELECT COUNT(*) FROM ai_reads WHERE org_id = ?2 AND read_at > ?4 AND access_via <> 'browser') < ?7)
              RETURNING id`,
           )
-          .bind(crypto.randomUUID(), caller.owner, now, since, limit),
+          .bind(crypto.randomUUID(), caller.owner, now, since, limit, caller.accessVia, agentLimit),
       ]);
-      if (!claimed?.results.length) {
-        return { kind: "not_available", message: `AI has read ${limit} files for this profile today, as many as it reads in a day. Try again tomorrow, or enter the slip's boxes by hand.` };
+      if (claimed?.results.length) return reader.read(file, context);
+      const day = await db.prepare("SELECT COUNT(*) AS n FROM ai_reads WHERE org_id = ? AND read_at > ?").bind(caller.owner, since).first<{ n: number }>();
+      if (caller.accessVia !== "browser" && (day?.n ?? 0) < limit) {
+        return {
+          kind: "not_available",
+          message: `AI agents and API clients have had AI read ${agentLimit} files for this profile today, as many as they may in a day. Try again tomorrow, upload it in Taxi in the browser, or enter the slip's boxes by hand.`,
+        };
       }
-      return reader.read(file, context);
+      return { kind: "not_available", message: `AI has read ${limit} files for this profile today, as many as it reads in a day. Try again tomorrow, or enter the slip's boxes by hand.` };
     },
   };
 }

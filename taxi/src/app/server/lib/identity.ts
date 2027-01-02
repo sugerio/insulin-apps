@@ -2,14 +2,15 @@ import { getCurrentUser } from "@fours/app/server";
 import {
   PROFILE_PARAM,
   accessViaSchema,
+  effectivePermissions,
   emailSchema,
-  rolePermissions,
   type AccessVia,
+  type AgentAccess,
   type Permission,
   type ProfileRole,
 } from "#shared";
 import { readAppEnv } from "#platform";
-import { notFound, validation } from "./http.ts";
+import { forbidden, notFound, validation } from "./http.ts";
 
 // Who is calling, from the platform's headers, and which tax profile they act on. With `isScheduleTick`, the only code
 // that reads identity headers.
@@ -18,6 +19,11 @@ import { notFound, validation } from "./http.ts";
 // Insulin Apps, whatever their organizations, as the app's admin, and sends no organization role. The person is known
 // by their e-mail address: their own profile is the one whose owner is that address, and a profile shared with them
 // names that address. No organization's owners or admins have any say here.
+//
+// The person's own AI agents (`mcp`) and API clients (`api`) reach the same profiles, as Taxi opts in with
+// `agentAccess` (package.json, DESIGN.md §2.6): the gateway sends the access the person gave each as the app role, and
+// its id. Taxi refuses any other role or a malformed id before a route runs, and caps the role on the profile opened at
+// that access (`effectivePermissions`).
 
 export interface Person {
   userId: string;
@@ -25,6 +31,10 @@ export interface Person {
   email: string;
   name: string | null;
   accessVia: AccessVia;
+  /** On `mcp` and `api`, the access the person gave their agent or client, which caps what it may do; null in the browser. */
+  cap: AgentAccess | null;
+  /** On `mcp` and `api`, the agent's or client's id, opaque, recorded with each change it makes; null in the browser. */
+  clientId: string | null;
   /** The local preview's stand-in owner (dev server only, never in a build). */
   preview: boolean;
   /**
@@ -99,14 +109,36 @@ export function readPerson(request: Request): Person | null {
   if (current.organizationId.length < 1 || current.organizationId.length > 128) return null;
   const email = emailSchema.safeParse(current.email ?? "");
   if (!email.success) return null;
+  // The one reading of the channel, which the cap, the client id, the audit and the AI reads' count all follow.
+  const accessVia = readAccessVia(request);
+  const agent = accessVia === "browser" ? null : readAgent(request);
   return {
     userId: current.userId,
     email: email.data,
     name: current.name?.slice(0, 200) ?? null,
-    accessVia: readAccessVia(request),
+    accessVia,
+    cap: agent?.cap ?? null,
+    clientId: agent?.clientId ?? null,
     preview,
     tenantId: current.organizationId,
   };
+}
+
+/** An agent's or API client's id as Taxi keeps it: opaque, never parsed (`mcp_…` from G2, `ia_psa_…` from G3). */
+const CLIENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * On `mcp` and `api`, the access the person gave their agent or client (`x-suger-app-role`, exactly VIEWER or EDITOR)
+ * and its id (`x-suger-client-id`), as the gateway sends them, read from the raw headers. Anything else is refused, so
+ * no route runs: getCurrentUser already turns away a role it doesn't know (a 401), and this the ones it knows that no
+ * agent or client is given (ADMIN, and the console's OWNER and USER), and a missing or malformed id (403).
+ */
+function readAgent(request: Request): { cap: AgentAccess; clientId: string } {
+  const role = request.headers.get("x-suger-app-role");
+  if (role !== "VIEWER" && role !== "EDITOR") throw forbidden("AI agents and API clients reach Taxi only as Viewer or Editor");
+  const clientId = request.headers.get("x-suger-client-id");
+  if (clientId === null || !CLIENT_ID.test(clientId)) throw forbidden("This AI agent or API client isn't identified");
+  return { cap: role, clientId };
 }
 
 /** The profile a request names (`?profile=<id>`), or null for the caller's own. A malformed id is a 400. */
@@ -150,6 +182,7 @@ export async function openProfile(db: D1Database, person: Person, requested: str
   return asCaller(person, { owner: row.owner, profileId: row.id, ownerName: row.owner_name, role: row.role });
 }
 
+/** The caller on a profile: its role's permissions, capped at an agent's or API client's access (shared/access.ts). */
 function asCaller(person: Person, profile: { owner: string; profileId: string | null; ownerName: string | null; role: ProfileRole }): Caller {
-  return { ...person, ...profile, permissions: new Set(rolePermissions(profile.role)) };
+  return { ...person, ...profile, permissions: new Set(effectivePermissions(profile.role, person.accessVia, person.cap)) };
 }

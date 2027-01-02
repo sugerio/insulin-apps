@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailSchema, profileRoleSchema, shareRoleSchema } from "./access.ts";
+import { emailSchema, permissionSchema, profileRoleSchema, shareRoleSchema } from "./access.ts";
 
 // Sharing a tax profile: the owner (or an Admin of it) gives someone else a role on it by their e-mail address. They
 // sign in to Insulin Apps with that address and find it under "Shared with you"; nothing else is needed to accept.
@@ -13,6 +13,8 @@ export const profileSummarySchema = z.strictObject({
   own: z.boolean(),
   /** Your role on it. */
   role: profileRoleSchema,
+  /** What you may do on it: your role's permissions, capped by your AI agent's or API client's access when it asks. */
+  permissions: z.array(permissionSchema),
   /** When it was shared with you (epoch milliseconds); null for your own. */
   sharedAt: z.number().int().nullable(),
 });

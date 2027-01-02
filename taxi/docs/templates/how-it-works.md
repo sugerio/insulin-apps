@@ -43,7 +43,8 @@ new version of it that Taxi reads.
 
 Each uploaded file (PDF, PNG or JPEG, up to 10 MiB) is sent on its own to Anthropic's Claude, with Insulin Apps' own
 Anthropic key for Taxi, which Insulin Apps keeps as one of the app's secrets. AI reads up to 100 files a day for each
-profile, so that everyone using the one key gets their turn. Every file it reads counts, whatever becomes of it (read
+profile, so that everyone using the one key gets their turn, and at most 50 of them for AI agents and API clients, so
+that software can't use up a profile's day. Every file it reads counts, whatever becomes of it (read
 again, replaced by one of the same name, not saved because its slips are already in the year, or deleted); past that, a
 file is stored but not read, and says so.
 Without the key, files are stored but not read, and slips can be typed in by hand.

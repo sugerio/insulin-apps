@@ -85,6 +85,8 @@ export function createApp(options: AppOptions = {}) {
   });
 
   if (options.enforceSameOrigin ?? !import.meta.env.DEV) app.use("/api/*", requireSameOrigin());
+  // Who is calling, before any route: through an AI agent or API client, refused here unless its access and id are as
+  // the gateway sends them (identity.ts readAgent), so no route runs for it.
   app.use("/api/*", async (c, next) => {
     const person = readPerson(c.req.raw);
     if (!person) return c.json({ error: { code: "unauthenticated", message: "Open this app from Insulin Apps" } }, 401);
@@ -107,7 +109,8 @@ export function createApp(options: AppOptions = {}) {
   function mount<R extends AnyRoute>(route: R, handle: (call: Call<R>) => Promise<Answer<R>>) {
     app.on(route.method, route.path, async (c: Context<AppEnv>) => {
       const caller = await callerOf(c, route.profile !== false);
-      // Sharing is for people in the browser: AI agents and API clients use what is shared with them (AGENTS.md).
+      // Sharing is for people in the browser: AI agents and API clients use what is shared with them, and don't see with
+      // whom else (AGENTS.md).
       if ("browserOnly" in route && route.browserOnly && caller.accessVia !== "browser") throw forbidden("Sharing is done in the browser, by a person");
       if (route.permission && !caller.permissions.has(route.permission)) {
         throw forbidden(forbiddenMessage(route.permission));

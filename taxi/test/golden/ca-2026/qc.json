@@ -85,7 +85,11 @@
 "year":2026,
 "people":[{"id":"p1","name":"Raphaël Cloutier","role":"self","birthDate":"1996-02-11","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasDisability":true,"qcWorkPremiumStudent":"yes","qcWorkPremiumChild":false}}},
+"answers":{
+"p1":{
+"differ":{"hasDisability":true,"qcWorkPremiumStudent":"yes","qcWorkPremiumChild":false,"qcScheduleDLivedAlone":false}
+}
+},
 "slips":[
 {
 "id":"p1t4",
@@ -145,7 +149,15 @@
 "people":[{"id":"p1","name":"Benoît Lévesque","role":"self","birthDate":"1986-09-03","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
 "answers":{
-"p1":{"differ":{"hasDisability":true,"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"no"}}
+"p1":{
+"differ":{
+"hasDisability":true,
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"no",
+"qcScheduleDLivedAlone":false
+}
+}
 },
 "slips":[
 {
@@ -198,7 +210,7 @@
 }
 },
 "qc-adapted-work-premium-turned-18-in-december":{
-"about":"Someone in Quebec with a severe and prolonged impairment who turned 18 on December 15, 2026, with $10,000 of employment income (a T4 and its RL-1 with no pensionable earnings, boxes 26 and G: no QPP before the month after the 18th birthday, EI at 1.30%, QPIP at 0.430%) and a parent's group drug plan all year. Their parent received the supplement for handicapped children for them for all 12 months (qcHandicappedSupplement untilBirthday), so line 376 is $4,208 less 12 × $350.67, nil. Column 2 of Schedule P still applies: the adapted work premium tests the certified impairment (Taxation Act s. 1029.8.116.5.0.1, second paragraph, c, which refers to the first paragraph of s. 752.0.14), not the prorated amount. Column 1 is 11.6% of $10,000 less $2,400, $881.60; column 2 is 13.6% of $10,000 less $1,200, $1,196.80; family income is under the caps, so there is no reduction, and line 87 is the greater. But the supplement is part of the Family Allowance, received for them for December, and they turned 18 on December 15, not before December 1: someone another person counts as their child that way isn't an eligible individual (Taxation Act 1029.8.116.1, paragraph a; TP-1 guide, line 456), so line 456 is 0 (qcCountedAsChild). Quebec tax is nil (the basic amount's credit is more than the tax), so there is no refund. Taxi Tax Analyst's case A on SUG-14184. Synthetic data.",
+"about":"Someone in Quebec with a severe and prolonged impairment who turned 18 on December 15, 2026, with $10,000 of employment income (a T4 and its RL-1 with no pensionable earnings, boxes 26 and G: no QPP before the month after the 18th birthday, EI at 1.30%, QPIP at 0.430%) and a parent's group drug plan all year. Their parent received the supplement for handicapped children for them for all 12 months (qcHandicappedSupplement untilBirthday), so line 376 is $4,208 less 12 × $350.67, nil. Column 2 of Schedule P still applies: the adapted work premium tests the certified impairment (Taxation Act s. 1029.8.116.5.0.1, second paragraph, c, which refers to the first paragraph of s. 752.0.14), not the prorated amount. Column 1 is 11.6% of $10,000 less $2,400, $881.60; column 2 is 13.6% of $10,000 less $1,200, $1,196.80; family income is under the caps, so there is no reduction, and line 87 is the greater. But the supplement is part of the Family Allowance, received for them for December, and they turned 18 on December 15, not before December 1: someone another person counts as their child that way isn't an eligible individual (Taxation Act 1029.8.116.1, paragraph a; TP-1 guide, line 456), so line 456 is 0 (qcCountedAsChildChoice, Yes). Quebec tax is nil (the basic amount's credit is more than the tax), so there is no refund. Taxi Tax Analyst's case A on SUG-14184. Synthetic data.",
 "input":{
 "year":2026,
 "people":[{"id":"p1","name":"Éloïse Bergeron","role":"self","birthDate":"2008-12-15","province":"QC"}],
@@ -211,7 +223,8 @@
 "qcHandicappedSupplement":"untilBirthday",
 "qcWorkPremiumChild":false,
 "qcWorkPremiumStudent":"no",
-"qcCountedAsChild":true
+"qcCountedAsChildChoice":"yes",
+"qcScheduleDLivedAlone":false
 }
 }
 },
@@ -273,7 +286,8 @@
 "childCareExpenses":"14000",
 "dependantNetIncome":"0",
 "eligibleDependantInYear":true,
-"childCareOtherSupporter":"no"
+"childCareOtherSupporter":"no",
+"qcScheduleDLivedAlone":true
 }
 }
 },
@@ -478,7 +492,9 @@
 {"id":"d2","name":"Éli Lapointe","birthDate":"2021-01-01","answers":{"qcDrugDependentChild":true}}
 ]
 },
-"answers":{"p1":{"differ":{"qcLivedAlone":true,"childActivityFees":"600","dependantNetIncome":"0"}}},
+"answers":{
+"p1":{"differ":{"qcLivedAlone":true,"childActivityFees":"600","dependantNetIncome":"0","qcScheduleDLivedAlone":true}}
+},
 "slips":[
 {
 "id":"s1",
@@ -522,8 +538,15 @@
 ],
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}},
-"p2":{"differ":{"hasDisability":true,"qcWorkPremiumStudent":"no"}}
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{"differ":{"hasDisability":true,"qcWorkPremiumStudent":"no","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -788,7 +811,7 @@
 {"id":"d2","name":"Zoé Côté","birthDate":"2008-12-20","answers":{"qcDrugDependentChild":true}}
 ]
 },
-"answers":{"p1":{"differ":{"qcChildTransfer":"3000"}}},
+"answers":{"p1":{"differ":{"qcChildTransfer":"3000","qcScheduleDLivedAlone":false}}},
 "slips":[
 {
 "id":"s1",
@@ -836,7 +859,7 @@
 "maritalStatus":"single",
 "dependants":[{"id":"d1","name":"Léa Gagnon","birthDate":"2014-04-22","answers":{"qcDrugDependentChild":false}}]
 },
-"answers":{"p1":{"differ":{"qcLivedAlone":true,"dependantNetIncome":"0"}}},
+"answers":{"p1":{"differ":{"qcLivedAlone":true,"dependantNetIncome":"0","qcScheduleDLivedAlone":true}}},
 "slips":[
 {
 "id":"s1",
@@ -884,7 +907,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Antoine Roy","role":"self","birthDate":"1986-06-25","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"absent":["childProvincialTuitionTransfer"]}},
+"answers":{"p1":{"differ":{"qcScheduleDLivedAlone":false},"absent":["childProvincialTuitionTransfer"]}},
 "slips":[
 {
 "id":"s1",
@@ -1076,7 +1099,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Mireille Tremblay","role":"self","birthDate":"1992-05-14","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"donations":"300"},"absent":["childProvincialTuitionTransfer"]}},
+"answers":{
+"p1":{"differ":{"donations":"300","qcScheduleDLivedAlone":false},"absent":["childProvincialTuitionTransfer"]}
+},
 "slips":[
 {
 "id":"s1",
@@ -1278,7 +1303,8 @@
 "selfEmploymentGross":"131000",
 "selfEmploymentExpenses":"26000",
 "loggingTax":false,
-"qcHsfSectorBusiness":"no"
+"qcHsfSectorBusiness":"no",
+"qcScheduleDLivedAlone":false
 },
 "absent":["childProvincialTuitionTransfer"]
 }
@@ -1425,7 +1451,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Maëlle Fortin","role":"self","birthDate":"2008-07-15","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"hasDisability":true,"qcGroupDrugPlan":true,"qcHandicappedSupplement":"untilBirthday"}}},
+"answers":{
+"p1":{
+"differ":{
+"hasDisability":true,
+"qcGroupDrugPlan":true,
+"qcHandicappedSupplement":"untilBirthday",
+"qcScheduleDLivedAlone":false
+}
+}
+},
 "slips":[
 {"id":"s1","person":"p1","type":"T5","issuer":"Fiducie Fortin","boxes":{"13":"28000.00"}},
 {"id":"s2","person":"p1","type":"RL3","issuer":"Fiducie Fortin","boxes":{"D":"28000.00"}}
@@ -1450,6 +1485,99 @@
 }
 }
 },
+"qc-living-alone-spouse-in-care-centre":{
+"about":"A Quebec couple of 82 and 80, both returns prepared: Monique has lived in a residential and long-term care centre (CHSLD) since 2024 because of her illness, not a breakdown, so they are still spouses (TP-1 guide, line 12, example 5), and Réjean lived alone at home all year. He enters $2,172 on Schedule B line 20 (Taxation Act s. 752.0.7.4(a)(i); guide, line 361, couple living apart for a reason other than a breakdown) with both age amounts and both retirement income amounts, less 18.75% of family income over $42,955; and Schedule D line 12 is Yes for him. OAS and pension plans (T4A and RL-2), a retirees' group drug plan all year, the senior assistance credit for two. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Réjean Pelletier","role":"self","birthDate":"1944-03-02","province":"QC"},
+{"id":"p2","name":"Monique Pelletier","role":"spouse","birthDate":"1946-11-09","province":"QC"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{
+"differ":{"qcLivedAlone":true,"qcGroupDrugPlan":true,"qcScheduleDLivedAlone":true,"qcSeniorAssistanceStatus":"yes"}
+},
+"p2":{"differ":{"qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false}}
+},
+"slips":[
+{"id":"s1","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"9800.00","19":"9800.00"}},
+{"id":"s2","person":"p1","type":"T4A","issuer":"Régime de retraite Hydro","boxes":{"016":"45000.00","022":"5000.00"}},
+{"id":"s3","person":"p1","type":"RL2","issuer":"Régime de retraite Hydro","boxes":{"A":"45000.00","J":"4000.00"}},
+{"id":"s4","person":"p2","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"9800.00","19":"9800.00"}},
+{"id":"s5","person":"p2","type":"T4A","issuer":"Régime de retraite Hydro","boxes":{"016":"6000.00"}},
+{"id":"s6","person":"p2","type":"RL2","issuer":"Régime de retraite Hydro","boxes":{"A":"6000.00"}}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"54800",
+"TP1.275":"54800",
+"QC.family":"70600",
+"QCB.18":"27645",
+"QCB.20":"2172",
+"QCB.22":"3986",
+"QCB.23":"3986",
+"QCB.27":"3541",
+"QCB.28":"3541",
+"QCB.30":"17226",
+"QCB.31":"5183.44",
+"QCB.32":"12042.56",
+"TP1.361":"12042.56",
+"TP1.377":"30994.56",
+"TP1.377_1":"4339.24",
+"TP1.401":"7694.75",
+"TP1.413":"3355.51",
+"TP1.431":"441.28",
+"TP1.432":"2914.23",
+"TP1.446":"150",
+"QC.seniorAssistance":"2665.32",
+"TP1.463":"2665.32",
+"TP1.450":"3064.23",
+"QCD.12":"1",
+"TP1.474":"3601.09"
+},
+"p2":{"T1.15000":"15800","TP1.275":"15800","TP1.361":"0","TP1.430":"-441.28","TP1.432":"0","QCD.12":"0"}
+}
+},
+"qc-living-alone-with-adult-student-child":{
+"about":"A grandparent in Quebec, 66, divorced, living all year with their grandson, 20, a full-time university student (RL-8): Schedule B line 20 counts them as living alone ($2,172; Taxation Act s. 752.0.7.4(a)(i), which lets in a grandchild who is an eligible student), but Schedule D line 12 does not, as everyone they lived with must be under 18 (s. 1029.8.116.16), so Schedule D line 12 is No (qcScheduleDLivedAlone). Line 21 (the single-parent supplement) needs a child of the filer, so it does not apply. A pension plan life annuity (T4A and RL-2) and a group drug plan all year. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Dominique Ouellet","role":"self","birthDate":"1960-10-10","province":"QC"}],
+"family":{"maritalStatus":"divorced","dependants":[{"id":"d1","name":"Félix Ouellet","birthDate":"2006-09-01"}]},
+"answers":{"p1":{"differ":{"qcLivedAlone":true,"qcGroupDrugPlan":true,"qcScheduleDLivedAlone":false}}},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4A",
+"issuer":"Régime de retraite des pompiers",
+"boxes":{"016":"40000.00","022":"4000.00"}
+},
+{"id":"s2","person":"p1","type":"RL2","issuer":"Régime de retraite des pompiers","boxes":{"A":"40000.00","J":"3500.00"}}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"40000",
+"TP1.275":"40000",
+"QCB.20":"2172",
+"QCB.22":"3986",
+"QCB.27":"3541",
+"QCB.30":"9699",
+"QCB.32":"9699",
+"TP1.361":"9699",
+"TP1.377_1":"4011.14",
+"TP1.401":"5600",
+"TP1.432":"1588.86",
+"TP1.446":"150",
+"TP1.450":"1738.86",
+"QCD.12":"0",
+"TP1.474":"1761.14"
+}
+}
+},
 "qc-senior-assistance-couple-no":{
 "about":"The couple of qc-senior-assistance-couple-yes under other names: 75 and 72, both returns prepared here, line 275 of $24,800 and $22,800, a senior assistance tax credit of $3,923.42 before its status condition. Asked once for the couple, he answers No: neither he nor his spouse meets the status condition (Taxation Act 1029.8.61.103, paragraph b; TP-1 guide, line 463), so line 463 is 0, and the family income and every other line stay as they are. Synthetic data.",
 "input":{
@@ -1459,7 +1587,10 @@
 {"id":"p2","name":"Monique Fournier","role":"spouse","birthDate":"1954-09-22","province":"QC"}
 ],
 "family":{"maritalStatus":"married","dependants":[]},
-"answers":{"p1":{"differ":{"qcSeniorAssistanceStatus":"no"}},"p2":{}},
+"answers":{
+"p1":{"differ":{"qcSeniorAssistanceStatus":"no","qcScheduleDLivedAlone":false}},
+"p2":{"differ":{"qcScheduleDLivedAlone":false}}
+},
 "slips":[
 {"id":"p1oas","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800.00","19":"8800.00"}},
 {"id":"p1t4ap","person":"p1","type":"T4AP","issuer":"Retraite Québec","boxes":{"14":"16000.00","20":"16000.00"}},
@@ -1490,7 +1621,10 @@
 {"id":"p2","name":"Huguette Pelletier","role":"spouse","birthDate":"1954-09-22","province":"QC"}
 ],
 "family":{"maritalStatus":"married","dependants":[]},
-"answers":{"p1":{"differ":{"qcSeniorAssistanceStatus":"yes"}},"p2":{}},
+"answers":{
+"p1":{"differ":{"qcSeniorAssistanceStatus":"yes","qcScheduleDLivedAlone":false}},
+"p2":{"differ":{"qcScheduleDLivedAlone":false}}
+},
 "slips":[
 {"id":"p1oas","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800.00","19":"8800.00"}},
 {"id":"p1t4ap","person":"p1","type":"T4AP","issuer":"Retraite Québec","boxes":{"14":"16000.00","20":"16000.00"}},
@@ -1518,7 +1652,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Jacqueline Roy","role":"self","birthDate":"1953-11-03","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qcSeniorAssistanceStatus":"no"}}},
+"answers":{"p1":{"differ":{"qcSeniorAssistanceStatus":"no","qcScheduleDLivedAlone":false}}},
 "slips":[
 {"id":"p1oas","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8800.00","19":"8800.00"}},
 {"id":"p1t4ap","person":"p1","type":"T4AP","issuer":"Retraite Québec","boxes":{"14":"10000.00","20":"10000.00"}},
@@ -1558,7 +1692,8 @@
 "childCareOtherSupporter":"no",
 "qcWorkPremiumChild":true,
 "qcWorkPremiumStudent":"no",
-"qcWorkPremiumStatus":"yes"
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":true
 }
 }
 },
@@ -1783,7 +1918,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Huguette Tremblay","role":"self","birthDate":"1953-05-20","province":"QC"}],
 "family":{"maritalStatus":"widowed","dependants":[]},
-"answers":{"p1":{"differ":{"qcSpouseDiedInYear":true,"pensionSplitLateSpouse":false}}},
+"answers":{"p1":{"differ":{"qcSpouseDiedInYear":true,"pensionSplitLateSpouse":false,"qcScheduleDLivedAlone":false}}},
 "slips":[
 {"id":"s1","person":"p1","type":"T4AOAS","issuer":"Service Canada","boxes":{"18":"8900.00","19":"8900.00"}},
 {
@@ -1821,7 +1956,8 @@
 "qcLivedAlone":true,
 "qcSpouseDiedInYear":false,
 "pensionSplitLateSpouse":false,
-"qcSeniorAssistanceStatus":"yes"
+"qcSeniorAssistanceStatus":"yes",
+"qcScheduleDLivedAlone":true
 }
 }
 },
@@ -1880,7 +2016,13 @@
 "family":{"maritalStatus":"divorced","dependants":[{"id":"d1","name":"Élodie Gagnon","birthDate":"2005-09-15"}]},
 "answers":{
 "p1":{
-"differ":{"qcChildTransfer":"3000","qcWorkPremiumChild":true,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}
+"differ":{
+"qcChildTransfer":"3000",
+"qcWorkPremiumChild":true,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
 }
 },
 "slips":[
@@ -1935,7 +2077,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Marc-André Tremblay","role":"self","birthDate":"1989-01-25","province":"QC"}],
 "family":{"maritalStatus":"separated","dependants":[{"id":"d1","name":"Zoé Tremblay","birthDate":"2016-07-08"}]},
-"answers":{"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}}},
+"answers":{
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+}
+},
 "slips":[
 {
 "id":"p1t4",
@@ -1989,8 +2140,15 @@
 ],
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"no"}},
-"p2":{"differ":{"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"no"}}
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"no",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{"differ":{"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"no","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -2095,8 +2253,15 @@
 ],
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}},
-"p2":{"differ":{"qcWorkPremiumStudent":"no"}}
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{"differ":{"qcWorkPremiumStudent":"no","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -2200,8 +2365,15 @@
 ],
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}},
-"p2":{"differ":{"qcWorkPremiumStudent":"no"}}
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{"differ":{"qcWorkPremiumStudent":"no","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -2305,8 +2477,15 @@
 ],
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"no"}},
-"p2":{"differ":{"qcWorkPremiumStudent":"yes"}}
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"no",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{"differ":{"qcWorkPremiumStudent":"yes","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -2411,8 +2590,15 @@
 ],
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"no"}},
-"p2":{"differ":{"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}}
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"no",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{"differ":{"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -2517,8 +2703,15 @@
 ],
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}},
-"p2":{"differ":{"qcWorkPremiumStudent":"no"}}
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{"differ":{"qcWorkPremiumStudent":"no","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -2622,8 +2815,8 @@
 ],
 "family":{"maritalStatus":"married","dependants":[]},
 "answers":{
-"p1":{"differ":{"qcWorkPremiumStudent":"yes","qcWorkPremiumChild":false}},
-"p2":{"differ":{"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes"}}
+"p1":{"differ":{"qcWorkPremiumStudent":"yes","qcWorkPremiumChild":false,"qcScheduleDLivedAlone":false}},
+"p2":{"differ":{"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"yes","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {
@@ -2721,7 +2914,7 @@
 "year":2026,
 "people":[{"id":"p1","name":"Camille Bergeron","role":"self","birthDate":"2005-03-14","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qcWorkPremiumStudent":"yes","qcWorkPremiumChild":false}}},
+"answers":{"p1":{"differ":{"qcWorkPremiumStudent":"yes","qcWorkPremiumChild":false,"qcScheduleDLivedAlone":false}}},
 "slips":[
 {
 "id":"p1t4",
@@ -2771,13 +2964,154 @@
 }
 }
 },
+"qc-work-premium-spouse-in-ontario":{
+"about":"A married couple living apart for work, both returns prepared: Charlie lives in Quebec with $9,000 of employment (a T4 and its RL-1), Robin in Ontario with $16,000. For the work premium a spouse who isn't resident in Quebec on December 31 isn't an eligible spouse (Taxation Act s. 1029.8.116.1; TP-1 guide, line 456), so Charlie's Schedule P is a person's without a spouse: 11.6% of $9,000 less $2,400, $765.60, with no reduction under $12,808 of family income. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Charlie Bergeron","role":"self","birthDate":"1994-08-08","province":"QC"},
+{"id":"p2","name":"Robin Bergeron","role":"spouse","birthDate":"1993-01-25","province":"ON"}
+],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"qcGroupDrugPlan":true,
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+},
+"p2":{}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Café du Marché inc.",
+"boxes":{"14":"9000.00","17":"346.50","18":"117.00","24":"9000.00","26":"9000.00","55":"38.70","56":"9000.00"}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL1",
+"issuer":"Café du Marché inc.",
+"boxes":{"A":"9000.00","B_A":"346.50","C":"117.00","G":"9000.00","H":"38.70","I":"9000.00"}
+},
+{
+"id":"s3",
+"person":"p2",
+"type":"T4",
+"issuer":"Ottawa Valley Outfitters",
+"boxes":{"14":"16000.00","16":"743.75","18":"260.80","24":"16000.00","26":"16000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"9000",
+"TP1.101":"9000",
+"QC.work":"9000",
+"TP1.201":"540",
+"TP1.248":"55",
+"TP1.275":"8405",
+"QC.spouseNet":"15875",
+"QC.family":"24280",
+"QCP.couple":"0",
+"QCP.family":"8405",
+"QCP.49":"0",
+"QCP.64":"9000",
+"QCP.72":"6600",
+"QCP.76":"765.6",
+"QCP.83":"0",
+"QCP.84":"765.6",
+"QCP.72_2":"7800",
+"QCP.87":"765.6",
+"QCP.90":"765.6",
+"TP1.456":"765.6",
+"TP1.432":"0",
+"TP1.474":"765.6"
+},
+"p2":{"T1.15000":"16000"}
+},
+"refused":{
+"p1":[
+"The Canada workers benefit for residents of Quebec uses amounts the CRA hasn't published for 2026 yet (Schedule 5005-S6), so this return can't be finished until they are"
+]
+}
+},
+"qc-work-premium-spouse-not-here-outside-quebec":{
+"about":"Charlie of qc-work-premium-spouse-in-ontario with the spouse's return not prepared here: the spouse's net income is $70,000 and they didn't live in Quebec on December 31 (qcSpouseInQuebec No). Not an eligible spouse for the work premium (Taxation Act s. 1029.8.116.1), so Schedule P is a person's without a spouse, $765.60, where the couple's family income would leave none. Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Charlie Bergeron","role":"self","birthDate":"1994-08-08","province":"QC"}],
+"family":{"maritalStatus":"married","dependants":[]},
+"answers":{
+"p1":{
+"differ":{
+"qcGroupDrugPlan":true,
+"spouseNetIncome":"70000",
+"qcSpouseInQuebec":false,
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
+}
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Café du Marché inc.",
+"boxes":{"14":"9000.00","17":"346.50","18":"117.00","24":"9000.00","26":"9000.00","55":"38.70","56":"9000.00"}
+},
+{
+"id":"s2",
+"person":"p1",
+"type":"RL1",
+"issuer":"Café du Marché inc.",
+"boxes":{"A":"9000.00","B_A":"346.50","C":"117.00","G":"9000.00","H":"38.70","I":"9000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.15000":"9000",
+"TP1.275":"8405",
+"QC.spouseNet":"70000",
+"QC.family":"78405",
+"QCP.couple":"0",
+"QCP.family":"8405",
+"QCP.64":"9000",
+"QCP.72":"6600",
+"QCP.76":"765.6",
+"QCP.84":"765.6",
+"QCP.90":"765.6",
+"TP1.456":"765.6",
+"TP1.474":"765.6"
+}
+}
+},
 "qc-work-premium-status-no":{
 "about":"A single worker in Quebec, 30, not a student and without a child, with $15,000 of employment (a T4 and its RL-1). The work premium works out at 11.6% of $12,808 less $2,400, $1,207.33, less 10% of the family income over $12,808 ($13,985, so $117.70): $1,089.63. She answers No to the status condition (on December 31, 2026, a Canadian citizen, an Indian registered under the Indian Act, a permanent resident or a person on whom Canada conferred refugee protection: Taxation Act 1029.8.116.2; TP-1 guide, line 456), so she isn't an eligible individual: no premium on line 456. Synthetic data.",
 "input":{
 "year":2026,
 "people":[{"id":"p1","name":"Inès Charbonneau","role":"self","birthDate":"1996-04-17","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qcWorkPremiumChild":false,"qcWorkPremiumStudent":"no","qcWorkPremiumStatus":"no"}}},
+"answers":{
+"p1":{
+"differ":{
+"qcWorkPremiumChild":false,
+"qcWorkPremiumStudent":"no",
+"qcWorkPremiumStatus":"no",
+"qcScheduleDLivedAlone":false
+}
+}
+},
 "slips":[
 {
 "id":"p1t4",
@@ -2838,8 +3172,9 @@
 "differ":{
 "qcWorkPremiumStudent":"parent",
 "qcWorkPremiumChild":true,
-"qcCountedAsChild":false,
-"qcWorkPremiumStatus":"yes"
+"qcCountedAsChildChoice":"no",
+"qcWorkPremiumStatus":"yes",
+"qcScheduleDLivedAlone":false
 }
 }
 },
@@ -2894,7 +3229,16 @@
 "year":2026,
 "people":[{"id":"p1","name":"Noah Pelletier","role":"self","birthDate":"2008-12-09","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qcWorkPremiumStudent":"no","qcCountedAsChild":true,"qcWorkPremiumChild":false}}},
+"answers":{
+"p1":{
+"differ":{
+"qcWorkPremiumStudent":"no",
+"qcCountedAsChildChoice":"yes",
+"qcWorkPremiumChild":false,
+"qcScheduleDLivedAlone":false
+}
+}
+},
 "slips":[
 {
 "id":"p1t4",
@@ -2935,7 +3279,9 @@
 "year":2026,
 "people":[{"id":"p1","name":"Léa Bouchard","role":"self","birthDate":"2010-05-19","province":"QC"}],
 "family":{"maritalStatus":"single","dependants":[]},
-"answers":{"p1":{"differ":{"qcMinorParentOrEmancipated":false,"qcWorkPremiumChild":false}}},
+"answers":{
+"p1":{"differ":{"qcMinorParentOrEmancipated":false,"qcWorkPremiumChild":false,"qcScheduleDLivedAlone":false}}
+},
 "slips":[
 {
 "id":"p1t4",

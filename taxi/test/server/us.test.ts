@@ -526,6 +526,7 @@ describe("printing a US return", () => {
             canadianWagesTax: "9000",
             canadianWagesWorkInUs: "no",
             foreignLossAccount: false,
+            foreignTaxCarryover: false,
             exclusionEarlierYear: false,
             canadianInterest: "2000",
             canadianDividends: "0",
@@ -1102,7 +1103,7 @@ describe("printing a US return", () => {
     year = await json<TaxYear>(
       server.call("PUT", "/api/years/2025/personal-info", { body: { revision: year.revision, maritalStatus: "single", adults: [{ personId: jordan.id, province: "ABROAD", residentAllYear: true }] } }),
     );
-    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianWagesWorkInUs: "no", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000", foreignLossAccount: false, exclusionEarlierYear: false };
+    const canadian = { hasCanadianIncome: true, canadianWages: "60000", canadianWagesTax: "9000", canadianWagesWorkInUs: "no", canadianInterest: "20000", canadianDividends: "0", canadianQualifiedDividends: "0", canadianInvestmentTax: "3000", foreignLossAccount: false, foreignTaxCarryover: false, exclusionEarlierYear: false };
     const abroad = { usHomeHalfYear: false, hasOtherForeignIncome: false, hasCanadianFunds: false, hasCanadianPension: false, hasForeignAccounts: false, hasForeignAssets8938: false, hasForeignAssets8938Us: false, hasForeignAssets8938JointUs: false, claimForeignExclusion: false };
     year = await json<TaxYear>(server.call("PUT", "/api/years/2025/answers", { body: { revision: year.revision, personId: jordan.id, answers: { ...ANSWERS, hasWages: false, ...canadian, ...abroad } } }));
     expect(year.returns[0]!.steps.finish).toBe("done");

@@ -95,9 +95,15 @@
 },
 "answers":{
 "p1":{
-"differ":{"hasSupportPaid":true,"qcMunicipalPoliticalContributions":"250","supportPaid":"6000","childSupportPaid":"0"}
+"differ":{
+"hasSupportPaid":true,
+"qcMunicipalPoliticalContributions":"250",
+"supportPaid":"6000",
+"childSupportPaid":"0",
+"qcScheduleDLivedAlone":false
+}
 },
-"p2":{"differ":{"donations":"0","fhsaDeduction":"2000","netCapitalLosses":"500"}}
+"p2":{"differ":{"donations":"0","fhsaDeduction":"2000","netCapitalLosses":"500","qcScheduleDLivedAlone":false}}
 },
 "slips":[
 {

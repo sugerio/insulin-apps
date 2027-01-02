@@ -191,7 +191,8 @@
 "qcDrugMonthsJanJun":"0",
 "qcDrugMonthsJulDec":"0",
 "cryptoHeld":false,
-"qcForestProducer":false
+"qcForestProducer":false,
+"qcScheduleDLivedAlone":true
 }
 }
 },

@@ -1,4 +1,4 @@
-import { filingDeadline, formatDate } from "./dates.ts";
+import { filingDeadline, formatDate, formatMonthDay } from "./dates.ts";
 import type { Dec } from "./engine/decimal.ts";
 import { moneyText, type Evaluation, type PersonResult } from "./engine/evaluate.ts";
 import type { Formula } from "./engine/formula.ts";
@@ -167,8 +167,9 @@ const named = (text: string, name: string | null) => (name === null ? text : tex
 /**
  * What a person's return says about filing that names no form to add (forms.yaml `notes`), in the rules' order, each
  * with its sentences that apply (`more`), the amounts it names and the date the return is due: on Finish all of them,
- * on the worksheet only those that go with the return (`worksheet`). Then what another state's W-2 means, and what the
- * return's state's filing requirement says of it (`required`).
+ * on the worksheet only those that go with the return (`worksheet`). Then what another state's W-2 means, each state the
+ * adults lived in for part of the year whose return Taxi didn't prepare, and what the return's state's filing requirement
+ * says of it (`required`).
  */
 export function notesOf(rules: RuleSet, evaluation: Evaluation, personId: string, where: "finish" | "worksheet"): string[] {
   return [
@@ -181,6 +182,7 @@ export function notesOf(rules: RuleSet, evaluation: Evaluation, personId: string
         }),
       ),
     ...otherStateWages(rules, evaluation, personId).notes,
+    ...livedInUnprepared(rules, evaluation, personId),
     ...notRequired(rules, evaluation, personId),
   ];
 }
@@ -246,6 +248,9 @@ export function stateJoint(state: StateReturn, joint: boolean, line: (id: string
   return state.joint === undefined ? joint : line(state.joint)?.isZero() === false;
 }
 
+/** A US state's name as Finish and the worksheet say it, DC's as it is written. */
+const stateName = (code: string) => (code === "DC" ? "DC" : (US_STATE_NAMES[code as UsState] ?? code));
+
 /**
  * What a W-2 with wages reported to another state than the person's on December 31 means for the return (figures,
  * SUG-4226 §5.1), for each state once: nothing when that state doesn't tax wages; a note when it is DC, or has an
@@ -262,13 +267,12 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
   if (rules.otherStates.size === 0) return found;
   const spouse = evaluation.spouse(personId);
   const joint = spouse !== undefined && evaluation.line(personId, "US.joint").value?.toString() === "1";
-  const nameOf = (code: string) => (code === "DC" ? "DC" : (US_STATE_NAMES[code as UsState] ?? code));
   const a = (name: string) => (/^[AEIO]/.test(name) ? "an" : "a");
   for (const [who, own] of [[personId, true] as const, ...(joint ? [[spouse!, false] as const] : [])]) {
     const resident = evaluation.input.people.find((each) => each.id === who)?.province ?? null;
     if (resident === null || resident === OUTSIDE_US) continue;
     const home = rules.otherStates.get(resident);
-    const R = nameOf(resident);
+    const R = stateName(resident);
     const words = own
       ? { w2: "a W-2", may: "you may need", file: "you file", that: "you", qualify: "you qualify", employer: "your employer", give: "you give it", your: "Your", on: "" }
       : { w2: "a W-2 of your spouse's", may: "your spouse may need", file: "your spouse files", that: "your spouse", qualify: "they qualify", employer: "their employer", give: "they give it", your: "Your spouse's", on: "Your spouse's W-2: " };
@@ -292,7 +296,7 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
     for (const code of [...new Set(w2s.map((slip) => slip.boxes["15"]!))]) {
       const state = rules.otherStates.get(code);
       if (!state || state.wages === "none" || elsewhere.has(code)) continue;
-      const S = nameOf(code);
+      const S = stateName(code);
       if (livedIn.has(code)) {
         // The return of the state on December 31 takes only what was received after the move, with its credit for the
         // other state's tax on wages of those months where it works one out (`credits: wages`, New Jersey's Schedule NJ-COJ).
@@ -358,6 +362,50 @@ export function otherStateWages(rules: RuleSet, evaluation: Evaluation, personId
     }
   }
   return found;
+}
+
+/**
+ * Each state an adult of the return lived in for part of the year, before the one they lived in on December 31, whose
+ * return Taxi didn't prepare for them, with the days they lived there (SUG-14473): a mover out of New Jersey with no New
+ * Jersey W-2 gets no NJ-1040, as New Jersey's lines look for one only by the December 31 state and the W-2s
+ * (NJ.touches), though they may have to file it. From their residency history (RESIDENCE, SUG-12314) where a return of
+ * theirs asks it and it holds (ST.residence), and on a joint return the spouse's too. Wording only: it reads what the
+ * return worked out already, and asks nothing. Left out: a state without an income tax on wages (other-states.yaml,
+ * `wages: none`), which has no such return; one whose return Taxi prepares for them (a `files` line of the state's is 1
+ * on their side), or may once an answer it waits on is given; one a W-2 of theirs names, whose part-year resident return
+ * otherStateWages names as a form to add; and the December 31 state, whose own return says what it prepares. Someone
+ * no return asks where they lived (outside the United States on December 31, say) isn't told: Taxi doesn't know.
+ */
+function livedInUnprepared(rules: RuleSet, evaluation: Evaluation, personId: string): string[] {
+  if (rules.otherStates.size === 0 || !rules.questions.has(RESIDENCE.allYear)) return [];
+  const spouse = evaluation.spouse(personId);
+  const joint = spouse !== undefined && evaluation.line(personId, "US.joint").value?.toString() === "1";
+  const adults = [personId, ...(joint ? [spouse!] : [])].filter((who) => evaluation.input.answers[who]?.[RESIDENCE.allYear] === false);
+  if (adults.length === 0) return [];
+  // A history kept from an earlier answer that no return asks now names nothing: the person can't see it to change it.
+  const asked = evaluation.result().people;
+  return adults.flatMap((who) => {
+    if (!asked.find((each) => each.personId === who)?.questions.includes(RESIDENCE.periods[0].state)) return [];
+    const count = evaluation.line(who, RESIDENCE.line).value;
+    if (count === null) return [];
+    const answers = evaluation.input.answers[who]!;
+    // Each period's state and its first day, the last the December 31 state's (ST.residence has checked them).
+    const periods = RESIDENCE.periods
+      .slice(0, Number(count.toString()))
+      .map((period) => ({ code: String(answers[period.state]), first: "from" in period ? String(answers[period.from]) : `${evaluation.input.year}-01-01` }));
+    return periods.slice(0, -1).flatMap(({ code, first }, index) => {
+      if ((rules.otherStates.get(code)?.wages ?? "none") === "none") return [];
+      if (evaluation.input.slips.some((slip) => slip.person === who && slip.type === "W2" && slip.boxes["15"] === code)) return [];
+      const files = rules.states.filter((state) => state.code === code).map((state) => evaluation.line(who, state.files).value);
+      if (files.some((value) => value === null || value.isPositive())) return [];
+      const days = `from ${formatMonthDay(first)} to ${formatMonthDay(periods[index + 1]!.first, -1)}`;
+      return [
+        who === personId
+          ? `You lived in ${stateName(code)} ${days}: you may have to file its part-year resident return, which Taxi didn't prepare`
+          : `Your spouse lived in ${stateName(code)} ${days}: they may have to file its part-year resident return, which Taxi didn't prepare`,
+      ];
+    });
+  });
 }
 
 /** Where a person's return is mailed instead of the usual address (a note with `mail`), or null for the usual one. */

@@ -214,7 +214,12 @@ of nonresidence), so a month can count on both sides of a move or on neither. A 
 (`state.kind` `partYear`, December 31's state too), and `ST.scopeResidency` doesn't refuse it; a state without one keeps
 the refusal, which names the state lived in on January 1 once it is given (a reason names a choice's answer in its
 option's words as `{answer.<id>}`, once `given(answer.<id>)` says it is answered). The engine reads the questions by
-their names in `RESIDENCE` (rules.ts), through `ST.residence`, which reads no kind of return.
+their names in `RESIDENCE` (rules.ts), through `ST.residence`, which reads no kind of return. Finish and the worksheet
+name each state of the history before the December 31 one whose return Taxi doesn't prepare for that person (no `files`
+line of the state's is 1), with the days they lived there, and on a joint return the spouse's (print.ts
+`livedInUnprepared`, SUG-14473): a mover out of New Jersey with no New Jersey W-2 may have to file its part-year
+resident return. Only a history a return asks, and that holds, and never a state without an income tax on wages
+(`other-states.yaml`) or one a W-2 of theirs names, whose part-year resident return `otherStateWages` names instead.
 
 `npm run rules` compiles each state's folder to a file of its own, `node_modules/.taxi-rules/us-<year>-<code>.json`,
 beside the year's, and the app finds every such file by its name: no list in the code changes with a state. Personal

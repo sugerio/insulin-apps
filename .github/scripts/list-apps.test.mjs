@@ -46,7 +46,7 @@ test('reads whether an app is personal, which leaves out what only an organizati
   assert.throws(() => readPersonal('diary', 1), /insulin\.personal must be true or false/)
   const permission = { key: 'diary.read', label: 'Read', description: '', role: 'VIEWER' }
   assert.throws(() => readPersonal('diary', true, { permissions: [permission] }), /declares no insulin\.permissions/)
-  assert.throws(() => readPersonal('diary', true, { clientSettings: { path: '/clients', description: null } }), /declares no insulin\.clientSettings/)
+  assert.throws(() => readPersonal('diary', true, { clientSettings: { path: '/clients', description: null } }), /declares no insulin\.clientSettings \(a personal app's API clients are the person's own and have no app settings page\)/)
   assert.throws(() => readPersonal('diary', true, { limits: [{ key: 'a', label: 'A', unit: 'count', default: 1 }] }), /declares no insulin\.limits/)
   const refused = await repository({ diary: { insulin: { personal: true, permissions: [permission] } } })
   await assert.rejects(listApps(refused), /declares no insulin\.permissions/)

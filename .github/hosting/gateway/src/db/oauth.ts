@@ -4,6 +4,7 @@
 // check that a race could defeat is inside a statement.
 import { orgAdmin, type GrantInput, type GrantRole } from './grants.ts'
 import { prunePersonalStatements } from './personal.ts'
+import { prunePersonalClientStatements } from './personal-clients.ts'
 
 export interface ClientRow {
   id: string
@@ -542,7 +543,8 @@ export async function touchServiceAccount(db: D1Database, id: string, now: numbe
 
 /**
  * The bounded cleanup (housekeeping.ts): expired requests, codes, tokens and grants, organizations' and people's own
- * (db/personal.ts), and clients nobody uses: a client that has a grant of either kind is kept.
+ * (db/personal.ts), people's own API clients' expired tokens and previous secrets (db/personal-clients.ts), and clients
+ * nobody uses: a client that has a grant of either kind is kept.
  */
 export function pruneOAuthStatements(db: D1Database, now: number, limit: number): D1PreparedStatement[] {
   return [
@@ -551,6 +553,7 @@ export function pruneOAuthStatements(db: D1Database, now: number, limit: number)
     db.prepare('DELETE FROM oauth_tokens WHERE token_hash IN (SELECT token_hash FROM oauth_tokens WHERE expires_at <= ?1 LIMIT ?2)').bind(now, limit),
     db.prepare('DELETE FROM oauth_grants WHERE id IN (SELECT id FROM oauth_grants WHERE expires_at <= ?1 LIMIT ?2)').bind(now, limit),
     ...prunePersonalStatements(db, now, limit),
+    ...prunePersonalClientStatements(db, now, limit),
     db.prepare(
       `DELETE FROM oauth_clients WHERE id IN (SELECT c.id FROM oauth_clients c WHERE c.created_at <= ?1
          AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.id)

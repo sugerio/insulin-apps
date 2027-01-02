@@ -31,7 +31,7 @@ import { confirmCode, confirmCodeForm, confirmGoogle, confirmPassword, confirmSs
 import { mfaForm, mfaVerify } from './auth/mfa.ts'
 import { cancelSetup, disable as disableMfa, enable as enableMfa, regenerateCodes, securityView, startSetup } from './auth/security.ts'
 import {
-  apiAccess, createApiClient, deleteApiClient, revokePreviousApiClientSecret, rotateApiClientSecret, updateApiClient,
+  apiAccess, createApiClient, deleteApiClient, newApiClientSecret, revokePreviousApiClientSecret, rotateApiClientSecret, updateApiClient,
 } from './integrations/api-clients.ts'
 import { createCredential, deleteCredential, integrations, updateCredential } from './integrations/settings.ts'
 import { connectAi, disconnectAllAppAgents, disconnectAppAgent } from './mcp/connect-ai.ts'
@@ -202,9 +202,9 @@ function forApp(tab: AppSettingsTab, handler: Handler): Handler {
   return (ctx, [name, ...params]) => {
     const app = ctx.config.apps.find((candidate) => candidate.name === name)
     if (!app) return notFoundPage(ctx)
-    // A personal app is no organization's (DESIGN.md §2.6): only the pages it has for the person themselves (Connect AI
-    // when it opts in, navigation.ts appSettingsTabs) apply to it, for their GET and every POST alike; any other answers
-    // the personal 404 page, and nothing posted there changes anything.
+    // A personal app is no organization's (DESIGN.md §2.6): only the pages it has for the person themselves (API access
+    // and Connect AI when it opts in, navigation.ts appSettingsTabs) apply to it, for their GET and every POST alike;
+    // any other answers the personal 404 page, and nothing posted there changes anything.
     if (app.personal && !appSettingsTabs(app).includes(tab)) return personalAppSettingsPage(ctx, app)
     ctx.app = app
     return handler(ctx, params)
@@ -228,6 +228,7 @@ const APP_SETTINGS_ROUTES: Route[] = [
   route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})`, forApp('api', updateApiClient)),
   route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/rotate`, forApp('api', rotateApiClientSecret)),
   route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/revoke-previous`, forApp('api', revokePreviousApiClientSecret)),
+  route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/new-secret`, forApp('api', newApiClientSecret)),
   route('POST', `/apps/(${APP})/settings/api/clients/(${ACCOUNT})/delete`, forApp('api', deleteApiClient)),
   route('GET', `/apps/(${APP})/settings/connect-ai`, forApp('connect-ai', connectAi)),
   route('POST', `/apps/(${APP})/settings/connect-ai/agents/(${GRANT})/disconnect`, forApp('connect-ai', disconnectAppAgent)),

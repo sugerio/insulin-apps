@@ -19,6 +19,10 @@ import {
 } from '../src/db/sso.ts'
 import { setOrgStatus, setUserStatus } from '../src/super/db.ts'
 import { emailKey } from '../src/owner-domain.ts'
+import {
+  deletePersonalClient, editPersonalClient, insertPersonalClient, issuePersonalClientToken, newPersonalClientSecret, revokePersonalClientToken,
+  revokePreviousPersonalSecret, rotatePersonalClient,
+} from '../src/db/personal-clients.ts'
 
 let h
 before(async () => { h = await startGateway() })
@@ -1447,4 +1451,132 @@ test('T-CON-9: two Allows at the nineteenth agent, the second\'s batch after the
   assert.equal(await count("SELECT COUNT(*) AS n FROM personal_grants WHERE user_id = ?1 AND app = 'journal'", person.id), 20)
   assert.equal(await count('SELECT COUNT(*) AS n FROM personal_codes c JOIN personal_grants g ON g.id = c.grant_id WHERE g.user_id = ?1', person.id), 1)
   assert.equal(await count('SELECT COUNT(*) AS n FROM oauth_requests WHERE id_hash = ?1', requests[1]), 1, 'the second request stays open')
+})
+
+// --- A person's own API clients (DESIGN.md §5.3.2) ----------------------------------------------------------------------
+
+/** A signed-in person whose session is fresh now, and that session's hash. */
+async function clientOwner() {
+  const person = await h.user()
+  const [session] = await h.sql('SELECT id_hash FROM sessions WHERE user_id = ?1', person.id)
+  await h.sql('UPDATE sessions SET authenticated_at = ?2 WHERE id_hash = ?1', session.id_hash, Date.now())
+  return { ...person, sessionHash: session.id_hash }
+}
+
+/** A client of `owner` for journal, made through the create statement, with its secret's hash. */
+async function ownClient(owner, secret = `secret-${randomUUID()}`) {
+  const id = randomUUID()
+  assert.equal(await insertPersonalClient(h.db, {
+    id, sessionHash: owner.sessionHash, app: 'journal', name: 'Race Program', access: 'VIEWER', clientId: `ia_psa_${randomBytes(16).toString('base64url')}`,
+    secretHash: sha256(secret), now: Date.now(),
+  }), true)
+  return { id, secretHash: sha256(secret) }
+}
+
+const rotate = (owner, client, secret) => rotatePersonalClient(h.db, { id: client.id, sessionHash: owner.sessionHash, app: 'journal', secretHash: sha256(secret), previousExpiresAt: Date.now() + DAY, now: Date.now() })
+const issue = (client, secretHash) => issuePersonalClientToken(h.db, { hash: sha256(randomUUID()), clientRowId: client.id, secretHash, now: Date.now(), expiresAt: Date.now() + 3_600_000, app: 'journal' })
+
+test('T-CC-9: between the secret check and the token\'s insert, a second rotation, Revoke previous secret now, a credential change, a disable or a suspension issues nothing; a first rotation still issues', async () => {
+  // A first rotation: the checked current secret is then the valid previous one.
+  const first = await clientOwner()
+  const once = await ownClient(first, 'first-1')
+  assert.equal(await rotate(first, once, 'first-2'), true)
+  assert.equal(await issue(once, sha256('first-1')), true)
+
+  // The checked secret is the previous one, and a second rotation pushes it out.
+  const pushed = await ownClient(first, 'pushed-1')
+  await rotate(first, pushed, 'pushed-2')
+  assert.equal(await issue(pushed, sha256('pushed-1')), true, 'it worked before')
+  await rotate(first, pushed, 'pushed-3')
+  assert.equal(await issue(pushed, sha256('pushed-1')), false)
+
+  const revoked = await ownClient(first, 'revoked-1')
+  await rotate(first, revoked, 'revoked-2')
+  assert.equal(await revokePreviousPersonalSecret(h.db, { id: revoked.id, sessionHash: first.sessionHash, app: 'journal', now: Date.now() }), true)
+  assert.equal(await issue(revoked, sha256('revoked-1')), false)
+
+  for (const change of [
+    (id) => h.sql('UPDATE users SET credential_version = credential_version + 1 WHERE id = ?1', id),
+    (id) => setUserStatus(h.db, { userId: id, status: 'disabled', reason: 'Synthetic check', operator: { id: 'operator-1', email: 'operator@example.test', name: 'Opal Operator' }, label: 'race', now: Date.now() }),
+    (id) => setUserStatus(h.db, { userId: id, status: 'suspended', reason: 'Synthetic check', operator: { id: 'operator-1', email: 'operator@example.test', name: 'Opal Operator' }, label: 'race', now: Date.now() }),
+  ]) {
+    const owner = await clientOwner()
+    const client = await ownClient(owner)
+    assert.equal(await issue(client, client.secretHash), true, 'it worked before')
+    await change(owner.id)
+    assert.equal(await issue(client, client.secretHash), false)
+  }
+  assert.equal(await count('SELECT COUNT(*) AS n FROM personal_client_tokens WHERE personal_client_id = ?1', pushed.id), 1, 'only the token from before')
+})
+
+test('T-REV2-4: a secret that stopped working between the presentation and the delete revokes nothing', async () => {
+  const owner = await clientOwner()
+  const client = await ownClient(owner, 'rev-1')
+  const token = `ia_pct_${randomBytes(32).toString('base64url')}`
+  await h.sql("INSERT INTO personal_client_tokens (token_hash, personal_client_id, kind, client_secret_hash, created_at, expires_at) VALUES (?1, ?2, 'access', ?3, ?4, ?5)",
+    sha256(token), client.id, client.secretHash, Date.now(), Date.now() + 3_600_000)
+  const [{ client_id: clientId }] = await h.sql('SELECT client_id FROM personal_clients WHERE id = ?1', client.id)
+  await rotate(owner, client, 'rev-2')
+  await rotate(owner, client, 'rev-3')
+  assert.equal(await revokePersonalClientToken(h.db, { hash: sha256(token), clientId, secretHash: sha256('rev-1'), now: Date.now() }), null)
+  assert.equal(await count('SELECT COUNT(*) AS n FROM personal_client_tokens WHERE token_hash = ?1', sha256(token)), 1)
+  assert.equal(await revokePersonalClientToken(h.db, { hash: sha256(token), clientId, secretHash: sha256('rev-3'), now: Date.now() }), client.id)
+})
+
+test('T-PAGE-4: two creates at four clients make exactly one', async () => {
+  const owner = await clientOwner()
+  for (let n = 0; n < 4; n += 1) await ownClient(owner)
+  const made = await Promise.all([1, 2].map(() => insertPersonalClient(h.db, {
+    id: randomUUID(), sessionHash: owner.sessionHash, app: 'journal', name: 'Racer', access: 'VIEWER', clientId: `ia_psa_${randomBytes(16).toString('base64url')}`,
+    secretHash: sha256(randomUUID()), now: Date.now(),
+  })))
+  assert.deepEqual(made.sort(), [false, true])
+  assert.equal(await count("SELECT COUNT(*) AS n FROM personal_clients WHERE user_id = ?1 AND app = 'journal'", owner.id), 5)
+})
+
+test('T-PAGE-5: a credential change between the page load and Create, Rotate, New secret or a raise makes and raises nothing; after the write, the trigger drops the new secret; an ended session writes nothing', async () => {
+  const owner = await clientOwner()
+  const client = await ownClient(owner)
+  const needy = await ownClient(owner)
+  await h.sql('UPDATE personal_clients SET secret_hash = NULL, needs_secret = 1 WHERE id = ?1', needy.id)
+  // A password change in another session: this session stays at the old credential version.
+  await h.sql('UPDATE users SET credential_version = credential_version + 1 WHERE id = ?1', owner.id)
+  await h.sql('UPDATE personal_clients SET secret_hash = ?2, needs_secret = 0, credential_version = (SELECT credential_version FROM users WHERE id = ?3) WHERE id = ?1', client.id, client.secretHash, owner.id)
+  const now = Date.now()
+  assert.equal(await insertPersonalClient(h.db, { id: randomUUID(), sessionHash: owner.sessionHash, app: 'journal', name: 'Late', access: 'VIEWER', clientId: `ia_psa_${randomBytes(16).toString('base64url')}`, secretHash: sha256('late'), now }), false)
+  assert.equal(await rotate(owner, client, 'late-rotate'), false)
+  assert.equal(await newPersonalClientSecret(h.db, { id: needy.id, sessionHash: owner.sessionHash, app: 'journal', secretHash: sha256('late-new'), now }), false)
+  assert.equal(await editPersonalClient(h.db, { id: client.id, sessionHash: owner.sessionHash, app: 'journal', name: 'Race Program', access: 'EDITOR', now }), null)
+  assert.deepEqual(await h.sql('SELECT access, secret_hash FROM personal_clients WHERE id = ?1', client.id), [{ access: 'VIEWER', secret_hash: client.secretHash }])
+
+  // The change after the write: the trigger drops the secret just made.
+  const later = await clientOwner()
+  const fresh = await ownClient(later)
+  await h.sql('UPDATE users SET credential_version = credential_version + 1 WHERE id = ?1', later.id)
+  assert.deepEqual(await h.sql('SELECT secret_hash, needs_secret FROM personal_clients WHERE id = ?1', fresh.id), [{ secret_hash: null, needs_secret: 1 }])
+
+  // The session deleted, or expired, just before each write: nothing changed.
+  for (const end of ['DELETE FROM sessions WHERE id_hash = ?1', 'UPDATE sessions SET expires_at = 1 WHERE id_hash = ?1']) {
+    const ended = await clientOwner()
+    const own = await ownClient(ended)
+    await rotate(ended, own, 'ended-previous')
+    await h.sql(end, ended.sessionHash)
+    const before = JSON.stringify(await h.sql('SELECT * FROM personal_clients WHERE user_id = ?1', ended.id))
+    const at = Date.now()
+    assert.equal(await insertPersonalClient(h.db, { id: randomUUID(), sessionHash: ended.sessionHash, app: 'journal', name: 'Ended', access: 'VIEWER', clientId: `ia_psa_${randomBytes(16).toString('base64url')}`, secretHash: sha256('ended'), now: at }), false)
+    assert.equal(await rotate(ended, own, 'ended-rotate'), false)
+    assert.equal(await newPersonalClientSecret(h.db, { id: own.id, sessionHash: ended.sessionHash, app: 'journal', secretHash: sha256('ended-new'), now: at }), false)
+    assert.equal(await editPersonalClient(h.db, { id: own.id, sessionHash: ended.sessionHash, app: 'journal', name: 'Renamed', access: 'VIEWER', now: at }), null)
+    assert.equal(await revokePreviousPersonalSecret(h.db, { id: own.id, sessionHash: ended.sessionHash, app: 'journal', now: at }), false)
+    assert.equal(await deletePersonalClient(h.db, { id: own.id, sessionHash: ended.sessionHash, app: 'journal', now: at }), false)
+    assert.equal(JSON.stringify(await h.sql('SELECT * FROM personal_clients WHERE user_id = ?1', ended.id)), before, end)
+  }
+})
+
+test('T-PAGE-7: two raises at once make one raise and one rename', async () => {
+  const owner = await clientOwner()
+  const client = await ownClient(owner)
+  const outcomes = await Promise.all([1, 2].map(() => editPersonalClient(h.db, { id: client.id, sessionHash: owner.sessionHash, app: 'journal', name: 'Race Program', access: 'EDITOR', now: Date.now() })))
+  assert.deepEqual(outcomes.sort(), ['raised', 'saved'])
+  assert.equal((await h.sql('SELECT access FROM personal_clients WHERE id = ?1', client.id))[0].access, 'EDITOR')
 })

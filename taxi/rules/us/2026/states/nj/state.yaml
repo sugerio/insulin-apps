@@ -182,6 +182,14 @@ states:
           - line: NJNR.separateFiler
             text: >-
               New Jersey: on the NJ-1040NR's line 3, write your spouse's social security number, or their ITIN.
+          # Both spouses nonresidents all year, only one with New Jersey income, not offered the separate NJ-1040NR the
+          # instructions allow, which Taxi then doesn't prepare ([NRI-26] p.4; nonresident.yaml NJ.nrSpousesApart).
+          - line: NJNR.separateAllowed
+            text: >-
+              New Jersey: you were both nonresidents all of {year} and only one of you had New Jersey income, so the
+              NJ-1040NR's instructions also let that spouse file a separate NJ-1040NR instead of this joint one, with the
+              income and exemptions worked out as if you had filed separate federal returns. That can cost less or more
+              than the joint NJ-1040NR Taxi prepared, which is also allowed; Taxi doesn't prepare the separate one.
         mail: >-
           Mail the NJ-1040NR by April 15, {nextYear}, without staples, to State of New Jersey, Division of Taxation,
           Revenue Processing Center, PO Box 244, Trenton NJ 08646-0244, with a payment or without one (an amount on line

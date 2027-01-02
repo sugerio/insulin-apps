@@ -119,8 +119,7 @@ forms:
   # 40 are 0 at or under the filing threshold ([NRI-26] p.23); line 41 the percentage, to two decimals of a percent (the
   # ratio's four). Its page 1 questions: a part-year nonresident's dwelling is Yes (the New Jersey home they lived in,
   # Part IV left for them), a nonresident's No (a Yes is refused, NJSCOPE.nr4); telecommuting No (a Yes is refused,
-  # NJSCOPE.nr1); both the New Jersey earner's answers for a couple offered the separate return (NJNR.earnerAnswers).
-  # Lines 6 to 12 are numbers of exemptions, 13a to 13c their totals by amount, line 30 the amount.
+  # NJSCOPE.nr1). Lines 6 to 12 are numbers of exemptions, 13a to 13c their totals by amount, line 30 the amount.
   NJ1040NR:
     title: Form NJ-1040NR, New Jersey Nonresident Income Tax Return
     url: https://www.nj.gov/treasury/taxation/pdf/current/1040nr.pdf
@@ -132,8 +131,8 @@ forms:
       hoh: { tick: "line.US.hoh == 1" }
       qss: { tick: "line.US.qss == 1" }
       dwellingYes: { tick: "line.NJ.partYear == 1" }
-      dwellingNo: { tick: "line.NJ.partYear == 0 and not if(line.NJNR.earnerAnswers == 1, spouse.answer.njDwelling, answer.njDwelling)" }
-      telecommuteNo: { tick: "not if(line.NJNR.earnerAnswers == 1, spouse.answer.njNrTelecommute, answer.njNrTelecommute)" }
+      dwellingNo: { tick: "line.NJ.partYear == 0 and not answer.njDwelling" }
+      telecommuteNo: { tick: "not answer.njNrTelecommute" }
       digitalAssetsYes: { tick: "answer.digitalAssets or (line.NJ.joint == 1 and spouse.answer.digitalAssets)" }
       digitalAssetsNo: { tick: "not answer.digitalAssets and (line.NJ.joint == 0 or not spouse.answer.digitalAssets)" }
       regularYou: { tick: "true" }

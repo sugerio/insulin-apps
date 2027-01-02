@@ -278,7 +278,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 (at the abroad thresholds only with a tax home abroad and Form 8938's presence-abroad test met, which is asked between the two thresholds) as forms to file, and
   state tax withheld a state's nonresident return. With Form 1116, Finish names its statements to attach: the deductions
-  on lines 3a and 3b, and how the Canadian amounts were converted into US dollars. Someone with wages from work abroad
+  on lines 3a and 3b, how the Canadian amounts were converted into US dollars and the foreign loss accounts a general
+  category loss creates; and Schedule B (Form 1116) for each category with Canadian tax left unused, which carries back
+  one year and forward ten, and for unused foreign tax from the 10 years before, which Credits asks about and Taxi
+  doesn't put on line 10. Someone with wages from work abroad
   who doesn't claim the exclusion is asked whether they claimed it for an earlier year and haven't revoked it: Finish
   then names the statement that revokes it.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the

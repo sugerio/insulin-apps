@@ -19,6 +19,7 @@ const OWN_AMOUNT =
   "Undergraduate tuition paid in 2026 for your own courses, by you, by your spouse on a joint return, by someone else for you (such as a relative), or from a 529 account";
 const THEIRS = "Tuition was paid in 2026 for their undergraduate courses at a school New York's college tuition credit counts";
 const THEIR_AMOUNT = "Undergraduate tuition paid in 2026 for their courses, by you, by them, by anyone else for them, or from a 529 account";
+const LISTED = "Someone lists you as a dependent on their 2026 New York State return";
 
 const caller = (server: TestServer) => async <T,>(method: string, path: string, body: unknown) => {
   const response = await server.call(method, path, { as: OWNER, body });
@@ -127,6 +128,25 @@ describe("New York's own college tuition questions", () => {
     expect(estimate.result.people[0]!.missing.map((each) => each.question)).toEqual(["nyTuition"]);
   });
 
+  it("ask someone who can be claimed, with tuition, on Credits whether another taxpayer lists them on a New York return (SUG-9190)", async () => {
+    // Lea, 21, whom a parent can claim, with $6,000 of her own tuition (ny-tuition-claimable-not-claimed.json).
+    const { server, person } = await open("ny-tuition-claimable-not-claimed", ["nyClaimedAsDependent"], "credits");
+    const add = await within(await screen.findByRole("region", { name: "Add to your return" })).findByRole("button", { name: `Add ${LISTED}` });
+    expect(add).toBeTruthy();
+    // Saved without adding it: No, and the credit, 4% of her tuition: line 76 is 640 and line 78 155, as the case says.
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(async () => expect((await estimateOf(server)).input.answers[person.id]).toMatchObject({ nyClaimedAsDependent: false }));
+    const no = await estimateOf(server);
+    expect([lineOf(no, "IT201.76"), lineOf(no, "IT201.78"), lineOf(no, "IT201.80")]).toEqual(["640", "155", "0"]);
+    expect(no.result.people[0]!.missing).toEqual([]);
+    // Added (Yes): she is listed on her parent's New York return, so no credit (IT-272 question 1).
+    fireEvent.click(await within(await screen.findByRole("region", { name: "Add to your return" })).findByRole("button", { name: `Add ${LISTED}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(async () => expect((await estimateOf(server)).input.answers[person.id]).toMatchObject({ nyClaimedAsDependent: true }));
+    const yes = await estimateOf(server);
+    expect([lineOf(yes, "IT201.76"), lineOf(yes, "IT201.78"), lineOf(yes, "IT201.80")]).toEqual(["400", "0", "85"]);
+  });
+
   it("in the Docs, say to check the New York tuition already entered when correcting an earlier print, and what a separate return counts, in the app and in the public docs", async () => {
     // A student the federal answers already counted gets no new question: their amount, entered under the old help ("you
     // paid"), is what to check. Filing separately, what New York treats as paid by you counts too (IT-272-I).
@@ -135,7 +155,7 @@ describe("New York's own college tuition questions", () => {
       /check the New York tuition you entered before for your own courses \(filing jointly, your spouse's own courses too\) and for each dependent, and add what someone else or a 529 account paid for them \(filing separately, not what your spouse paid for your courses, which goes on their return\)/;
     const separate = /On a separate return, it counts only the tuition you paid, or that New York treats as paid by you, for yourself, your spouse or a dependent you claim\./;
     const school = /accredits, and that offers a course of study leading to a post-secondary degree, certificate or diploma, whether or not it takes part in federal student aid/;
-    const spouse = /Credits asks what you paid for your spouse's courses, and for those the return counts only what you paid\)/;
+    const spouse = /Credits asks what you paid for your spouse's courses, and for those the return counts only what you paid\./;
     await renderApp("/docs/us-tax-basics");
     const section = ((await screen.findByRole("heading", { level: 2, name: "New York's Form IT-201" })).closest("section")!.textContent ?? "").replace(/\s+/g, " ");
     expect(section).toMatch(check);
@@ -148,5 +168,10 @@ describe("New York's own college tuition questions", () => {
     expect(printed.slice(0, printed.indexOf("**", 80))).toMatch(check);
     expect(markdown).toMatch(school);
     expect(markdown).toMatch(spouse);
+    // IT-272 question 1 (SUG-9190): being listed on another's New York return, not being someone another can claim.
+    expect(section).toMatch(/A student another taxpayer claims as a dependent on their New York return can't take the credit \(Form IT-272, question 1\)/);
+    expect(section).toMatch(/Taxi used to give no college tuition credit to anyone another person could claim/);
+    expect(markdown).toMatch(/Someone another person can claim as a dependent gets it unless another taxpayer lists them as a dependent on a New York return \(Form IT-272, question 1\)/);
+    expect(markdown).toMatch(/\*\*A New York return of a student someone can claim, printed earlier\.\*\* Taxi used to give no college tuition credit/);
   });
 });

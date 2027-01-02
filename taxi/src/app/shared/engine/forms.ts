@@ -2,7 +2,7 @@ import { Dec } from "./decimal.ts";
 import { EngineError } from "./errors.ts";
 import type { EngineInput, Evaluation } from "./evaluate.ts";
 import type { Formula } from "./formula.ts";
-import { FACT_LENGTHS, formIn, type DependantFact, type DependantField, type DependantTable, type DigitCells, type FormLanguage, type FormSpec, type NegativeMark, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
+import { FACT_LENGTHS, formIn, formatDate, type DependantFact, type DependantField, type DependantTable, type DigitCells, type FormLanguage, type FormSpec, type NegativeMark, type PersonalFact, type RuleSet, type SlipTable } from "./rules.ts";
 
 // What a return puts on each official form (forms.yaml), and where: the amounts and counts worked out by the same engine
 // as the return's lines, ticks from yes/no formulas, the name, birth date and province from the person's facts, and a
@@ -223,6 +223,16 @@ export function fillForms(rules: RuleSet, evaluation: Evaluation, personId: stri
           .map((dependant) => dependant.name.trim())
           .filter(Boolean);
         if (names.length > 0) marks.push({ kind: "text", key, page, x, y, text: letters(names.join(", ")), ...(field.width === undefined ? {} : { width: field.width }) });
+        continue;
+      }
+      if (field.kind === "date") {
+        // A day of the year, written only from what the person said (a residency period's answers), as a tick is.
+        const { value, status } = evaluation.evaluate(side, field.formula);
+        if (!(value instanceof Dec) || value.isZero() || status !== "complete") continue;
+        const { year } = evaluation.input;
+        const day = Number(value.toString());
+        if (!Number.isInteger(day) || day < 1 || new Date(Date.UTC(year, 0, day)).getUTCFullYear() !== year) throw new Error(`${form.id}, ${key}: ${day} isn't a day of ${year}`);
+        marks.push({ kind: "text", key, page, x, y, text: formatDate(year, day, field.format), ...(field.width === undefined ? {} : { width: field.width }), ...(field.cell === undefined ? {} : { cell: field.cell }) });
         continue;
       }
       if (field.kind === "text") {

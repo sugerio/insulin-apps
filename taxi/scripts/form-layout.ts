@@ -648,8 +648,13 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
   // one-character boxes by the line number printed beside them (digitRows), but for lines 37a to 37c, printed as "37a"
   // with no point and no number beside 37b and 37c, named by their first box. Lines 1 to 12 are its filing status ovals,
   // the exemptions' ovals and the number of each, and each exemption's amount; line 14's table, the dependents' names
-  // and birth years (their SSNs, and the oval for one without health insurance, stay for the person).
+  // and birth years (their SSNs, and the oval for one without health insurance, stay for the person). Page 1's part-year
+  // residency dates, "From: MM / DD / 26 To: MM / DD / 26": each month and day two one-character boxes.
   NJ1040: {
+    fromMonth: { field: "Text21", label: "Text21", cells: ["Text22"] },
+    fromDay: { field: "Text23", label: "Text23", cells: ["Text24"] },
+    toMonth: { field: "Text25", label: "Text25", cells: ["Text26"] },
+    toDay: { field: "Text27", label: "Text27", cells: ["Text28"] },
     single: { field: "Group1#1", label: "Group1" },
     joint: { field: "Group1#2", label: "Group1" },
     separate: { field: "Group1#3", label: "Group1" },
@@ -759,8 +764,11 @@ const IRS_PLACES: Record<string, Record<string, IrsPlace>> = {
   // (1 single to 5 qualifying widow(er)), the two questions' Yes and No (a dwelling in New Jersey, telecommuting), the
   // digital-asset question, lines 6 to 9's boxes for you and your spouse and the number of each, lines 10 to 13c's
   // numbers, and line 14's four dependents (their SSNs stay for the person). Line 41's percentage, in the box before its
-  // "%". The name and address, the residency dates (NJ Residency Status) and Part IV stay for the person.
+  // "%". The residency dates (NJ Residency Status), its From and To boxes. The name and address and Part IV stay for the
+  // person.
   NJ1040NR: {
+    from: { field: "From", label: "From" },
+    to: { field: "To", label: "To" },
     single: { field: "Group1fs#1", label: "Group1fs" },
     joint: { field: "Group1fs#2", label: "Group1fs" },
     separate: { field: "Group1fs#3", label: "Group1fs" },

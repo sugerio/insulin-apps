@@ -7,7 +7,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gatewayDir } from './helpers/bundle.mjs'
 import { NAVIGATE, TOKENS, startGateway, uniqueEmail } from './helpers/harness.mjs'
-import { classesOf, linkIn, mediaRules, stylesheet, tagIn } from './helpers/styles.mjs'
+import { classRules, classesOf, linkIn, mediaRules, stylesheet, tagIn } from './helpers/styles.mjs'
 
 let h
 let owner
@@ -153,10 +153,11 @@ test('each form\'s Turnstile widget (flexible, 300px at the least) is in an Auth
     assert.ok(at > 0, `${where}: in AuthCard`)
     const content = widget.ancestors.find((element) => element.attrs['data-slot'] === 'card-content')
     assert.ok(content, `${where}: in the card's content`)
-    const header = tagIn(page.text, /^<div data-slot="card-header"/)
-    assert.equal(header?.ancestors.at(-1).attrs['data-slot'], 'card', `${where}: the card's header`)
+    const card = widget.ancestors[at]
+    const header = tagIn(page.text, /^<div data-slot="card-header"/, card)
+    assert.equal(header?.ancestors.at(-1).at, card.at, `${where}: the header of the widget's card`)
     const container = widget.ancestors[at - 1].attrs
-    const parts = { container, card: widget.ancestors[at].attrs, 'card-header': header.attrs, 'card-content': content.attrs }
+    const parts = { container, card: card.attrs, 'card-header': header.attrs, 'card-content': content.attrs }
     if (belowLink) {
       const link = linkIn(page.text, belowLink)
       assert.ok(link, `${where}: the link ${belowLink} below the card`)
@@ -169,19 +170,25 @@ test('each form\'s Turnstile widget (flexible, 300px at the least) is in an Auth
     }
   }
 
-  // The narrow rules are written below 24rem only, and after the utilities they replace: they are as specific, so the
-  // later rule wins.
+  // Each narrow class has one rule, in one block below 24rem, after the last rule of each utility it replaces: they are
+  // as specific, so the later rule wins. Rules are found by their exact class selector, alone or grouped with others.
   const css = await stylesheet(h)
   const narrow = mediaRules(css, ['not all and (min-width:24rem)', '(width<24rem)'])
   assert.equal(narrow.length, 1, 'one block for below 24rem')
-  for (const rule of [
-    '.max-\\[24rem\\]\\:rounded-none{border-radius:0}',
-    '.max-\\[24rem\\]\\:border-x-0{border-inline-style:var(--tw-border-style);border-inline-width:0}',
-    '.max-\\[24rem\\]\\:px-0{padding-inline:0}',
-    '.max-\\[24rem\\]\\:px-2{padding-inline:calc(var(--spacing) * 2)}',
-  ]) assert.ok(narrow[0].rules.includes(rule), rule)
-  for (const rule of ['.px-4{', '.px-6{', '.rounded-xl{', '.border{']) {
-    assert.ok(css.indexOf(rule) >= 0 && css.indexOf(rule) < narrow[0].at, `${rule} comes before the narrow rules`)
+  const [block] = narrow
+  for (const [name, declarations] of [
+    ['max-[24rem]:rounded-none', 'border-radius:0'],
+    ['max-[24rem]:border-x-0', 'border-inline-style:var(--tw-border-style);border-inline-width:0'],
+    ['max-[24rem]:px-0', 'padding-inline:0'],
+    ['max-[24rem]:px-2', 'padding-inline:calc(var(--spacing) * 2)'],
+  ]) {
+    const rules = classRules(css, name)
+    assert.deepEqual(rules.map((rule) => rule.declarations), [declarations], `.${name}: one rule`)
+    assert.ok(rules[0].at > block.at && rules[0].at < block.end, `.${name}: in the block for below 24rem`)
+  }
+  for (const name of ['px-4', 'px-6', 'rounded-xl', 'border']) {
+    const rules = classRules(css, name)
+    assert.ok(rules.length > 0 && rules.at(-1).at < block.at, `.${name}: its last rule comes before the narrow rules`)
   }
 })
 

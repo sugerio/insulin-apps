@@ -460,9 +460,14 @@ describe("the Form 479 credits that need residence in the province on December 3
           "and so are Nova Scotia's volunteer firefighters and ground search and rescue credit and children's sports and arts credit, Newfoundland and Labrador's physical activity credit, and British Columbia's sales tax credit and renter's tax credit.",
         );
         expect(text(ARRIVAL)).toContain("and British Columbia's sales tax and renter's credits, count your income as if you had lived in Canada all year");
-        // 2025's own homeAccessibility, which 2026 replaces, isn't changed (2025-only work, taxi-routine "Scope").
-        for (const id of ["childActivityFees", "physicalActivityFees", "publicTransitPaid", ...(year === 2026 ? ["homeAccessibility"] : [])]) {
-          expect(text(id), id).toContain("If you moved to or from Canada in {year}, only what you paid while you lived here.");
+        // A mover claims only the part of the fees for their time resident where the Act says so: Nova Scotia's (38C(5)),
+        // Prince Edward Island's (22(b)(i), for 11.1), Newfoundland and Labrador's (17.5(6)), Manitoba's (4.6(20)(l)(i)),
+        // British Columbia's (143(1)) and Ontario's (103.0.1(6)). Saskatchewan's active families benefit has no such limit,
+        // so the children's fees say it of Nova Scotia and Prince Edward Island only. 2025's own homeAccessibility, which
+        // 2026 replaces, isn't changed (2025-only work, taxi-routine "Scope").
+        expect(text("childActivityFees")).toContain("In Nova Scotia and Prince Edward Island, if you moved to or from Canada in {year}, only the part for the time you lived here.");
+        for (const id of ["physicalActivityFees", "publicTransitPaid", ...(year === 2026 ? ["homeAccessibility"] : [])]) {
+          expect(text(id), id).toContain("If you moved to or from Canada in {year}, only the part for the time you lived here.");
         }
       });
     });

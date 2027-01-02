@@ -1256,7 +1256,7 @@ questions:
     type: money
     module: credits
     ask: Public transit paid as a senior
-    help: Passes, tickets and fares for local public transit you used in {year}, at the senior fare where there is one, less any amount paid back to you. Ontario gives 15% of up to $3,000 if you were 65 or older on December 31, {lastYear}. If you moved to or from Canada in {year}, only what you paid while you lived here.
+    help: Passes, tickets and fares for local public transit you used in {year}, at the senior fare where there is one, less any amount paid back to you. Ontario gives 15% of up to $3,000 if you were 65 or older on December 31, {lastYear}. If you moved to or from Canada in {year}, only the part for the time you lived here.
     default: 0
   teacherSupplies:
     type: money
@@ -1389,7 +1389,7 @@ questions:
     type: money
     module: credits
     ask: Physical activity fees to claim on this return
-    help: Fees paid in {year} to register you, your spouse or your children in a program of physical activity, or for membership in an eligible organization. In Newfoundland and Labrador your family can claim up to $2,000 in all; in Manitoba up to $500 for each person (you or your spouse under 25, each child under 18). Claim on one return or split between yours and your spouse's. If you moved to or from Canada in {year}, only what you paid while you lived here.
+    help: Fees paid in {year} to register you, your spouse or your children in a program of physical activity, or for membership in an eligible organization. In Newfoundland and Labrador your family can claim up to $2,000 in all; in Manitoba up to $500 for each person (you or your spouse under 25, each child under 18). Claim on one return or split between yours and your spouse's. If you moved to or from Canada in {year}, only the part for the time you lived here.
     default: 0
   donations:
     type: money
@@ -1424,7 +1424,8 @@ questions:
       ($300 in Saskatchewan, or $400 for a child with the disability tax credit; $500 in Nova Scotia; $500 in Quebec, for a
       child born from {year-16} to {year-6}; $1,000 in Prince Edward Island). A spouse or partner who lives in another
       province or territory has their own limit. Enter only the part you claim on this return. If your spouse's or
-      partner's return isn't prepared here, what they claim counts in the same limit: this app can't see it. If you moved to or from Canada in {year}, only what you paid while you lived here.
+      partner's return isn't prepared here, what they claim counts in the same limit: this app can't see it. In Nova Scotia
+      and Prince Edward Island, if you moved to or from Canada in {year}, only the part for the time you lived here.
     default: 0
   homeRenovationExpenses:
     type: money

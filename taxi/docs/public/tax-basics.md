@@ -473,22 +473,24 @@ says so.
 
 Some of the refundable credits on a province's Form 479 are only for someone who was resident in the province on
 December 31, as their Acts say: Nova Scotia's volunteer firefighters and ground search and rescue tax credit and its
-children's sports and arts tax credit (Nova Scotia Income Tax Act, ss. 38A(3)(a) and 38C(2)(a)), Newfoundland and
-Labrador's physical activity tax credit (its Income Tax Act, 2000, s. 17.5(2)(a)), and British Columbia's sales tax
-credit and renter's tax credit (British Columbia Income Tax Act, ss. 8(1) and 8.3(1)). Someone who left Canada during
-the year and didn't come back before it ended can't claim them; someone who came to live in Canada during the year can,
-and so can someone who left and came back before the year ended. British Columbia's $75 for a spouse or common-law
-partner is only for one who was resident in British Columbia on December 31 too, and only one of such a couple claims
-the credit; a spouse or partner who left Canada claims none of it, though their income still counts in the family's. The
-federal amount for volunteer firefighters and search and rescue volunteers (line 31220) is claimed in full.
+children's sports and arts tax credit (Nova Scotia Income Tax Act, ss. 38A(3)(a) and (3A)(a) and 38C(2)(a)),
+Newfoundland and Labrador's physical activity tax credit (its Income Tax Act, 2000, s. 17.5(2)(a)), and British
+Columbia's sales tax credit and renter's tax credit (British Columbia Income Tax Act, ss. 8(1) and 8.3(1)). Someone who
+left Canada during the year and didn't come back before it ended can't claim them; someone who came to live in Canada
+during the year can, and so can someone who left and came back before the year ended. British Columbia's $75 for a
+spouse or common-law partner is only for one who was resident in British Columbia on December 31 too, and only one of
+such a couple claims the credit; a spouse or partner who left Canada claims none of it, though their income still counts
+in the family's. The federal amount for volunteer firefighters and search and rescue volunteers (line 31220) is claimed
+in full.
 
 The other Form 479 credits Taxi works out (Manitoba's, Saskatchewan's, Ontario's, Yukon's, the Northwest Territories'
 and Nunavut's, and British Columbia's home renovation tax credit for seniors and persons with disabilities) ask for
 residence in the province on the last day of the taxation year, which each Act takes, for someone who left Canada, as
 their last day in Canada: someone who left from that province can claim them, as their other conditions allow. For the
-fees and expenses of any of these credits (children's activity fees, physical activity fees, home renovations, public
-transit), the Acts allow someone who moved only the part that applies to the time they were resident: Taxi takes what
-you enter as that part, so enter only what you paid while you lived in Canada.
+fees and expenses of Nova Scotia's children's sports and arts credit, Newfoundland and Labrador's physical activity
+credit, British Columbia's home renovation credit and Ontario's seniors' public transit credit, their Acts allow someone
+who moved only the part that applies to the time they were resident: Taxi takes what you enter as that part, so enter
+only the part for the time you lived in Canada.
 
 British Columbia's sales tax and renter's credits count the income of someone who didn't live in Canada all year as if
 they had: their net world income for the year, line 23600 of their return plus their net income from outside Canada

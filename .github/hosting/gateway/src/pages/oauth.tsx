@@ -40,7 +40,7 @@ export function consentPage(ctx: Context, session: Session, data: ConsentData, o
       <dl className="grid gap-3 text-sm">
         <div>
           <dt className="text-muted-foreground">App asking</dt>
-          <dd className="font-medium">{data.clientName} <span className="font-normal text-muted-foreground">(the name it gave itself)</span></dd>
+          <dd className="font-medium [overflow-wrap:anywhere]">{data.clientName} <span className="font-normal text-muted-foreground">(the name it gave itself)</span></dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Returns to</dt>
@@ -50,7 +50,7 @@ export function consentPage(ctx: Context, session: Session, data: ConsentData, o
       {data.loopback ? (
         <Alert>
           <TriangleAlert />
-          <AlertDescription>
+          <AlertDescription className="[overflow-wrap:anywhere]">
             It returns to a program on this computer. Any program running here could listen on that address, so allow it only if you just
             started connecting {data.clientName} yourself.
           </AlertDescription>
@@ -80,12 +80,13 @@ export function consentPage(ctx: Context, session: Session, data: ConsentData, o
 
 /**
  * Back to the agent with its code or error. A redirect after a form POST to another origin is blocked by the CSP's
- * `form-action 'self'`, so this is a page that continues with a meta refresh and a link.
+ * `form-action 'self'`, so this is a page that continues with a meta refresh and a link. The link's label names the
+ * client, so it wraps and the button grows, rather than widening the page with a long name.
  */
 export function oauthContinuePage(ctx: Context, target: string, clientName: string): Response {
   return htmlResponse(page(ctx, { title: "Continue", refreshTo: target }, (
     <AuthCard title={`Back to ${clientName}`} description="If nothing happens, use the button. You can close this tab once the agent says it's connected.">
-      <a className={cn(buttonVariants(), "w-full")} href={target}>
+      <a className={cn(buttonVariants(), "h-auto min-h-9 w-full text-center whitespace-normal [overflow-wrap:anywhere]")} href={target}>
         Continue to {clientName}
       </a>
     </AuthCard>

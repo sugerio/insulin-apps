@@ -104,6 +104,41 @@ test('consent lists only organizations where the person can use the app, and Den
   assert.equal((await decide(h, other, elsewhere.token, { orgId: other.orgId })).response.status, 400, "another person's request")
 })
 
+// The client names itself, with up to 100 characters (CLIENT_NAME_MAX). Without a space or a hyphen to break at, such a
+// name made the consent page and the continue page about 1,500px wide on a 390px phone.
+const LONG_NAME = 'AcmeRoboticsResearchAgent'.repeat(4)
+const hasClass = (classes, name) => classes.split(' ').includes(name)
+
+test("the consent page breaks a client's long name wherever it appears, so a name without spaces can't widen the page", async () => {
+  assert.equal(LONG_NAME.length, 100)
+  const person = await owner('Long Name Org')
+  const { challenge } = pkce()
+  const { page } = await openConsent(person, authorizeUrl(h, { client: await registerClient(h, { name: LONG_NAME }), challenge }))
+  // AuthCard's title, which every single-task page has.
+  const title = new RegExp(`<div data-slot="card-title" class="([^"]*)"><h1>Allow ${LONG_NAME} to use Cap Table as you\\?</h1></div>`).exec(page.text)?.[1]
+  assert.ok(title && hasClass(title, '[overflow-wrap:anywhere]'), `the title: ${title}`)
+  const asking = new RegExp(`<dd class="([^"]*)">${LONG_NAME} <span`).exec(page.text)?.[1]
+  assert.ok(asking && hasClass(asking, '[overflow-wrap:anywhere]'), `App asking: ${asking}`)
+  const warning = new RegExp(`<div data-slot="alert-description" class="([^"]*)">[^<]*connecting ${LONG_NAME} yourself`).exec(page.text)?.[1]
+  assert.ok(warning && hasClass(warning, '[overflow-wrap:anywhere]'), `the loopback warning: ${warning}`)
+})
+
+test("the continue page breaks a client's long name in its title and wraps its Continue button, so a name without spaces can't widen the page", async () => {
+  const person = await owner('Long Continue Org')
+  const { challenge } = pkce()
+  const { token } = await openConsent(person, authorizeUrl(h, { client: await registerClient(h, { name: LONG_NAME }), challenge }))
+  const { response, target } = await decide(h, person, token, { orgId: person.orgId })
+  assert.equal(response.status, 200)
+  assert.ok(target?.searchParams.get('code'), 'allowed')
+  const title = new RegExp(`<div data-slot="card-title" class="([^"]*)"><h1>Back to ${LONG_NAME}</h1></div>`).exec(response.text)?.[1]
+  assert.ok(title && hasClass(title, '[overflow-wrap:anywhere]'), `the title: ${title}`)
+  // A shadcn button keeps its label on one line at a fixed height: this one wraps and grows instead.
+  const button = new RegExp(`<a class="([^"]*)" href="[^"]*">Continue to ${LONG_NAME}</a>`).exec(response.text)?.[1]
+  assert.ok(button, 'the Continue button names the client')
+  for (const wanted of ['whitespace-normal', '[overflow-wrap:anywhere]', 'h-auto', 'min-h-9', 'w-full']) assert.ok(hasClass(button, wanted), `the Continue button: ${wanted} in ${button}`)
+  assert.doesNotMatch(button, /whitespace-nowrap|(?:^| )h-9(?: |$)/)
+})
+
 test('codes work once, with the PKCE verifier, the same client and return address; a replay ends the grant', async () => {
   const person = await owner('Code Org')
   const client = await registerClient(h)

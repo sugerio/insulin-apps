@@ -141,6 +141,8 @@ describe("Quebec's children's activities credit (line 462, point 25): one limit 
       const help = rulesFor("ca", year)!.questions.get("childActivityFees")!.help!;
       expect(help).toContain("For each child, you and your spouse or partner together count at most your province's limit");
       expect(help).toContain(`$500 in Nova Scotia; $500 in Quebec, for a child born from ${year - 16} to ${year - 6};`);
+      // A spouse in another province shares no limit, as the Ontario case above gives and the Docs say.
+      expect(help).toContain("$1,000 in Prince Edward Island). A spouse or partner who lives in another province or territory has their own limit.");
       expect(help).toContain("Enter only the part you claim on this return");
       expect(help).toContain("If your spouse's or partner's return isn't prepared here, what they claim counts in the same limit: this app can't see it.");
       expect(help).not.toContain("A couple can split them");

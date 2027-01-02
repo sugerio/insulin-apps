@@ -98,13 +98,6 @@ states:
       # Line 3 asks a spouse's number of a married person filing separately; toDo names only the filer's own.
       - line: NJ.mfs
         text: "New Jersey: on the NJ-1040's line 3, write your spouse's social security number."
-      # A part-year resident's NJ-1040 (part-year.yaml): the residency dates at the top are written by hand ([I-26] p.5;
-      # Taxi Lead's answer on SUG-12316, card 077ec1ec, residencyDates).
-      - line: NJ.partYearFiler
-        text: >-
-          New Jersey: at the top of the NJ-1040, under Part-Year Residents, write the dates you lived in New Jersey in
-          {year} (From and To). Taxi prepared the NJ-1040 for those months only, with its exemptions and credits prorated
-          by them.
       # A dependent whose ITIN is applied for with this return (NJ.depNumber; SUG-11226, M4).
       - line: NJ.itinPending
         text: >-
@@ -169,14 +162,13 @@ states:
             you wish; then sign the NJ-1040NR (both of you), and enclose your W-2s and the 1099s that show New Jersey tax
             withheld.
         notes:
-          # A part-year nonresident: the residency dates, and Part IV's dwelling (the New Jersey home they lived in, whose
-          # Yes Taxi ticks), by hand ([NRI-26] p.4 and p.31; SUG-13783 §8).
+          # A part-year nonresident: Part IV's dwelling (the New Jersey home they lived in, whose Yes Taxi ticks) by hand;
+          # Taxi prints the residency dates ([NRI-26] p.4 and p.31; SUG-13783 §8; Build SUG-14471).
           - line: NJNR.partYearFiler
             text: >-
-              New Jersey: on the NJ-1040NR, under NJ Residency Status, write the dates you lived in New Jersey in {year}
-              (From and To), and in Part IV the address of the New Jersey home you lived in, with its days of use, and
-              the days you spent in New Jersey (line 77). Taxi answered Yes to its question about a dwelling in New
-              Jersey, for that home.
+              New Jersey: on the NJ-1040NR, in Part IV, write the address of the New Jersey home you lived in, with its days
+              of use, and the days you spent in New Jersey (line 77). Taxi answered Yes to its question about a dwelling in
+              New Jersey, for that home.
           # The separate NJ-1040NR of a nonresident couple's New Jersey earner: line 3 asks the spouse's number, which
           # toDo.alone doesn't name ([NRI-26] p.5, line 3; p.4, Social Security Number; SUG-14469 §1.3).
           - line: NJNR.separateFiler

@@ -1,0 +1,305 @@
+# New Jersey's part-year resident: the NJ-1040 for the part of 2026 someone lived in New Jersey, and a couple one of whom
+# lived in New Jersey all year while the other lived in another state all year (Figures SUG-13783 §1, §2, §7, §10 and
+# §11, which replace SUG-12307's; Build SUG-12316, B7 of SUG-12266's plan). Taxi Lead's decisions on SUG-12307 (card
+# a99d94d3, 2026-12-30) are the figures' "Decisions"; Taxi Lead's answers on SUG-12316 (card 077ec1ec) are named where
+# they apply. The NJ-1040NR for the rest of the year, and for a nonresident, is nonresident.yaml.
+#
+# New Jersey has no part-year return: a part-year resident files the NJ-1040 for the resident period, "with the
+# residency dates at the top", reporting only what they received while a resident, taxed on the Tax Table with no
+# income percentage, and its exemptions, deductions and credits prorated by months, a month counting with 15 days or
+# more ([I-26] p.5; GIT-6 p.7). The filing test is income for the entire year ([I-26] p.5, p.23).
+#
+# The short names in a source are state.yaml's and coj.yaml's, and:
+#   [NRI-26]: the 2026 NJ-1040NR instructions, [CUR]1040nri.pdf (SHA-256 3ec96ce3…9c64)
+#   GIT-6: Part-Year Residents and Nonresidents, May 2026, https://www.nj.gov/treasury/taxation/pdf/pubs/tgi-ee/git6.pdf
+lines:
+  # Where the person lived (state-returns.yaml ST.residence, rules.ts RESIDENCE): state.kind is partYear when they lived
+  # in New Jersey for part of the year, not all of it, whichever state they lived in on December 31.
+  # Read once they say they didn't live all year in their state on December 31: a New Jersey resident who hasn't said
+  # is one all year, as before (ST.scopeResidency asks them).
+  NJ.moved:
+    label: This person didn't live all of {year} in the state they lived in on December 31 (1 for yes)
+    formula: "if(given(answer.livedInStateAllYear), if(answer.livedInStateAllYear, 0, 1), 0)"
+  NJ.partYear:
+    label: This person lived in New Jersey for part of {year}, and files the NJ-1040 for that part (1 for yes)
+    formula: 'if(line.NJ.touches == 1, if(line.NJ.moved == 1, if(state.kind == "partYear", 1, 0), 0), 0)'
+  NJ.months:
+    label: Months of New Jersey residence, a month counting with 15 days or more (12 for a full-year resident)
+    formula: "if(line.NJ.partYear == 1, stateMonths(15), 12)"
+    source: >-
+      [I-26] p.5, Part-Year Residents: "For this calculation, 15 days or more is considered a month"; GIT-6 p.7: "if you
+      were a resident from January 27 to July 21, you were a resident for six months"
+  NJ.ownHasWages:
+    label: This person had wages in {year}, on a Form W-2 or from a Canadian employer (1 for yes)
+    formula: "if(count(W2.box1) + count(W2.box16) > 0 or line.US.ownCanadianWages > 0, 1, 0)"
+  # The amounts of the resident period, each at most the year's of its category ([I-26] p.10, line 15; p.11, lines 16a to
+  # 17: "Include only the interest (dividends) you received while you were a resident of New Jersey"): asked of a
+  # part-year resident, each only where they have that income (SUG-13783 §2.2, §10; Taxi Lead, under Chengjun Yuan's rule
+  # of 2026-12-28 for a state form's amounts). A full-year resident's are the year's, as before.
+  NJ.ownYearWages:
+    label: This person's wages for all of {year}, from everywhere, as New Jersey counts State wages
+    formula: "if(line.NJ.ownHasWages == 1, answer.njYearWages, 0)"
+    source: >-
+      [I-26] p.9 and [NRI-26] p.9, line 15: "the total of State wages ... from all employment both inside and outside New
+      Jersey", box 16 adjusted to New Jersey's law; Taxi Lead's answer on SUG-12316 (card 077ec1ec, wagesEverywhere)
+  NJ.own15:
+    label: This person's wages on the NJ-1040's line 15 (a part-year resident's earned while a resident)
+    formula: >-
+      if(line.NJ.partYear == 1, if(line.NJ.ownHasWages == 1, min(answer.njResidentWages, line.NJ.ownYearWages), 0),
+      line.ST.ownWages + line.US.ownCanadianWages)
+    source: >-
+      [I-26] p.10, Part-Year Residents: "Include from each W-2 only the State wages (box 16) that you earned while you
+      were a New Jersey resident ... If your employer did not separate your resident and nonresident wages on the W-2,
+      you must apportion the amount in box 16 according to the time you lived in New Jersey"
+  NJ.res16a:
+    label: This person's taxable interest on the NJ-1040's line 16a (a part-year resident's received while a resident)
+    formula: "if(line.NJ.partYear == 1, if(line.NJ.own16a > 0, min(answer.njResidentInterest, line.NJ.own16a), 0), line.NJ.own16a)"
+    source: "[I-26] p.11, Part-Year Residents: \"Include only the interest you received while you were a resident of New Jersey\""
+  NJ.res16b:
+    label: This person's tax-exempt interest on the NJ-1040's line 16b (a part-year resident's received while a resident)
+    formula: "if(line.NJ.partYear == 1, if(line.NJ.own16b > 0, min(answer.njResidentExemptInterest, line.NJ.own16b), 0), line.NJ.own16b)"
+  NJ.res17:
+    label: This person's dividends on the NJ-1040's line 17 (a part-year resident's received while a resident)
+    formula: "if(line.NJ.partYear == 1, if(line.NJ.own17 > 0, min(answer.njResidentDividends, line.NJ.own17), 0), line.NJ.own17)"
+    source: "[I-26] p.11, Part-Year Residents: \"Include only the dividends you received while you were a resident of New Jersey\""
+  # Line 55 ([I-26] p.41: "include only tax withheld while you were a resident"): when the person also files the NJ-1040NR
+  # (NJNR.has), the New Jersey tax withheld while a resident, asked, at most all of it, the NJ-1040NR's line 50 taking the
+  # rest (Decision 5; Taxi Lead's answer on SUG-12316, card 077ec1ec, withheldSplit). A state's returns share one
+  # instance of the shared lines (ST.ownWithheld), so the two returns split it in their own lines (#255's review, F10).
+  NJ.own55:
+    label: This person's New Jersey tax withheld on the NJ-1040's line 55 (a part-year resident's withheld while a resident)
+    formula: >-
+      if(line.NJ.partYear == 1 and line.NJNR.has == 1, if(line.ST.ownWithheld > 0, min(answer.njResidentWithheld, line.ST.ownWithheld), 0),
+      line.ST.ownWithheld)
+
+  # The year's income from everywhere in New Jersey's categories, for both returns' filing test ([I-26] p.5; [NRI-26]
+  # p.4) and the year's taxable income; the categories a part-year resident's return refuses (NJSCOPE.py2, py3) aren't in
+  # it. A full-year resident's is line 29.
+  NJ.yearIncome:
+    label: Income for all of {year}, from everywhere, in New Jersey's categories (the NJ-1040's line 29 for a full-year resident)
+    formula: >-
+      if(line.NJ.partYear == 1, round(line.NJ.ownYearWages + if(line.NJ.joint == 1, spouse.line.NJ.ownYearWages, 0), 0)
+      + round(line.NJ.own16a + if(line.NJ.joint == 1, spouse.line.NJ.own16a, 0), 0)
+      + round(line.NJ.own17 + if(line.NJ.joint == 1, spouse.line.NJ.own17, 0), 0), line.NJ1040.29)
+    source: >-
+      [I-26] p.5: "You must file a return if your income for the entire year (not just your period of New Jersey
+      residency) was more than the filing threshold"; GIT-6 pp.5-6
+  # Decision 1: the year's income less line 13 and the return's own deductions, none of them prorated.
+  NJ.yearTaxable:
+    label: Taxable income for all of {year}, for a part-year resident's lines 64 and 65
+    formula: >-
+      if(line.NJ.partYear == 1, max(0, line.NJ.yearIncome - line.NJ1040.13 - line.NJ1040.31 - line.NJ1040.35 - line.NJ.college37a
+      - line.NJ.college37b - line.NJ.college37c - line.NJ1040.41), 0)
+    source: >-
+      [I-26] p.44, Lines 64 and 65: "You must use your taxable income for the entire year when determining your
+      eligibility. Prorate your credit based on the number of months you were a New Jersey resident"; Taxi Lead's
+      Decision 1 on SUG-12307 (card a99d94d3)
+  # Lines 64 and 65 of a part-year resident (Decision 1): eligible on the year's taxable income, then each credit read on
+  # it (A) and on line 42 (B), prorated and rounded once ([I-26] p.4); printed when both agree (NJSCOPE.py5, py6).
+  NJ.careEligible:
+    label: A part-year resident's Child and Dependent Care Credit applies, by the year's taxable income (1 for yes)
+    formula: "if(line.NJWSJ.1 > 0 and step(param.njCareShares, line.NJ.yearTaxable) > 0, 1, 0)"
+  NJ.care64A:
+    label: "Line 64, the share read on the year's taxable income, prorated"
+    formula: "round(line.NJWSJ.1 * step(param.njCareShares, line.NJ.yearTaxable) * line.NJ.months / 12, 0)"
+  NJ.care64B:
+    label: "Line 64, the share read on line 42, prorated"
+    formula: "round(line.NJWSJ.1 * line.NJWSJ.3 * line.NJ.months / 12, 0)"
+  NJ.ctcEligible:
+    label: A part-year resident's New Jersey Child Tax Credit applies, by the year's taxable income (1 for yes)
+    formula: "if(line.NJ.mfs == 0 and line.NJ.youngChildren > 0 and step(param.njChildTaxCredit, line.NJ.yearTaxable) > 0, 1, 0)"
+  NJ.ctc65A:
+    label: "Line 65, the amount for each child read on the year's taxable income, prorated"
+    formula: "round(line.NJ.youngChildren * step(param.njChildTaxCredit, line.NJ.yearTaxable) * line.NJ.months / 12, 0)"
+  NJ.ctc65B:
+    label: "Line 65, the amount for each child read on line 42, prorated"
+    formula: "round(line.NJ.youngChildren * line.NJ.childTaxCredit * line.NJ.months / 12, 0)"
+  # The worksheet's note that the person writes the residency dates at the top of the NJ-1040 (Taxi Lead's answer on
+  # SUG-12316, card 077ec1ec, residencyDates).
+  NJ.partYearFiler:
+    label: The NJ-1040 is a part-year resident's, for the months of New Jersey residence (1 for yes)
+    formula: 'if(line.NJ.files == 1 and (person.role == "self" or line.NJ.joint == 0) and line.NJ.partYear == 1, 1, 0)'
+
+  # Spouses in two states (§7, Decision 3): a joint federal return where one spouse lived in New Jersey all year and the
+  # other lived all year in another state. The resident can file a separate NJ-1040 "as if a federal married, filing
+  # separate return had been filed", or a joint one taxing both as residents ([I-26] p.6): Taxi asks which
+  # (njSpouseReturn, of the New Jersey resident), prepares the separate one and refuses the joint one (NJSCOPE.sp3).
+  NJ.spousesApart:
+    label: Filing jointly, one of you lived in New Jersey all of {year} and the other in another state all of it (1 for yes)
+    formula: >-
+      if(line.US.joint == 1 and family.partnerInYear, if(spouse.person.province != person.province
+      and (person.province == "NJ" or spouse.person.province == "NJ") and person.province != "ABROAD"
+      and spouse.person.province != "ABROAD" and answer.livedInStateAllYear
+      and spouse.answer.livedInStateAllYear, 1, 0), 0)
+    source: "[I-26] p.6, Married/Civil Union Couples; SUG-13783 §7: spouses in two states on December 31 (one outside the United States stays refused, ST.scopeSpouse)"
+  NJ.separateApart:
+    label: The New Jersey resident files the separate NJ-1040 their spouse in another state allows (1 for yes)
+    formula: >-
+      if(line.NJ.spousesApart == 1, if(person.province == "NJ", if(answer.njSpouseReturn == "separate", 1, 0),
+      if(spouse.answer.njSpouseReturn == "separate", 1, 0)), 0)
+  NJ.jointApart:
+    label: Spouses in two states chose the joint NJ-1040, which taxes them both as residents (1 for yes)
+    formula: >-
+      if(line.NJ.spousesApart == 1, if(person.province == "NJ", if(answer.njSpouseReturn == "joint", 1, 0),
+      if(spouse.answer.njSpouseReturn == "joint", 1, 0)), 0)
+  # Spouses on one New Jersey return, in one state on December 31, lived in New Jersey for the same part of the year when
+  # they lived there as many days: both all year, or both from the same day to December 31, or from January 1 to the same
+  # day (a New Jersey period between two others is NJSCOPE.py1's).
+  NJ.samePeriod:
+    label: You and your spouse lived in New Jersey for the same part of {year} (1 for yes)
+    formula: "if(state.days == spouse.state.days, 1, 0)"
+
+  # What the part-year NJ-1040 and a couple in two states don't take (SUG-13783 §11): each says so, and stops the printing
+  # (scope.yaml adds them).
+  NJSCOPE.py1:
+    label: A part-year resident who lived in New Jersey twice, or in three states, in {year}
+    formula: >-
+      if(line.NJ.partYear == 1 and line.ST.residence == 3,
+      unsupported("You lived in New Jersey for two separate parts of {year}, or in more than two states: Taxi prepares the NJ-1040 for one New Jersey period only"), 0)
+    source: "SUG-13783 §11, R-PY1"
+  NJSCOPE.py2:
+    label: A part-year resident's business income
+    formula: >-
+      if(line.NJ.partYear == 1 and (answer.hasSelfEmployment or (line.NJ.joint == 1 and spouse.answer.hasSelfEmployment)),
+      unsupported("As a part-year New Jersey resident with business, partnership or S corporation income, your NJ-1040 takes only the part earned while a resident, which Taxi doesn't work out"), 0)
+    source: "[I-26] pp.16-19: Schedule NJ-BUS-1, partnership and S corporation income of a part-year resident; SUG-13783 §11, R-PY2"
+  NJSCOPE.py3:
+    label: A part-year resident's sales, capital gain distributions, pensions or IRA withdrawals
+    formula: >-
+      if(line.NJ.partYear == 1 and (line.NJ.ownSales + line.NJ.ownIraGross + line.NJ.ownPlanGross > 0 or sum(DIV.box2A) != 0
+      or (line.NJ.joint == 1 and (spouse.line.NJ.ownSales + spouse.line.NJ.ownIraGross + spouse.line.NJ.ownPlanGross > 0 or sum(spouse.DIV.box2A) != 0))),
+      unsupported("As a part-year New Jersey resident, your NJ-1040 takes only the gains, pensions and IRA withdrawals you received while a resident, which Taxi doesn't work out yet"), 0)
+    source: "[I-26] pp.12-15, lines 19 and 20a: only what was received while a resident; SUG-13783 §11, R-PY3"
+  NJSCOPE.py4:
+    label: A part-year resident's retirement income exclusion
+    formula: >-
+      if(line.NJ.partYear == 1 and line.NJ1040.28a + line.NJ1040.28b > 0,
+      unsupported("As a part-year New Jersey resident, your pension exclusion is prorated by months and the rest worked out on Worksheet E, which Taxi doesn't do yet"), 0)
+    source: "[I-26] p.20, Line 28a, Part-Year Residents; GIT-6 pp.8-9, Worksheet E; SUG-13783 §11, R-PY4"
+  NJSCOPE.py5:
+    label: A part-year resident's Child and Dependent Care Credit whose two readings differ
+    formula: >-
+      if(line.NJ.partYear == 1 and line.NJ.careEligible == 1 and line.NJ.care64A != line.NJ.care64B,
+      unsupported("You were a New Jersey resident for part of {year}: your Child and Dependent Care Credit (NJ-1040, line 64) takes its percentage from your taxable income, and the Division of Taxation's instructions don't say whether that is your taxable income for the entire year or your NJ-1040's line 42. The two give different amounts for your credit, so Taxi doesn't prepare your New Jersey return"), 0)
+    source: "[I-26] pp.43-44, Worksheet J and Line 64; Taxi Lead's Decision 1 on SUG-12307 (card a99d94d3); SUG-13783 §2.4, R-PY5"
+  NJSCOPE.py6:
+    label: A part-year resident's New Jersey Child Tax Credit whose two readings differ
+    formula: >-
+      if(line.NJ.partYear == 1 and line.NJ.ctcEligible == 1 and line.NJ.ctc65A != line.NJ.ctc65B,
+      unsupported("You were a New Jersey resident for part of {year}: your New Jersey Child Tax Credit (NJ-1040, line 65) takes its amount per child from your taxable income, and the Division of Taxation's instructions don't say whether that is your taxable income for the entire year or your NJ-1040's line 42. The two give different amounts for your credit, so Taxi doesn't prepare your New Jersey return"), 0)
+    source: "[I-26] p.44, Line 65; Taxi Lead's Decision 1 on SUG-12307 (card a99d94d3); SUG-13783 §2.4, R-PY6"
+  # R-SP1: the separate NJ-1040 is "as if a federal married, filing separate return had been filed", which changes more
+  # than the filing status with dependants, the federal earned income or care credit (and so the NJEITC, its age rule's
+  # too, and the care credit), or New Jersey income of the nonresident spouse (who then files an NJ-1040NR).
+  NJSCOPE.sp1:
+    label: The separate NJ-1040 of spouses in two states, with what it doesn't take
+    formula: >-
+      if(line.NJ.separateApart == 1 and person.province == "NJ",
+      if(if(line.US.claimsDependants == 1, sum(dependants.DEP.dependent), 0) > 0 or line.F1040.27a > 0 or line.F2441.11 > 0
+      or line.NJ.eitcAgeRule == 1 or spouse.state.kind != "none",
+      unsupported("Your separate NJ-1040 takes income and exemptions as if you had filed a separate federal return. Taxi doesn't prepare it when you claim dependants, your federal return has the earned income credit or the child and dependent care credit, you would get New Jersey's earned income tax credit without a qualifying child, or your spouse, a nonresident, has New Jersey income"), 0), 0)
+    source: "[I-26] p.6, Married/Civil Union Couples; SUG-13783 §7, R-SP1"
+  # R-SP2: spouses on one New Jersey return who didn't live there for the same part of the year, in ST.scopeSpouse's
+  # words (spouses in two states on December 31 are ST.scopeSpouse's own).
+  NJSCOPE.sp2:
+    label: Spouses filing jointly who lived in New Jersey for different parts of {year}
+    formula: >-
+      if(line.NJ.joint == 1 and family.partnerInYear and spouse.person.province == person.province and line.NJ.samePeriod == 0,
+      unsupported("You and your spouse didn't live in New Jersey for the same part of {year}: with a joint federal return, your New Jersey return is then the NJ-1040 for the part of the year each of you was a resident, with the NJ-1040NR for the rest, or a return apart from your spouse's, which Taxi doesn't prepare"), 0)
+    source: "[I-26] p.5 and GIT-6 p.6: the time period covered by the return; SUG-13783 §7, R-SP2"
+  NJSCOPE.sp3:
+    label: Spouses in two states who chose the joint NJ-1040
+    formula: >-
+      if(line.NJ.jointApart == 1,
+      unsupported("You chose a joint NJ-1040, which taxes your joint income as if you both were New Jersey residents: Taxi doesn't prepare it. Taxi prepares only the separate NJ-1040 the New Jersey resident can file, with income and exemptions as if you had filed separate federal returns"), 0)
+    source: "[I-26] p.6; Taxi Lead's Decision 3 on SUG-12307 (card a99d94d3); SUG-13783 §7, R-SP3"
+  # The separate filer's own forms, which ST.scopeOtherState leaves alone for spouses in two states (ST.scopeSpouse refuses
+  # them there, which this return doesn't read): a W-2 that names no state, or a Form 1099's tax for another state.
+  NJSCOPE.apartForms:
+    label: A form of the separate filer's that names no state, or a Form 1099 with another state's tax withheld
+    formula: >-
+      if(line.NJ.separateApart == 1 and person.province == "NJ" and line.ST.ownUnnamedState + line.ST.ownOtherStateFormTax > 0,
+      unsupported("A form shows wages or state tax withheld for no state named, or state tax withheld for a state other than New Jersey on income other than wages: check box 15 of each W-2 (and the state box of each 1099) at Confirm. Taxi works out the credit for tax paid to another state (Schedule NJ-COJ) on your New Jersey return only for wages another state taxed"), 0)
+
+questions:
+  # The amounts of the resident period (SUG-13783 §10; Taxi Lead, under Chengjun Yuan's rule of 2026-12-28 for a state
+  # form's amounts), each asked of a part-year resident who has that income, required: a blank is never taken as 0.
+  njYearWages:
+    type: money
+    module: income
+    required: true
+    ask: Your wages for all of {year}, from every job inside and outside New Jersey, as New Jersey counts State wages
+    help: >-
+      New Jersey starts from State wages (box 16 of each W-2): add up box 16 of each of your W-2s, counting a W-2 once
+      even when it lists two states, and a Canadian employer's wages. If a W-2 from outside New Jersey leaves out
+      contributions New Jersey taxes, such as to a 403(b), 457 or cafeteria plan (box 12 or your pay stubs), add them
+      back; 401(k) contributions stay out. Taxi uses it for New Jersey's filing test and, on an NJ-1040NR, for the
+      income from everywhere (column A).
+  njResidentWages:
+    type: money
+    module: income
+    required: true
+    ask: Your wages earned while you lived in New Jersey in {year} (NJ-1040, line 15)
+    help: >-
+      Only the State wages (box 16) you earned while a New Jersey resident, a Canadian employer's included. If a W-2
+      covers both parts of the year and doesn't separate them, share its box 16 by the time you lived in New Jersey, as
+      the NJ-1040 booklet says. The rest of your wages from New Jersey goes on the NJ-1040NR.
+  njResidentInterest:
+    type: money
+    module: income
+    required: true
+    ask: Taxable interest you received while you lived in New Jersey in {year} (NJ-1040, line 16a)
+    help: Only the interest received while a New Jersey resident, as New Jersey taxes it (not its own or U.S. Treasury obligations).
+  njResidentExemptInterest:
+    type: money
+    module: income
+    required: true
+    ask: Tax-exempt interest you received while you lived in New Jersey in {year} (NJ-1040, line 16b)
+    help: Interest New Jersey doesn't tax (U.S. Treasury and savings bonds, New Jersey's own obligations), received while a resident.
+  njResidentDividends:
+    type: money
+    module: income
+    required: true
+    ask: Dividends you received while you lived in New Jersey in {year} (NJ-1040, line 17)
+    help: Only the dividends received while a New Jersey resident, as New Jersey taxes them.
+  # Decision 5, asked of someone who files both New Jersey returns with New Jersey tax withheld (Taxi Lead, card
+  # a99d94d3; the wider condition, card 077ec1ec, withheldSplit).
+  njResidentWithheld:
+    type: money
+    module: credits
+    required: true
+    ask: New Jersey income tax withheld while you lived in New Jersey in {year} (NJ-1040, line 55)
+    help: >-
+      From box 17 of each W-2 (and the state box of a 1099) that shows New Jersey tax: the part withheld from pay you
+      earned while a resident. If a W-2 covers both parts of the year, count the tax on the pay of your resident months.
+      The rest goes on the NJ-1040NR's line 50; Taxi takes at most all the New Jersey tax withheld.
+  # Decision 3 (Taxi Lead, card a99d94d3): asked of the New Jersey resident of a couple filing jointly whose other spouse
+  # lived in another state all year, in the booklet's own words ([I-26] p.6). No default: a blank waits.
+  njSpouseReturn:
+    type: choice
+    module: about
+    ask: >-
+      One of you was a New Jersey resident all of {year}, and the other a nonresident of New Jersey all of {year}. The
+      resident can file a separate New Jersey return, with income and exemptions calculated as if a federal married,
+      filing separate return had been filed, or you can file a joint return, and your joint income is then taxed as if
+      you both were residents. Which New Jersey return do you file?
+    options: [separate, joint]
+    optionLabels:
+      separate: A separate NJ-1040 for the New Jersey resident, with income and exemptions as if you had filed separate federal returns
+      joint: A joint NJ-1040, which taxes your joint income as if you were both New Jersey residents
+    help: Taxi prepares only the separate NJ-1040. The NJ-1040 booklet (Married/Civil Union Couples) explains both.
+  # Schedule NJ-COJ of a part-year resident covers only the wages another state taxed while they lived in New Jersey
+  # ([I-26] p.33): a W-2 doesn't say when its wages were earned (Taxi Lead's answer on SUG-12316, card 077ec1ec,
+  # pyCojGate). A choice, with no default: a blank waits.
+  njPyOtherStateWages:
+    type: choice
+    module: credits
+    ask: Another state taxed wages you (or your spouse, on a joint return) earned while you lived in New Jersey in {year}
+    options: [yes, no]
+    optionLabels:
+      yes: "Yes"
+      no: "No"
+    help: >-
+      Yes if you (or your spouse, on a joint return) kept working for an employer in another state after you moved to New
+      Jersey (or before you moved away), and that state taxed those wages: New Jersey then credits its tax on them
+      (Schedule NJ-COJ). No if the other state's wages on the W-2s were all earned while you lived elsewhere.

@@ -65,7 +65,7 @@ new tax year opens one country at a time, once all of its rules for that country
 own year's forms: while some of them aren't out yet, Finish names them by agency, and the download holds the forms
 that are out and the worksheet. The 2026 Canadian forms (the T1, the TP-1 and the provincial and territorial forms)
 aren't out yet, nor are California's 2026 forms, all of New York's, and the IRS's Schedule A, Form 8995 and Schedule
-3-A, and of the states' 2026 forms Taxi prints only Virginia's, New Jersey's, New York's that are out (all but Form IT-201), Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet. A 2026 US return prints on the IRS's
+3-A, and of the states' 2026 forms Taxi prints only Virginia's, New Jersey's, New York's that are out (all but Forms IT-201 and IT-203), Arizona's, Indiana's, Kansas's, Wisconsin's, Iowa's, Oklahoma's and Nebraska's yet. A 2026 US return prints on the IRS's
 2026 forms that are out (Form 1040 and Schedules 1, 1-A, 2, 3, C, D, SE, EIC and 8812, and Forms 1116, 2441, 6251, 2555,
 8863, 8889, 8959 and 8960), with Virginia's forms for a Virginia return, New Jersey's for a New Jersey return, New York's that are out for a New York return, Arizona's Form 140 for an Arizona return, Indiana's for an Indiana return, Kansas's Form K-40 for a Kansas return, Wisconsin's for a Wisconsin return, Iowa's Form IA 1040 for an Iowa return, the list of Minnesota's entries for a Minnesota return, Oklahoma's for an Oklahoma return, the list of Connecticut's entries for a Connecticut return, the list of Missouri's entries for a Missouri return and Nebraska's Form 1040N for a Nebraska return: Finish names the others the return needs as not out yet, and
 the download holds the forms that are out and the worksheet, until they are. A 2026 Canadian return is worked out, but
@@ -196,8 +196,8 @@ When you start a year, you choose Canada or the United States, and you can start
 U.S. citizen living in Canada files both. A US year prepares the federal Form 1040 of a U.S. citizen or resident alien
 for the whole year, and Personal info asks each person's state on December 31, or Outside the United States. For a California resident, Taxi also prepares the California return (Form 540), and for a New York
 resident the New York return (Form IT-201; for 2026, printed on New York's 2026 forms that are out, all but Form IT-201
-itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT 1040), Oklahoma's (Form 511, printed on the Oklahoma Tax Commission's own 2026 forms), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, printed on the Division of Taxation's own 2026 forms), Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms), Wisconsin's (Form 1, printed on the Wisconsin Department of Revenue's own 2026 forms), Nebraska's (Form 1040N, printed on the Nebraska Department of Revenue's own 2026 forms), Kansas's (Form K-40, printed on the Kansas Department of Revenue's own 2026 forms), Indiana's (Form IT-40, printed on the Indiana Department of Revenue's own 2026 forms) and Iowa's (Form IA 1040, printed on the Iowa Department of Revenue's own 2026 forms) for
-their full-year residents.
+itself). For 2026, it also prepares Virginia's return (Form 760, printed on Virginia's own 2026 forms), Ohio's (Form IT 1040), Oklahoma's (Form 511, printed on the Oklahoma Tax Commission's own 2026 forms), Pennsylvania's (PA-40), New Jersey's (Form NJ-1040, and Form NJ-1040NR for a nonresident or the rest of a mover's year, printed on the Division of Taxation's own 2026 forms), Arizona's (Form 140, printed on the Arizona Department of Revenue's own 2026 forms), Wisconsin's (Form 1, printed on the Wisconsin Department of Revenue's own 2026 forms), Nebraska's (Form 1040N, printed on the Nebraska Department of Revenue's own 2026 forms), Kansas's (Form K-40, printed on the Kansas Department of Revenue's own 2026 forms), Indiana's (Form IT-40, printed on the Indiana Department of Revenue's own 2026 forms) and Iowa's (Form IA 1040, printed on the Iowa Department of Revenue's own 2026 forms) for
+their full-year residents, and a state's part-year resident or nonresident return where its section says so.
 For another state, Taxi prepares the federal return only, and says to file the state return with other software. A state with no income tax
 return (such as Texas or Florida) needs none.
 
@@ -318,16 +318,32 @@ Schedule NR, Schedule CR, Schedule 1299-C, the subtraction of interest on U.S. t
 Revenue works out and bills. A joint federal return gets a joint Illinois return: the separate returns an injured
 spouse may choose aren't offered. See [Tax basics](/docs/taxi/tax-basics#illinoiss-form-il-1040-2026).
 
-For 2026, Taxi prepares New Jersey's return (the NJ-1040) for a full-year New Jersey resident, with the federal return:
+For 2026, Taxi prepares New Jersey's return (the NJ-1040) for a New Jersey resident, with the federal return:
 New Jersey's own income categories, the pension and retirement income exclusions, the exemptions, medical expenses, the
 property tax deduction or credit, the college deductions, and the earned income tax credit, the child and dependent
-care credit and the Child Tax Credit. A full-year resident whose wages another state taxed gets Schedule NJ-COJ, New Jersey's
-credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
-for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
-agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. It doesn't prepare
-part-year or nonresident returns, the credit for wages two or more other states taxed or for other income taxed
+care credit and the Child Tax Credit. A resident whose wages another state taxed (a part-year resident's, of the months lived in New Jersey) gets Schedule NJ-COJ, New Jersey's
+credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
+Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
+and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
+income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
+those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New
+Jersey, or kept a New Jersey job after moving away, gets the NJ-1040NR, New Jersey's nonresident return, which taxes
+income from everywhere as a resident's and keeps New Jersey's share of it; a mover who needs both gets both, each with
+its own balance and mailing, and the New Jersey tax withheld split between them. Taxi looks for a New Jersey return of
+someone outside New Jersey on December 31 only when a W-2 of theirs, or of their spouse's filing jointly, reports New
+Jersey wages or tax. A couple filing jointly, one a New Jersey resident all year and the other living in another state
+all year, chooses their New Jersey return: Taxi prepares the resident's separate NJ-1040, not the joint one that taxes
+them both as residents. A married couple who both lived outside New Jersey all of 2026 and filed a joint federal return, only one of them with New Jersey income, chooses between a separate NJ-1040NR for that spouse, with income and exemptions as if they had filed separate federal returns, and a joint NJ-1040NR with both incomes in column A, when that spouse is the one preparing the return: either can cost less, Taxi prepares the one they choose, and it says when the other would cost less, where it can work that out from what they entered. When the spouse with New Jersey income is the other one, Taxi prepares the joint NJ-1040NR and, where the separate one could cost less, says it is also allowed. Taxi doesn't prepare the separate one when they claim dependants, live in a community property state, have interest or dividends from accounts they hold together, or the other spouse has business income or sales. Someone who moved into or out of New Jersey gets, on the NJ-1040NR for the months they lived elsewhere, the medical expenses they paid in those months, and the NJBEST, NJCLASS and tuition deductions prorated by those months. A Pennsylvania resident's New Jersey wages aren't taxed by New Jersey under the agreement, and
+Taxi names the NJ-1040NR that gets back any New Jersey tax withheld, with the signed Statement of NJ Nonresidency. It doesn't prepare
+a part-year resident's business, sales, pensions or retirement income exclusion, two New Jersey periods in one year, a
+part-year resident's child care or Child Tax Credit when the Division's instructions leave its amount unclear, an
+NJ-1040NR with income other than wages, interest and dividends, or of someone who kept a home in New Jersey or
+telecommuted for a New Jersey employer, a part-year resident's New Jersey wages of the months they lived in Pennsylvania, the joint NJ-1040 of spouses who lived in different states (or the separate one
+with dependants, the earned income or care credit, or the other spouse's New Jersey income), the credit for wages two or
+more other states taxed or for other income taxed
 elsewhere, a return with a local income tax on a W-2 for a place other than New York City or Yonkers, such as
-Philadelphia's wage tax (it printed those returns without the credit before), a return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no New Jersey line, such as one with only a New York or Pennsylvania line, or a New Jersey line without box 16, or one employer's W-2s where Taxi can't tell which W-2 a second state line is on), that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
+Philadelphia's wage tax (it printed those returns without the credit before), a full-year resident's return with a W-2 that doesn't show the State wages New Jersey takes from box 16 (no New Jersey line, such as one with only a New York or Pennsylvania line, or a New Jersey line without box 16, or one employer's W-2s where Taxi can't tell which W-2 a second state line is on), a part-year resident's NJ-1040 or an NJ-1040NR with a W-2 that names no state, that shows tax withheld for a state with no income tax, such as Texas, or that shows Yonkers tax on wages other than the New York wages (it printed some of these before), the shared responsibility payment for
 months without health coverage, or New Jersey's rarer deductions and credits. Two returns wait for New Jersey to say how it treats them: one whose HSA earned
 interest, dividends or gains (New Jersey doesn't treat an HSA as tax-free), and one whose federal Schedule 3-A pays back
 part of the earned income credit (New Jersey's instructions don't say whether its earned income tax credit counts the
@@ -530,12 +546,12 @@ them as not out yet, by the Arkansas Department of Finance and Administration. S
 [Tax basics](/docs/taxi/tax-basics#the-us-federal-return).
 
 **State returns.** A state's return is prepared beside the federal one for a full-year resident of a state whose rules
-Taxi has for the year: its result and refund or amount owed are on the summary and on Finish, and its forms print after
+Taxi has for the year (and for a part-year resident or nonresident where the state's section says so): its result and refund or amount owed are on the summary and on Finish, and its forms print after
 the federal ones (North Carolina's, Massachusetts's, Minnesota's, Delaware's, the District of Columbia's, Montana's, Rhode Island's, Kentucky's, Missouri's, Utah's, Mississippi's, Vermont's and Arkansas's are listed instead, to type in, and Connecticut's to write by
 hand, above), with where to mail them. The state tax withheld on W-2s (boxes 15 to 17) and in the state boxes of
 1099s goes to the state you lived in on December 31, except New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC:
 no New York form takes it, so the New York return says so instead, and isn't printed (check with the payer whether it
-was paid to New York). Taxi asks whether you lived in that state all year, and says what
+was paid to New York). Taxi asks whether you lived in that state all year, and, unless the state's section says Taxi prepares that return too, says what
 it doesn't prepare, and doesn't print the return, when:
 
 - you or your spouse didn't live in the state all year: the state's part-year or nonresident return;
@@ -668,7 +684,10 @@ The US return covers (the amounts below are 2025's; what changes for 2026 is und
   which can't be excluded). The earned income credit needs a main home in the United States; a spouse who wasn't a U.S.
   citizen or resident allows head of household, with the net investment income tax from $125,000 of modified AGI. Accounts and assets abroad add Schedule B, the FBAR and Form 8938 (at the abroad thresholds only with a tax home abroad and Form 8938's presence-abroad test met, which is asked between the two thresholds) as forms to file, and
   state tax withheld a state's nonresident return. With Form 1116, Finish names its statements to attach: the deductions
-  on lines 3a and 3b, and how the Canadian amounts were converted into US dollars. Someone with wages from work abroad
+  on lines 3a and 3b, how the Canadian amounts were converted into US dollars and the foreign loss accounts a general
+  category loss creates; and Schedule B (Form 1116) for each category with Canadian tax left unused, which carries back
+  one year and forward ten, and for unused foreign tax from the 10 years before, which Credits asks about and Taxi
+  doesn't put on line 10. Someone with wages from work abroad
   who doesn't claim the exclusion is asked whether they claimed it for an earlier year and haven't revoked it: Finish
   then names the statement that revokes it.
 - Retirement income: IRA distributions and pensions on Form 1099-R, with the taxable amount in box 2a and the
@@ -967,7 +986,7 @@ the IRS has told you of keeps the return from printing, and otherwise Finish nam
 unless the IRS allowed the credit again after Form 8862 (or other documents) and it hasn't been reduced or disallowed again since (other than for a
 math or clerical error), or, for the earned income credit without a qualifying child, a child was the only reason before. Filing jointly, each spouse answers for their own. A W-2 with wages
 reported to another state names that state's nonresident return as one you may need, or says what an agreement between
-the two states means. Someone without a social security number valid for employment says which number the IRS knows them
+the two states means; for a state you lived in for part of the year, it names that state's part-year resident return instead. Someone without a social security number valid for employment says which number the IRS knows them
 by instead, never the number: Taxi names Form W-7 for each person applying for an ITIN or renewing one, with the ITIN
 Operation's address instead of the usual one, and the credit for other dependents, the child tax credit and the
 education credits follow the numbers each needs. An ITIN applied for with Form W-7 sent with the return asks when the
@@ -1555,11 +1574,12 @@ Form IT-201 yourself.
   husband and wife both required to file New York returns may itemize only if both do, unless one of them is a head of
   household considered unmarried under IRC 7703(b) (they lived apart from the other for the last 6 months of the year
   and paid over half the cost of the home their child lived in): then each takes the larger. Otherwise, filing
-  separately with both New York returns here and both of you in New York, both of you itemize or neither does,
-  whichever costs the two of you less. Married and not filing jointly (filing separately, or as a head of household
-  married to a nonresident alien) with your spouse's New York return not prepared here (their return isn't in the year,
-  or their state on December 31 isn't New York: Taxi prepares no New York return for them then, and never Form IT-203,
-  the return of a nonresident or a part-year resident), a return whose Form IT-196 is larger is asked on Deductions
+  separately with both New York returns here (Form IT-201, or Form IT-203 for a spouse who lived in another state, when
+  New York requires it), both of you itemize or neither does, whichever costs the two of you less; with a Form IT-203
+  New York doesn't require, each of you takes the larger. Married and not filing
+  jointly (filing separately, or as a head of household married to a nonresident alien) with your spouse's New York return
+  not prepared here (their return isn't in the year, or Taxi prepares no New York return for them: it doesn't prepare a
+  part-year resident's), a return whose Form IT-196 is larger is asked on Deductions
   whether the spouse is required to file a New York return and whether they itemize on it, or files as a head of
   household considered unmarried under IRC 7703(b), and takes the New York standard deduction only when the spouse is
   required to file and takes the New York standard deduction there; a return whose Form IT-196 isn't larger takes the
@@ -1623,8 +1643,8 @@ Form IT-201 yourself.
   whole dollars as it is entered on Forms IT-2 and IT-1099-R: lines 72 to 74 are the totals of those entries. And New
   York estimated payments, with MCTMT estimated tax. The sales or use tax is asked, as Form IT-201 can't leave it blank.
 
-On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident or a spouse in another
-state (Form IT-203), a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
+On the New York return, Taxi says so instead of giving a wrong amount for: a part-year resident (Form IT-203) or a spouse
+in another state, a part-year New York City or Yonkers resident (Form IT-360.1), a resident of both New York City and
 Yonkers, spouses who lived in different places (or were residents of different places), a New York City resident's gift
 to the New York Charitable Gifts Trust Fund deducted on Form IT-196 (the Line 47 worksheet adds it back; elsewhere
 nothing changes, and Finish and the worksheet say to fill in IT-196's line 16b by hand), Build America Bond interest more
@@ -1638,6 +1658,39 @@ IT-215, IT-216, IT-270 and IT-272 when they apply, and Form IT-2 with a record f
 1099-R with New York tax withheld). The New York State Department of Taxation and Finance hasn't confirmed whether a
 return printed this way (its own forms, filled in by Taxi) needs its approval, and Finish and the worksheet say so on a
 return Taxi prints.
+
+**Living in another state and working in New York (Form IT-203).** For someone who lived all year in another state and earned wages in New York State, Taxi prepares New York's
+nonresident return, Form IT-203, using their Forms W-2 that show New York and, when some workdays were outside New York,
+Form IT-203-B's day counts. Its tax is a full-year resident's tax on all the income, times the share New York taxes: the
+New York wages over the New York adjusted gross income, to four decimals (line 45). The New York wages are box 1 of a job's
+W-2 when every workday was in New York State, or Form IT-203-B's Schedule A when some were elsewhere, never box 16 alone:
+Income asks whether any of the job's work was outside New York, your home included, and then the days (days employed, the
+days you didn't work, the days outside New York and, of those, the normal workdays at home, which count as New York days
+when your office is your employer's office in New York State: the convenience of the employer). It asks once whether you
+worked in New York for a job whose W-2 doesn't show New York, or were paid in the year for earlier New York work there
+(such as severance or deferred pay), and Personal info whether you kept living quarters in New
+York State (item H), then whether you kept a permanent place of abode there for substantially all of the year and spent 184
+days or more there: someone who did is a New York resident (a statutory resident) who files Form IT-201, which Taxi doesn't
+prepare for them. Interest, dividends, pensions and social security aren't taxed by New York for a nonresident. A New
+Jersey resident's Schedule NJ-COJ reads the New York tax on Form IT-203 (line 50) and the income it is on (or, when Taxi
+refuses the IT-203 or doesn't prepare it, asks them). Taxi doesn't
+yet prepare Form IT-203 for someone who lived in New York for part of the year, nor for a couple filing jointly who lived
+in one state on December 31, either of whom did: it names the New York return they need instead (its part-year resident return, for a W-2 of the one who lived
+there). It says so instead of giving a
+wrong amount for: someone who lived all year outside New York but moved between two other states, a statutory resident, the Yonkers nonresident earnings tax (Form Y-203) and a W-2 that names Yonkers, more
+than one W-2 that shows New York when some workdays were outside New York (or, on a joint return, the spouse's job with such
+days), a home office that is your employer's own office, a W-2's New York line entered without its federal boxes, work in
+New York for a job whose W-2 doesn't show it (or pay for earlier New York work there), a business or other income, taxable dependent care benefits, an IRA deduction
+or the tips subtraction with wages only partly New York's, 414(h) retirement contributions when some workdays
+outside New York weren't days at home counted back to New York (Schedule A, line 1k), college tuition when itemizing,
+New York tax withheld on a 1099-INT,
+1099-DIV or 1099-NEC, and income New York allocates otherwise (Income asks whether your New York wages include income from a
+termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock
+appreciation right, which go on Form IT-203-F, commissions for sales made partly in New York, split by the volume of
+business, or pay for an earlier year's work, such as a bonus, split by that year's workdays when some of that job's
+workdays then or in the year were outside New York). Form IT-203 itself isn't out for 2026: Finish names it among the forms not out yet, and prints Form IT-203-B
+(with Schedule A, or blank for Schedule B when you had living quarters in New York State), Form IT-2 and, with a joint
+return where only one of you had New York income, Form IT-203-C for the other spouse to complete and sign.
 
 **A 2025 New York return printed earlier.** Taxi used to write the amounts of a W-2 or 1099-R on Forms IT-2 and
 IT-1099-R with their cents and a decimal point of its own, before the ".00" printed on the form, so wages of $60,000.67

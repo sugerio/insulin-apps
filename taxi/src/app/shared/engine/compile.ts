@@ -3,7 +3,7 @@ import { Dec } from "./decimal.ts";
 import { RuleError } from "./errors.ts";
 import { functionsCalled, parseFormula, percentToDecimal, references, type Formula } from "./formula.ts";
 import { byHandKey } from "./by-hand.ts";
-import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, PERSONAL_FACTS, STATE_FUNCTIONS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
+import { DEPENDANT_FACTS, FACT_LENGTHS, HINT_KINDS, LISTED_AGENCIES, MODULES, MONTH_FUNCTIONS, PERSONAL_FACTS, STATE_FUNCTIONS, STATE_KINDS, isRevenuQuebec, isSharedStateLine, listedAgencyOf, loadRuleSet, type CompiledRules } from "./rules.ts";
 import { assembleRules, formNotOut, type StatePart } from "./stored.ts";
 
 // Compiles a year's rule files into the JSON the app imports. A year is a folder of YAML files: `year.yaml` names the
@@ -141,7 +141,7 @@ const sourceHint = z.strictObject({
   filingStatus: z.enum(["joint", "separate"]).optional(),
   onlyIfSaving: z.boolean().optional(),
   /** What an onlyIfSaving hint says, with no amount, when it saves only with answers nobody gave yet: see Hint.unanswered. */
-  unanswered: z.strictObject({ title: z.string().min(1), text: z.string().min(1) }).optional(),
+  unanswered: z.strictObject({ title: z.string().min(1), text: z.string().min(1), questions: z.array(z.string().min(1)).min(1).optional() }).optional(),
 });
 
 const sourceFormula = z.string().min(1);
@@ -562,7 +562,7 @@ function stateFolder(dir: string, path: string): string | undefined {
 
 /**
  * Whether formulas read a shared state line (ST.*) or the state of their return (state.code, state.kind, state.days, and
- * its months, stateMonths), directly or as an amount a text of theirs names (an unsupported() reason's, a form to add's
+ * its months, stateMonths and stateMonthsAway), directly or as an amount a text of theirs names (an unsupported() reason's, a form to add's
  * words): a line's, or a form to add's. One whose formula doesn't parse reads nothing here: loading says what is wrong.
  */
 function readsStateReturn(formulas: string[], texts: string[] = []): boolean {
@@ -570,7 +570,7 @@ function readsStateReturn(formulas: string[], texts: string[] = []): boolean {
   return formulas.some((formula) => {
     try {
       const parsed = parseFormula(formula);
-      if (functionsCalled(parsed).includes("stateMonths")) return true;
+      if (functionsCalled(parsed).some((name) => MONTH_FUNCTIONS.includes(name))) return true;
       // Another state's tax, and the states a credit is for, are read for the state of the return (STATE_FUNCTIONS).
       return hookCalled(parsed) || references(parsed).some(({ path }) => {
         const own = path[0] === "spouse" ? path.slice(1) : path;

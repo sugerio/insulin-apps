@@ -216,7 +216,7 @@ someone who files Schedule D with the TP-1 and meets its conditions, among them 
 was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the holder of a temporary
 resident permit who had been living in Canada for the last 18 months.
 
-## Quebec: a spouse who died, dependent children and the impairment amount
+## Quebec: a spouse who died, dependent children, the impairment amount and living alone
 
 A few of Quebec's rules look past December 31:
 
@@ -232,6 +232,14 @@ A few of Quebec's rules look past December 31:
   count; one who turned 18 in December counts if the December allowance was received for them.
 - **The amount for a severe and prolonged impairment (line 376) in the year you turn 18.** It is reduced for each month
   someone received the supplement for handicapped children for you, which is paid until the month you turn 18.
+- **Living alone all year.** Schedule B's amount for a person living alone (line 20) is for someone who lived all year in
+  a home they kept, alone or only with people under 18 or their children, grandchildren or great-grandchildren 18 or
+  older who were full-time students with an RL-8. It has no spouse condition: spouses who lived apart all year for a
+  reason other than a breakdown of their relationship, such as care in a CHSLD, may each have it, and a couple enters the
+  same amount on both Schedules B (TP-1 guide, line 361). Schedule D's line 12, for the solidarity tax credit, asks
+  something else: whether you lived alone in a dwelling throughout the year, where you count as alone only if everyone
+  you lived with was under 18. A parent living with a child of 20 who studies full time may have line 20, but answers No
+  on line 12.
 
 In Taxi, Personal info asks a resident of Quebec who was widowed on December 31 (a common-law partner who died counts)
 whether their spouse or partner died in the year while they were living together. Taxi doesn't prepare that TP-1 yet:
@@ -242,14 +250,19 @@ Quebec with the disability tax credit who turned 18 in the year whether the supp
 until the birthday, and Taxi counts January to the month of the birthday (for a birthday on the 1st of a month, Revenu
 Québec may leave that month out, which gives a higher amount); or only some of those months, which Taxi doesn't work out
 yet. None of these has a usual
-answer: the TP-1 isn't worked out until each is answered.
+answer: the TP-1 isn't worked out until each is answered. Credits asks everyone on a Quebec return whether they lived
+alone all year (Schedule B), a person with a spouse too, and, on each Quebec return, Schedule D's own question for line
+12, word for word: Finish then says which box to tick there. Until you answer it, Taxi assumes No; the TP-1's amounts
+don't depend on it. Line 20 is the couple's, on the return of the person preparing, when both Quebec returns are prepared
+here. A spouse who lived outside Quebec adds nothing to it, nor does one whose return isn't prepared here: if they lived
+alone all year too, prepare their return here as well.
 
 ## Quebec: the work premium and the senior assistance credit
 
 Quebec's work premium (TP-1 line 456, Schedule P) is a refundable credit on work income, and the adapted work premium
-(Schedule P's column 2) is its version for someone, or whose spouse, has a severe and prolonged impairment. Only an
-eligible individual gets either (Taxation Act, s. 1029.8.116.1 and 1029.8.116.2; TP-1 guide, line 456). On December 31
-you must be 18 or older, have a spouse, be the mother or father of a child who lives with you, or be an emancipated
+(Schedule P's column 2) is its version for someone who, or whose spouse, has a severe and prolonged impairment. Only
+an eligible individual gets either (Taxation Act, s. 1029.8.116.1 and 1029.8.116.2; TP-1 guide, line 456). On December
+31 you must be 18 or older, have a spouse, be the mother or father of a child who lives with you, or be an emancipated
 minor, and none of these may apply to you:
 
 - **A full-time student.** You were one for the year if you began a term in the year and completed it, in full-time
@@ -278,23 +291,41 @@ A couple gets one premium, worked out on both spouses' work income, even when on
 lets a couple split it; Taxi doesn't, and gives it to the spouse who qualifies or, when both do, to the one with the
 higher work income (with equal work income, the person preparing).
 
+For the work premium, a spouse counts only if they were **resident in Quebec** at the end of December 31 (TP-1 guide,
+line 456, "Spouse on December 31"; Taxation Act, s. 1029.8.116.1): resident for income tax purposes, where their home
+and ties were, not only where they were that day. With a spouse who lived outside Quebec, such as in Ontario for work,
+Schedule P is worked out as for someone without a spouse (its section 2), on your own work income and your own net
+income, and that spouse's impairment doesn't open the adapted work premium. Nor does a spouse count who was confined to
+a prison or a similar institution at the end of the year, for more than 183 days in it.
+
 The senior assistance tax credit (line 463) has a status condition of its own, one for the household: on December 31
 you or your spouse was a Canadian citizen, a permanent resident, a protected person, or a temporary resident or the
 holder of a temporary resident permit who had been living in Canada for the previous 18 months (TP-1 guide, line 463;
 Taxation Act, s. 1029.8.61.103).
 
-In Taxi, Credits asks each question only where it changes the credit. Whether you have a dependent child to designate,
-where a child's rate would give a premium, once for a couple whose returns are both prepared here, on the return of the
-person preparing. Whether you were a full-time student, of each return with a premium. Whether a minor without a spouse
-is a parent or emancipated. Whether someone counted you as their child, of someone under 18, someone who turned 18 in
-December, or a student parent. The status conditions are asked as Yes, No or Not sure, because they are needed to know
+In Taxi, Credits asks each question only where it can change the credit. Whether you have a dependent child to
+designate, where a child's rate would give a premium, once for a couple whose returns are both prepared here, on the
+return of the person preparing. Whether you were a full-time student, of each return with a premium. Whether a minor
+without a spouse is a parent or emancipated. Whether someone counted you as their child, of someone under 18, someone
+who turned 18 in December, or a student parent: choose Yes or No, as nothing is chosen for you and line 456 isn't worked
+out until you do. The status conditions are asked as Yes, No or Not sure, because they are needed to know
 if you qualify for the credit, and only where Taxi would otherwise give it: the work premium's of the spouse who claims
 it first, and of the other spouse only after a No, if they qualify otherwise; the senior credit's once, on the return
 that claims it. No gives no credit on that return; Not sure leaves the line not worked out, and Finish names the guide's
 conditions. Taxi keeps only the answer, with that year's return, never which status, and doesn't list it on the
-worksheet. For the work premium, a spouse whose return isn't prepared here is never asked about: if they qualify, they
-may claim it on their own return. The senior credit's condition is met if you or your spouse meets it, so that spouse
-can count there. Taxi has no question for your own prison condition of line 456 (a designated child's is in that
+worksheet. For the work premium, a spouse whose return isn't prepared here is never asked the status condition: if they
+qualify, they may claim it on their own return. Where your spouse's return isn't prepared here and a work premium could
+be payable, Personal info asks whether they were resident in Quebec on December 31. If they were, and your family income
+is under the most at which a couple can get the work premium (column 1), Credits asks whether they had work income (if
+you are entitled to the amount for a severe and prolonged impairment yourself, only while your own work income is under
+the most the adapted work premium counts for a couple) and, if not, whether they were entitled to that amount (line
+376), for the adapted work premium, where that could change it: not when you have it yourself, nor when your own work
+income is too low for an adapted work premium. A Yes to either leaves line 456 not worked out: it would need their
+return, so prepare it here too. Otherwise, the premium is worked out on your work income alone. Over that most, the
+adapted work premium (column 2), whose most is higher, is worked out without their work income or impairment, so it
+may be lower than Revenu Québec's: prepare their return here too. Each answer is a yes or a no, kept with that year's
+return; the impairment one is health information. The senior credit's condition is met if you or your spouse meets it, so that spouse
+can count there. Taxi has no question for your own or your spouse's prison condition of line 456 (a designated child's is in that
 question's help), nor for the senior credit's excluded individual (someone exempt from tax as a diplomat or the like,
 or confined to a prison). None of these questions has a usual answer: line 456 or 463 isn't worked out until each is
 answered.
@@ -376,7 +407,28 @@ survivor's return either. A survivor who married again, or became a common-law p
 asked: a split with the late spouse's final return isn't handled for them, so don't prepare their return here if they
 made one. In Quebec, someone widowed on December 31 is also asked whether their spouse or partner died in the year while
 they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which Taxi doesn't prepare yet
-(see "Quebec: a spouse who died, dependent children and the impairment amount", above).
+(see "Quebec: a spouse who died, dependent children, the impairment amount and living alone", above).
+
+## The low-income tax reduction after a spouse or partner died (Newfoundland and Labrador, Nova Scotia, New Brunswick)
+
+In Newfoundland and Labrador, Nova Scotia and New Brunswick, the low-income tax reduction (Form NL428, NS428 or NB428)
+is worked out on the family's adjusted income: your net income and your spouse's or common-law partner's. If your
+spouse or partner died in the year and you were living together then (not apart for 90 days or more because your
+relationship broke down), they still count for it: their net income for the year is added to yours, and the
+reduction's amount for a spouse or partner applies, with Newfoundland and Labrador's family threshold, in place of
+the amount for an eligible dependant. Nova Scotia counts them only if they were resident in Nova Scotia on the day
+they died. This can raise the reduction or end it, depending on their income. It is claimed once, on your return or
+on their final return; in Newfoundland and Labrador, and in New Brunswick if they were resident there on the day they
+died, the final return can claim the part your return doesn't use.
+
+In Taxi, Personal info asks a resident of Newfoundland and Labrador, Nova Scotia or New Brunswick who was widowed on
+December 31 whether their marital status changed in the year from married or living common-law (Schedule 5's box
+55220), where the reduction with such a spouse or partner could be more than $0. After a yes, Credits asks whether you
+were living together when they died, in Nova Scotia whether they were resident there on the day they died, and their
+net income for the year.
+Taxi claims the reduction on your return: Finish says it can't also be claimed on their final return and, in
+Newfoundland and Labrador and New Brunswick, names what that return may still claim. Where the reduction would be $0
+with them at any income, nothing is asked.
 
 ## Crypto-assets
 
@@ -897,8 +949,8 @@ Departments of Revenue's forms or {{list tax-basics.listedAgency or}} ({{list ta
   elsewhere: if you kept a permanent place of abode in New York State for substantially all of the year and spent 184
   days or more there, you may be a New York resident for the year (a statutory resident) unless you were in active
   military service. New York then taxes you on Form IT-201, not its nonresident return, though your home is in another
-  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's:
-  it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
+  state. Taxi prepares Form IT-201 only for someone whose home is in New York. In Taxi, a state's return is a full-year resident's unless the state's section says Taxi prepares more:
+  otherwise it says what it doesn't prepare, and doesn't print, for a part-year resident or nonresident, state tax withheld for
   another state, or a couple filing jointly who lived in two states. From 2026, someone who didn't live all year in the state
   they lived in on December 31 is asked on Personal info where they lived during the year: the state they lived in on
   January 1, then each state they moved to, in order, up to the December 31 one (three states at most), and the day they
@@ -1178,7 +1230,14 @@ treated as from the other source on line 16, which Taxi doesn't work out, nor a 
 allocates among the categories; the return says so. From 2026, the cash gifts you deduct without itemizing (Form 1040,
 line 12f) come off your U.S. income only: gifts larger than what is left of it after its share of the deductions make
 such a loss, even with no U.S. income at all. Finish names Form 1116's statements: the deductions on lines 3a and 3b,
-and how the Canadian amounts were converted into US dollars. Canada's tax on U.S. interest and dividends isn't
+how the Canadian amounts were converted into US dollars and, when the general category has a loss (part of your
+deductions goes with the wages you excluded on Form 2555), the foreign loss accounts that loss creates, with their
+balances. Canadian tax Form 1116 doesn't credit in the year, other than the tax on wages you excluded on Form 2555
+(Form 1116, line 12), is unused: it carries back one year and forward ten, and Finish names Schedule B (Form 1116) for
+each category with some, with its amount. With Form 1116, Credits also asks
+each adult whether they have unused foreign tax from the 10 years before: Taxi doesn't put it on line 10 or work out
+what the year uses of it, so Finish names Schedule B (Form 1116) for it too, with the room in each category's limit,
+which uses it up whether or not you claim it. Canada's tax on U.S. interest and dividends isn't
 credited, and the additional credit the treaty can give a U.S. citizen living in Canada for it (the worksheet in Pub.
 514) isn't worked out; dividends on a 1099-DIV from a corporation outside the United States are counted as U.S. income,
 which can leave the credit smaller. Form 2555's tests both need a tax home outside the United States (none while your

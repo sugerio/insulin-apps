@@ -6,15 +6,17 @@
 # Not worked out, and said so (SCOPE.ftc): foreign tax on Forms 1099 together with Canadian tax, itemized deductions
 # with Form 1116 (their apportionment, line 3a, and the home mortgage interest worksheet, line 4a), interest expense to
 # apportion when gross foreign income is over $5,000 (line 4b), qualified dividends or capital gains outside the
-# adjustment exception (line 16, and line 18's worksheet: those from any source count). The AMT foreign tax credit on
-# an AMT Form 1116 isn't worked out either: Form 6251 line 8 says so (amt.yaml). A carryover of unused foreign tax isn't
-# used or worked out (line 10). Line 16's adjustments other than a category's loss (the audit's foreign-G7, SUG-8913): a
-# net loss from U.S. sources to allocate among the categories (F1116.usLoss), and loss accounts from earlier years to
-# recapture (foreignLossAccount), are refused (SCOPE.ftc). Canada's tax on U.S. interest and dividends isn't credited,
-# and the additional credit the treaty gives a U.S. citizen living in Canada for it (Pub. 514's worksheet) isn't worked
-# out: canadianInvestmentTax's help says so (foreign-G8), with the dividends on a 1099-DIV from a corporation outside the
-# United States, which are foreign income without foreign tax in box 7 too (foreign-G6). Form 1116's statements are
-# named on Finish (forms.yaml formsToAdd, foreign-G4).
+# adjustment exception (line 16, and line 18's worksheet: those from any source count). The AMT foreign tax credit on an
+# AMT Form 1116 isn't worked out either: Form 6251 line 8 says so (amt.yaml). A carryover of unused foreign tax from
+# earlier years isn't used on line 10 or worked out: asked (foreignTaxCarryover), and Schedule B (Form 1116) named for
+# it on Finish (forms.yaml formsToAdd SB1116PY), with this year's unused tax in each category (Schedule B, line 6) and
+# the loss accounts this year's return creates (F1116LOSS). Line 16's adjustments other than a category's loss (the
+# audit's foreign-G7, SUG-8913): a net loss from U.S. sources to allocate among the categories (F1116.usLoss), and loss
+# accounts from earlier years to recapture (foreignLossAccount), are refused (SCOPE.ftc). Canada's tax on U.S. interest
+# and dividends isn't credited, and the additional credit the treaty gives a U.S. citizen living in Canada for it
+# (Pub. 514's worksheet) isn't worked out: canadianInvestmentTax's help says so (foreign-G8), with the dividends on a
+# 1099-DIV from a corporation outside the United States, which are foreign income without foreign tax in box 7 too
+# (foreign-G6). Form 1116's statements are named on Finish (forms.yaml formsToAdd, foreign-G4).
 
 params:
   htkoRate:
@@ -106,6 +108,25 @@ questions:
       limitation loss), or a U.S. loss that reduced your foreign income (an overall domestic loss). Until its balance is
       used up, part of each later year's income is treated as from the other source on Form 1116, line 16. Answer No if
       none of your earlier returns had such a loss, or its account is used up.
+    default: false
+  # Unused foreign tax from earlier years (the audit's foreign-G3, SUG-8913; Instructions for Form 1116, line 10;
+  # Schedule B (Form 1116), lines 1 to 5): this app doesn't put it on line 10 or work out what this year uses, so Yes
+  # isn't refused: Finish names Schedule B (Form 1116) for it (forms.yaml formsToAdd SB1116PY), and the help says so.
+  # Asked of each adult only where the return has Form 1116 (F1116.priorCarryover), on a joint return of both, as either
+  # spouse's earlier returns can have one. Stored only as this answer: never copied to another field, a document or a
+  # table, never logged, and never in the usage report or AI reading.
+  foreignTaxCarryover:
+    type: boolean
+    module: credits
+    ask: You have unused foreign tax from the 10 years before {year} (a foreign tax carryover)
+    help: >-
+      Foreign tax that was more than Form 1116's limit in one of the 10 years before {year} and is still left to carry:
+      line 8 of the Schedule B (Form 1116) filed with your {lastYear} return shows it (without one, work it out from
+      your latest Schedule B or your earlier Forms 1116, less what the years since used or let expire). Count one from
+      an earlier joint return too (Pub. 514, "Married Couples", says how it is shared when you filed differently). Not
+      tax from a year you deducted foreign tax, or made the election to claim the credit without Form 1116: it can't be
+      carried. This app doesn't put a carryover on Form 1116, line 10, or work out what {year} uses of it: answer Yes
+      and Finish names Schedule B (Form 1116) for it.
     default: false
 
 lines:
@@ -336,9 +357,71 @@ lines:
       foreign source taxable income in all of your separate categories in the aggregate ... over (2) the amount computed
       for purposes of line 18 of Form 1116"; 26 CFR 1.861-8(e)(12)(i): the charitable deduction is apportioned "on the
       basis of the relative amounts of gross income from sources in the United States"
+  # Schedule B (Form 1116), line 6, for each category: the foreign tax this year doesn't credit, which carries back one
+  # year and then forward ten (forms.yaml formsToAdd SB1116P and SB1116G name the schedule).
+  F1116P.unused:
+    label: Passive, foreign tax not credited this year (Schedule B (Form 1116), line 6)
+    formula: "max(0, line.F1116P.9 + line.F1116P.13 - line.F1116P.21)"
+    source: >-
+      Instructions for Schedule B (Form 1116), line 6: the amount by which Form 1116 lines 9, 12 and 13 exceed line 23
+      (line 23 is line 21, as there is no line 22; the passive category has no line 12 here)
+  F1116G.unused:
+    label: General, foreign tax not credited this year (Schedule B (Form 1116), line 6)
+    formula: "max(0, line.F1116G.9 + line.F1116G.12 + line.F1116G.13 - line.F1116G.21)"
+    source: "Instructions for Schedule B (Form 1116), line 6: the amount by which Form 1116 lines 9, 12 and 13 exceed line 23 (line 21)"
   F1116.unused:
     label: Foreign tax not credited this year (it carries back one year and forward ten)
-    formula: "max(0, line.F1116P.14 - line.F1116P.24) + max(0, line.F1116G.14 - line.F1116G.24)"
+    formula: "line.F1116P.unused + line.F1116G.unused"
+  # The loss accounts this year's return creates (the audit's foreign-G7, SUG-8913; forms.yaml formsToAdd F1116LOSS): a
+  # general category loss reduces the passive category's income first (a separate limitation loss account, F1116P.16),
+  # then U.S. income, as far as there is U.S. income (an overall foreign loss account). Here a passive category loss
+  # opens neither: it needs deductions above all gross income (line 3e), and then the general category and U.S. income
+  # are losses too. An account from an earlier year is refused (foreignLossAccount, SCOPE.ftc), so these are the
+  # balances at the end of the year.
+  F1116.usSource:
+    label: Taxable income from U.S. sources, before a foreign loss reduces it
+    formula: "if(line.US.form1116 == 1, line.F1040.11a - line.F1040.14 + line.S1A.37 - line.F1116P.7 - line.F1116G.7, 0)"
+    source: >-
+      Pub. 514, Allocation of Foreign and U.S. Losses, and Form 1116, line 18: line 18's taxable income (Form 1040 line
+      11b, less line 14, plus the enhanced deduction for seniors of Schedule 1-A) before it is floored at 0, less each
+      category's taxable income or loss from foreign sources (line 15). No U.S. capital loss adjustment (Instructions
+      for Form 1116, line 16, Capital losses): this app has no foreign capital gains
+  F1116G.sll:
+    label: General category loss that reduced passive income (the separate limitation loss account, general to passive)
+    formula: "0 - line.F1116P.16"
+    source: "Instructions for Form 1116, line 16, item 2, Allocation of foreign losses, and Regulations section 1.904(f)-7(c) and (d)(1)"
+  F1116G.ofl:
+    label: General category loss that reduced U.S. income (the overall foreign loss account, general category)
+    formula: >-
+      if(line.F1116G.7 < 0, min(max(0, 0 - line.F1116G.7 - max(0, line.F1116P.7)), max(0, line.F1116.usSource)), 0)
+    source: >-
+      Instructions for Form 1116, line 16, item 2: the loss left after the other category's income reduces U.S. source
+      income, and an overall foreign loss account is created; Regulations section 1.904(g)-3(d)(2): to the extent of
+      U.S. source income, and the account grows to that extent (section 1.904(f)-1(d)(1))
+  # Unused foreign tax from earlier years (the audit's foreign-G3, SUG-8913): asked, not used (formsToAdd SB1116PY).
+  # The room lines are 0 unless there is a carryover, and SB1116PY's words give them. Like F1116P.unused, F1116G.unused,
+  # F1116G.sll and F1116G.ofl, only a form to add reads them, so they aren't among the lines the worksheet lists (linesOf
+  # walks the result lines): each entry's words say its amounts.
+  F1116.priorCarryover:
+    label: Unused foreign tax from the 10 years before {year}, yours or your spouse's on a joint return (1 for yes)
+    formula: >-
+      if(line.US.form1116 == 1, min(1, if(answer.foreignTaxCarryover, 1, 0) + if(line.US.joint == 1,
+      if(spouse.answer.foreignTaxCarryover, 1, 0), 0)), 0)
+    source: "Instructions for Form 1116, line 10; Instructions for Schedule B (Form 1116), Who Must File, and lines 1 to 5"
+  F1116P.room:
+    label: Passive, room in this year's limit for unused foreign tax from earlier years (the excess limitation)
+    formula: "if(line.F1116.priorCarryover == 1, max(0, line.F1116P.21 - line.F1116P.9 - line.F1116P.13), 0)"
+    source: >-
+      Instructions for Schedule B (Form 1116), Definitions, Excess limitation: Form 1116 line 23 over lines 9, 12 and 13
+      (line 23 is line 21; the passive category has no line 12 here), and line 4: the carryover used this year, oldest
+      year first, up to it. Internal Revenue Code section 904(c) and Regulations section 1.904-2(b), (c)(3)(ii) and
+      (d)(1): that much is deemed paid this year, whether or not it is claimed
+  F1116G.room:
+    label: General, room in this year's limit for unused foreign tax from earlier years (the excess limitation)
+    formula: "if(line.F1116.priorCarryover == 1, max(0, line.F1116G.21 - line.F1116G.9 - line.F1116G.12 - line.F1116G.13), 0)"
+    source: >-
+      Instructions for Schedule B (Form 1116), Definitions, Excess limitation: line 23 (line 21) over lines 9, 12 and
+      13; line 4. Internal Revenue Code section 904(c) and Regulations section 1.904-2(b), (c)(3)(ii) and (d)(1)
 
   SCOPE.ftc:
     label: Form 1116, what this app doesn't work out

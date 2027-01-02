@@ -62,8 +62,9 @@ export async function reservedRoutes(ctx: Context): Promise<Response> {
  * app: their role in that app), the other organizations, the apex's origin, links (in an app: its own people,
  * integrations and Connect AI pages) and, in an app the person can use, its settings pages (DESIGN.md §3.2: the app's
  * Settings links to them on the apex). An organization's app has all four for someone who can use it there; a
- * personal app's come from the person alone, never from an organization, each null until it serves a personal app
- * (appSettingsTabs: none yet).
+ * personal app's come from the person alone, never from an organization: only the pages appSettingsTabs gives it
+ * (Connect AI once it opts in to AI agents), each other null, and its links the same, so none leads to a page that
+ * answers 404.
  */
 async function me(ctx: Context): Promise<Response> {
   const session = await loadSession(ctx)
@@ -88,8 +89,8 @@ async function me(ctx: Context): Promise<Response> {
     })),
     links: {
       members: ctx.app && access ? apexUrl(ctx, appSettingsPath(ctx.app, 'users')) : active ? apexUrl(ctx, `/settings/users?org=${active.id}`) : apexUrl(ctx, '/orgs/new'),
-      integrations: ctx.app && access ? apexUrl(ctx, appSettingsPath(ctx.app, 'integrations')) : null,
-      connectAi: ctx.app && access ? apexUrl(ctx, appSettingsPath(ctx.app, 'connect-ai')) : null,
+      integrations: ctx.app && access ? apexUrl(ctx, appSettingsPath(ctx.app, 'integrations')) : app?.personal ? page('integrations') : null,
+      connectAi: ctx.app && access ? apexUrl(ctx, appSettingsPath(ctx.app, 'connect-ai')) : app?.personal ? page('connect-ai') : null,
       organizations: apexUrl(ctx, '/'),
       account: apexUrl(ctx, '/account'),
       apps: apexUrl(ctx),

@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Writes the wrangler configs of a local run: the gateway's and one per app Worker it proxies to.
 //
-//   node scripts/app-config.mjs                           # the stub app (dev/stub-app.mjs) as captable: echoes what the gateway forwards
+//   node scripts/app-config.mjs                           # the stub app (dev/stub-app.mjs) as captable, and as diary: echoes what the gateway forwards
 //   node scripts/app-config.mjs --app captable            # a built Cap Table: NITRO_PRESET=cloudflare_module npm run build first
 //   node scripts/app-config.mjs --app captable --app esign  # several built apps, each on its own host
 //
 // The gateway's config is wrangler.local.jsonc with a service binding (APP_<NAME>) and a SITE_APP_<NAME> variable per app, the
-// entries read from each app's package.json by list-apps.mjs, as the deploy does, and a local GATEWAY_SECRET_KEY. An
+// entries read from each app's package.json by list-apps.mjs, as the deploy does, a local GATEWAY_SECRET_KEY, and (the
+// stub's too) SITE_LOCAL_ORIGIN, the origin it listens at, where its tick reaches the apps. An
 // app's config is shaped like the one .github/scripts/workerd-smoke/smoke.mjs writes: Nitro's generated wrangler.json
 // plus the name, absolute paths, a local D1 with the app's migrations and SUGER_ACCESS_MODE=console, and what the deploy
 // gives every app (deploy-apps.mjs's platformAppBindings): the SUGER_GATEWAY binding with the gateway's URLs on
@@ -113,16 +114,17 @@ export async function engineConfig(app) {
 /**
  * The gateway's config for these apps: wrangler.local.jsonc with absolute paths, a binding and a SITE_APP_<NAME> variable per
  * app, and the local GATEWAY_SECRET_KEY the apps' tokens are derived from. With only the stub it is
- * wrangler.local.jsonc as it stands. `vars` are added to the gateway's vars.
+ * wrangler.local.jsonc as it stands. Either way SITE_LOCAL_ORIGIN is the origin the gateway listens at (`port`, `https`),
+ * the one the apps' URLs name, so the tick reaches the apps there too. `vars` are added to the gateway's vars, and win.
  */
-export async function gatewayConfig(apps = ['stub'], vars = {}) {
+export async function gatewayConfig(apps = ['stub'], vars = {}, { port = DEV_PORT, https = false } = {}) {
   const local = await readLocalGatewayConfig()
   const config = {
     ...local,
     main: join(gatewayDir, local.main),
     d1_databases: local.d1_databases.map((database) => ({ ...database, migrations_dir: join(gatewayDir, database.migrations_dir) })),
     assets: { ...local.assets, directory: resolve(gatewayDir, local.assets.directory) },
-    vars: { ...local.vars, ...vars },
+    vars: { ...local.vars, SITE_LOCAL_ORIGIN: localOrigin(port, https), ...vars },
   }
   if (apps.includes('stub')) return config
   const known = await listApps(repositoryDir)
@@ -152,23 +154,25 @@ export async function limitCatalogsSql(apps = ['stub']) {
  * Writes the gateway's config, each app's and each app's stub engine's into .dev/ and returns their paths, the
  * gateway's first (the Worker that `wrangler dev` serves). `appVars` adds variables to an app
  * (`{ esign: { ESIGN_OTP_KEY: ... } }`); `port` and `https` are where and how the local gateway listens, which the
- * apps' URLs name.
+ * apps' URLs and the gateway's SITE_LOCAL_ORIGIN name. `dir` is where they go (a test's own folder), .dev/ by default.
  */
-export async function writeDevConfigs(apps = ['stub'], { gatewayVars = {}, appVars = {}, port = DEV_PORT, https = false } = {}) {
+export async function writeDevConfigs(apps = ['stub'], { gatewayVars = {}, appVars = {}, port = DEV_PORT, https = false, dir = DEV_DIR } = {}) {
   if (apps.includes('stub') && apps.length > 1) throw new Error('the stub app runs alone')
-  await mkdir(DEV_DIR, { recursive: true })
+  await mkdir(dir, { recursive: true })
   const write = async (name, config) => {
-    const path = join(DEV_DIR, name)
+    const path = join(dir, name)
     await writeFile(path, `${JSON.stringify(config, null, 2)}\n`)
     return path
   }
-  const gateway = await gatewayConfig(apps, gatewayVars)
+  const gateway = await gatewayConfig(apps, gatewayVars, { port, https })
   const gatewayPath = await write('gateway.wrangler.json', gateway)
   const platform = { port: String(port), https, gatewayKey: gateway.vars.GATEWAY_SECRET_KEY, supportEmail: gateway.vars.SUPPORT_EMAIL ?? '' }
   const appPaths = []
   const enginePaths = []
   for (const app of apps) {
     appPaths.push(await write(app === 'stub' ? 'app.wrangler.json' : `${app}.wrangler.json`, await appConfig(app, appVars[app] ?? {}, platform)))
+    // stub-personal: the same stub again, as diary, a personal app that lets AI agents in (wrangler.local.jsonc).
+    if (app === 'stub') appPaths.push(await write('stub-personal.wrangler.json', { ...(await appConfig('stub')), name: workerName('diary') }))
     const engine = app === 'stub' ? null : await engineConfig(app)
     if (engine) enginePaths.push(await write(`${app}-engine.wrangler.json`, engine))
   }

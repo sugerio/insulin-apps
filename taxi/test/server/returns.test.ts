@@ -221,9 +221,12 @@ describe("slips", () => {
 
 /** A module's questions answered as for a return with none of it: each yes/no question no, each amount its default. */
 function noneOf(module: string, except: string[] = []): Record<string, string | boolean> {
+  const questions = [...rulesFor("ca", 2025)!.questions.values()];
+  // A question another one rewords (Question.replaces: qcCountedAsChild, SUG-14394) can only be cleared.
+  const reworded = new Set(questions.flatMap((question) => question.replaces ?? []));
   return Object.fromEntries(
-    [...rulesFor("ca", 2025)!.questions.values()]
-      .filter((question) => question.module === module && !question.parent && !except.includes(question.id))
+    questions
+      .filter((question) => question.module === module && !question.parent && !except.includes(question.id) && !reworded.has(question.id))
       .flatMap((question) => (question.type === "boolean" ? [[question.id, false]] : question.default !== undefined ? [[question.id, question.default]] : [])),
   );
 }

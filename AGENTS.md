@@ -108,9 +108,12 @@ or `APPS` for specific apps), and a browser's `x-suger-member-lookup` (DESIGN.md
   everyone signed in opens one as `ADMIN`, with their own id as `x-suger-organization-id` and no organization role or
   member lookup, and no organization's owners or admins have a say in it. Such an app knows people by
   `x-suger-user-email`, shares the person's records by address with roles of its own (as records with roles of their
-  own, above), and declares no `insulin.permissions` or `clientSettings`. It has no settings pages, integrations, API
-  clients or AI agents (yet); its usage report carries app-wide values only, and its Docs say what happens when someone's
-  account is suspended, deleted or changes address.
+  own, above), and declares no `insulin.permissions` or `clientSettings`. It has no integrations or API clients (yet),
+  and AI agents only if it declares `"agentAccess": true`, which means it enforces on its server what an agent may do:
+  it refuses every `mcp` request whose `x-suger-app-role` isn't `VIEWER` or `EDITOR`, caps the person's permissions at
+  that access, records `x-suger-client-id`, and reaches no record the person can't open in the browser (DESIGN.md
+  §2.6). Set the flag in the same change as that enforcement. Its usage report carries app-wide values only, and its
+  Docs say what happens when someone's account is suspended, deleted or changes address.
 - **Enforce on the server.** Hiding a button isn't access control.
 
 **AI agents and API clients.** Each app is its own MCP server at `https://<app>.insulinapps.com/mcp`, with its own OAuth

@@ -1785,17 +1785,20 @@ forms:
       "75": { value: "line.NB428.75", when: "line.NB428.86 > 0" }
       "76": { value: "line.NB428.69", when: "line.NB.claimsReduction == 1" }
       "77": { value: "param.nbLowIncomeReduction", when: "line.NB428.86 > 0" }
-      "78": { value: "param.nbLowIncomeReduction", when: "line.NB428.86 > 0 and line.HH.partner == 1" }
-      "79": { value: "param.nbLowIncomeReduction", when: "line.NB428.86 > 0 and line.HH.partner == 0 and line.T1.30400 > 0" }
+      "78": { value: "param.nbLowIncomeReduction", when: "line.NB428.86 > 0 and (line.HH.partner == 1 or line.HH.lateSpouse == 1)" }
+      "79": { value: "param.nbLowIncomeReduction", when: "line.NB428.86 > 0 and line.HH.partner == 0 and line.HH.lateSpouse == 0 and line.T1.30400 > 0" }
       "80": { value: "line.NB428.80", when: "line.NB428.86 > 0" }
       "81": { value: "line.NB428.75", when: "line.NB428.86 > 0" }
       "83": { value: "max(0, line.NB428.75 - param.nbLowIncomeBase)", when: "line.NB428.86 > 0" }
       "85": { value: "line.NB428.85", when: "line.NB428.86 > 0" }
       "86": { value: "line.NB428.86", when: "line.NB.claimsReduction == 1" }
       "87": line.NB428.87
+      # Lines 88 to 90 are for a spouse or common-law partner on December 31 (NB428's part introduction; 5004-PC, lines
+      # 88 to 90): not for one who died in the year, whose final return's claim comes from NB ITA 49.1(4), and which
+      # LATESPOUSENB names from line.NB428.90 (the tax check, SUG-14675 §4).
       "88": { value: "line.NB428.86", when: "line.HH.partner == 1" }
       "89": { value: "line.NB428.67", when: "line.HH.partner == 1 and line.NB428.86 > 0" }
-      "90": line.NB428.90
+      "90": { value: "line.NB428.90", when: "line.HH.partner == 1" }
       "91": line.NB428.91
       "92": line.NB428.92
       "93": line.NB428.93
@@ -1931,8 +1934,8 @@ forms:
       "93": { value: "line.NL428.93", when: "line.NL428.104 > 0" }
       "94": { value: "line.NL428.87", when: "line.NL.claimsReduction == 1" }
       "95": { value: "param.nlLowIncomeBasic", when: "line.NL428.104 > 0" }
-      "96": { value: "param.nlLowIncomeFamily", when: "line.NL428.104 > 0 and line.HH.partner == 1" }
-      "97": { value: "param.nlLowIncomeFamily", when: "line.NL428.104 > 0 and line.HH.partner == 0 and line.NL428.23 > 0" }
+      "96": { value: "param.nlLowIncomeFamily", when: "line.NL428.104 > 0 and (line.HH.partner == 1 or line.HH.lateSpouse == 1)" }
+      "97": { value: "param.nlLowIncomeFamily", when: "line.NL428.104 > 0 and line.HH.partner == 0 and line.HH.lateSpouse == 0 and line.NL428.23 > 0" }
       "98": { value: "line.NL428.98", when: "line.NL428.104 > 0" }
       "99": { value: "line.NL428.93", when: "line.NL428.104 > 0" }
       "100": { value: "line.NL428.100", when: "line.NL428.104 > 0" }
@@ -2077,8 +2080,8 @@ forms:
       # family income table (lines 65 to 70) has two columns whose row numbers sit left of the layout's columns, so it
       # isn't measured; its total is line 79.
       "71": { value: "param.nsTaxReductionEach", when: "line.NS428.84 > 0" }
-      "72": { value: "if(line.HH.partner == 1, param.nsTaxReductionEach, 0)", when: "line.NS428.84 > 0" }
-      "73": { value: "if(line.HH.partner == 0 and line.NS428.16 > 0, param.nsTaxReductionEach, 0)", when: "line.NS428.84 > 0" }
+      "72": { value: "if(line.HH.partner == 1 or line.NS.lateSpouse == 1, param.nsTaxReductionEach, 0)", when: "line.NS428.84 > 0" }
+      "73": { value: "if(line.HH.partner == 0 and line.NS.lateSpouse == 0 and line.NS428.16 > 0, param.nsTaxReductionEach, 0)", when: "line.NS428.84 > 0" }
       "74": { value: "line.NS428.74", when: "line.NS428.84 > 0" }
       "75": { value: "line.NS428.75", when: "line.NS428.84 > 0" }
       "76": { value: "line.NS428.76", when: "line.NS428.84 > 0" }
@@ -3294,51 +3297,51 @@ forms:
       "29": line.QC.work
       "38": line.QCP.49
       "49": line.QCP.49
-      # Part C – Family income
+      # Part C – Family income: a spouse's only when resident in Quebec on December 31, as Part E's section 1 (QCP.couple)
       "52": line.TP1.275
-      "53": line.QC.spouseNet
-      "54": line.QC.family
+      "53": "if(line.QCP.couple == 1, line.QC.spouseNet, 0)"
+      "54": line.QCP.family
       # Part E, section 1 – with a spouse (lines 66, 70 and 80 are printed). Column 2 (the adapted work premium) is filled when
       # it applies; its rate (line 75) has no measured box and stays for the person to write.
-      "64@1": { value: line.QCP.64, when: "line.HH.partner == 1" }
-      "64@2": { value: line.QCP.64, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "68@1": { value: "min(line.QCP.64, param.workPremiumCapCouple)", when: "line.HH.partner == 1" }
-      "72@1": { value: line.QCP.72, when: "line.HH.partner == 1" }
-      "68@2": { value: "min(line.QCP.64, param.adaptedWorkPremiumCapCouple)", when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "72@2": { value: line.QCP.72_2, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "74": { value: "if(line.QCP.child == 1, param.workPremiumRateChildCouple, param.workPremiumRate) * 100", when: "line.HH.partner == 1" }
-      "76@1": { value: line.QCP.76, when: "line.HH.partner == 1" }
-      "76@2": { value: line.QCP.76_2, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "78@1": { value: line.QC.family, when: "line.HH.partner == 1" }
-      "78@2": { value: line.QC.family, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "82@1": { value: "max(0, line.QC.family - param.workPremiumCapCouple)", when: "line.HH.partner == 1" }
-      "83@1": { value: line.QCP.83, when: "line.HH.partner == 1" }
-      "82@2": { value: "max(0, line.QC.family - param.adaptedWorkPremiumCapCouple)", when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "83@2": { value: line.QCP.83_2, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "84@1": { value: line.QCP.84, when: "line.HH.partner == 1" }
-      "84@2": { value: line.QCP.84_2, when: "line.QCP.adapted == 1 and line.HH.partner == 1" }
-      "85": { value: line.QCP.87, when: "line.HH.partner == 1" }
-      "86": { value: "line.QCP.87 - line.QCP.90", when: "line.HH.partner == 1" }
-      "87": { value: line.QCP.90, when: "line.HH.partner == 1" }
+      "64@1": { value: line.QCP.64, when: "line.QCP.couple == 1" }
+      "64@2": { value: line.QCP.64, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "68@1": { value: "min(line.QCP.64, param.workPremiumCapCouple)", when: "line.QCP.couple == 1" }
+      "72@1": { value: line.QCP.72, when: "line.QCP.couple == 1" }
+      "68@2": { value: "min(line.QCP.64, param.adaptedWorkPremiumCapCouple)", when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "72@2": { value: line.QCP.72_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "74": { value: "if(line.QCP.child == 1, param.workPremiumRateChildCouple, param.workPremiumRate) * 100", when: "line.QCP.couple == 1" }
+      "76@1": { value: line.QCP.76, when: "line.QCP.couple == 1" }
+      "76@2": { value: line.QCP.76_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "78@1": { value: line.QCP.family, when: "line.QCP.couple == 1" }
+      "78@2": { value: line.QCP.family, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "82@1": { value: "max(0, line.QCP.family - param.workPremiumCapCouple)", when: "line.QCP.couple == 1" }
+      "83@1": { value: line.QCP.83, when: "line.QCP.couple == 1" }
+      "82@2": { value: "max(0, line.QCP.family - param.adaptedWorkPremiumCapCouple)", when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "83@2": { value: line.QCP.83_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "84@1": { value: line.QCP.84, when: "line.QCP.couple == 1" }
+      "84@2": { value: line.QCP.84_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 1" }
+      "85": { value: line.QCP.87, when: "line.QCP.couple == 1" }
+      "86": { value: "line.QCP.87 - line.QCP.90", when: "line.QCP.couple == 1" }
+      "87": { value: line.QCP.90, when: "line.QCP.couple == 1" }
       # Part E, section 2 – without a spouse
-      "p2:64@1": { value: line.QCP.64, when: "line.HH.partner == 0" }
-      "p2:64@2": { value: line.QCP.64, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:68@1": { value: "min(line.QCP.64, param.workPremiumCapSingle)", when: "line.HH.partner == 0" }
-      "p2:72@1": { value: line.QCP.72, when: "line.HH.partner == 0" }
-      "p2:68@2": { value: "min(line.QCP.64, param.adaptedWorkPremiumCapSingle)", when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:72@2": { value: line.QCP.72_2, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:74": { value: "if(line.QCP.child == 1, param.workPremiumRateChildSingle, param.workPremiumRate) * 100", when: "line.HH.partner == 0" }
-      "p2:76@1": { value: line.QCP.76, when: "line.HH.partner == 0" }
-      "p2:76@2": { value: line.QCP.76_2, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:78@1": { value: line.QC.family, when: "line.HH.partner == 0" }
-      "p2:78@2": { value: line.QC.family, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:82@1": { value: "max(0, line.QC.family - param.workPremiumCapSingle)", when: "line.HH.partner == 0" }
-      "p2:83@1": { value: line.QCP.83, when: "line.HH.partner == 0" }
-      "p2:82@2": { value: "max(0, line.QC.family - param.adaptedWorkPremiumCapSingle)", when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:83@2": { value: line.QCP.83_2, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:84@1": { value: line.QCP.84, when: "line.HH.partner == 0" }
-      "p2:84@2": { value: line.QCP.84_2, when: "line.QCP.adapted == 1 and line.HH.partner == 0" }
-      "p2:87": { value: line.QCP.87, when: "line.HH.partner == 0" }
+      "p2:64@1": { value: line.QCP.64, when: "line.QCP.couple == 0" }
+      "p2:64@2": { value: line.QCP.64, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:68@1": { value: "min(line.QCP.64, param.workPremiumCapSingle)", when: "line.QCP.couple == 0" }
+      "p2:72@1": { value: line.QCP.72, when: "line.QCP.couple == 0" }
+      "p2:68@2": { value: "min(line.QCP.64, param.adaptedWorkPremiumCapSingle)", when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:72@2": { value: line.QCP.72_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:74": { value: "if(line.QCP.child == 1, param.workPremiumRateChildSingle, param.workPremiumRate) * 100", when: "line.QCP.couple == 0" }
+      "p2:76@1": { value: line.QCP.76, when: "line.QCP.couple == 0" }
+      "p2:76@2": { value: line.QCP.76_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:78@1": { value: line.QCP.family, when: "line.QCP.couple == 0" }
+      "p2:78@2": { value: line.QCP.family, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:82@1": { value: "max(0, line.QCP.family - param.workPremiumCapSingle)", when: "line.QCP.couple == 0" }
+      "p2:83@1": { value: line.QCP.83, when: "line.QCP.couple == 0" }
+      "p2:82@2": { value: "max(0, line.QCP.family - param.adaptedWorkPremiumCapSingle)", when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:83@2": { value: line.QCP.83_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:84@1": { value: line.QCP.84, when: "line.QCP.couple == 0" }
+      "p2:84@2": { value: line.QCP.84_2, when: "line.QCP.adapted == 1 and line.QCP.couple == 0" }
+      "p2:87": { value: line.QCP.87, when: "line.QCP.couple == 0" }
       # Part F
       "89": line.QCP.90
       "90": line.TP1.456
@@ -3578,6 +3581,12 @@ formsToAdd:
     form: Schedule D, Solidarity Tax Credit (Revenu Québec)
     why: "with your TP-1, so Revenu Québec can work out whether you get the solidarity tax credit, and how much. Among its requirements (Schedule D, page 2): on December 31, {year}, you or your spouse (as Schedule D defines it) was a Canadian citizen, a permanent resident or a protected person within the meaning of the Immigration and Refugee Protection Act, or a temporary resident or the holder of a temporary resident permit under that Act who had been living in Canada for the last 18 months"
     applies: 'person.province == "QC"'
+    # Line 12's answer is its own question's (qc-credits.yaml QCD.12), read here so each return with Schedule D asks it.
+    more:
+      - when: "line.QCD.12 == 1"
+        text: "On line 12, tick Yes: you lived alone in a dwelling throughout {year} (or only with people under 18)"
+      - when: "line.QCD.12 == 0"
+        text: "On line 12, tick No: you didn't live alone in a dwelling throughout {year}"
   # Revenu Québec's Cryptoasset Return, for a resident of Quebec who owned, received, used or disposed of crypto-assets
   # (TP-1.G-V (2025), line 24, p. 17). A disposition is refused too (federal.yaml SCOPE.crypto); cryptoHeld is read
   # only when cryptoDisposed is no, so with a disposition it is never asked, and only once the province is Quebec: `if`
@@ -3639,6 +3648,30 @@ notes:
     text: "Add your child under 18 with an impairment to this year on Profile: line 30500 is claimed for each child, and is $0 while no dependant under 18 is in {year}"
     applies: "answer.hasInfirmChildren and line.IC.minors == 0"
     worksheet: false
+  # A low-income tax reduction that counts a spouse or partner who died in the year (federal.yaml HH.lateSpouse) is
+  # claimed on the survivor's return, once for the two of them (NL ITA 21.1(3); NS ITA 35(5); NB ITA 49.1(3)).
+  # Newfoundland and Labrador and New Brunswick let the final return claim what the survivor's return doesn't use (NL
+  # 21.1(4); NB 49.1(4), only if the late spouse is also an eligible individual: resident in New Brunswick on the day
+  # they died, which Taxi doesn't ask, so the note says it). Taxi prepares no final return, so the note names that amount
+  # (figures, SUG-11526 §H; the tax check, SUG-14644).
+  LATESPOUSENL:
+    text: "Your Newfoundland and Labrador low-income tax reduction counts your spouse or partner who died in {year}, with their net income for the year, and is claimed on this return (Form NL428, line 104): it can't also be claimed on their final return"
+    applies: 'person.province == "NL" and line.HH.lateSpouse == 1 and line.NL428.104 > 0'
+    worksheet: true
+    more:
+      - when: "line.NL428.108 > 0"
+        text: "Their final return may claim the part this return doesn't use: {line.NL428.108}, line 104 less the Newfoundland and Labrador tax it reduced"
+  LATESPOUSENS:
+    text: "Your Nova Scotia low-income tax reduction counts your spouse or partner who died in {year}, with their net income for the year, and is claimed on this return (Form NS428, line 84): it can't also be claimed on their final return"
+    applies: 'person.province == "NS" and line.NS.lateSpouse == 1 and line.NS428.84 > 0'
+    worksheet: true
+  LATESPOUSENB:
+    text: "Your New Brunswick low-income tax reduction counts your spouse or partner who died in {year}, with their net income for the year, and is claimed on this return (Form NB428, line 86): it can't also be claimed on their final return"
+    applies: 'person.province == "NB" and line.HH.lateSpouse == 1 and line.NB428.86 > 0'
+    worksheet: true
+    more:
+      - when: "line.NB428.90 > 0"
+        text: "If they were resident in New Brunswick on the day they died, their final return may claim the part this return doesn't use: {line.NB428.90}, line 86 less the New Brunswick tax it reduced"
   # A TTN or an ITN is written where the return asks for the SIN (CRA, "Social Insurance Number (SIN)"). In Quebec, the
   # federal return's only: no source read says the TP-1 takes the CRA's number (Taxi Lead's decision, SUG-8020).
   TTNITN:

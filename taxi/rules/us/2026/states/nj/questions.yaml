@@ -26,6 +26,9 @@ questions:
       New Jersey's return treats these its own way (NJ-1040 lines 24, 25, 28b's Special Exclusion, 33 to 36, 46 to 48 and
       62, and Schedule NJ-DOP lines 1 and 2), which Taxi's New Jersey return doesn't cover yet. On a joint return, answer
       for both of you.
+  # A what-if of the joint NJ-1040NR reads the other spouse's, never asked while the couple files the separate one: it
+  # counts No, and a hint that saves only with a Yes says so with no amount (nonresident.yaml njNrJointSaves; Taxi Lead's
+  # answer Q4 on SUG-14469, card f188adfc). The same for njDisabled.
   njVeteran:
     type: boolean
     module: about
@@ -33,9 +36,11 @@ questions:
     help: >-
       New Jersey gives a $6,000 exemption for each veteran on the return (NJ-1040 line 9). The first year you claim it,
       send the Division of Taxation a copy of your discharge papers (Form DD-214) with the return.
+    whatIf: { counts: false, atBest: true }
   njDisabled:
     type: boolean
     module: about
+    whatIf: { counts: false, atBest: true }
     ask: Totally and permanently disabled at the end of {year}
     help: >-
       As Social Security defines it: unable to work because of a physical or mental condition expected to last at least
@@ -160,7 +165,9 @@ questions:
     help: >-
       As federal Schedule A counts them, for you, your spouse and your dependents; a child's health insurance only if the
       child is your dependent. New Jersey deducts the part over 2% of your New Jersey gross income (NJ-1040 line 31). On
-      a joint return, both of yours.
+      a joint return, both of yours. If you lived in New Jersey for only part of {year}, only those you incurred and paid
+      while you lived there. Filing a separate NJ-1040NR as a married couple, only those you paid yourself, and half of
+      those paid from an account you hold with your spouse.
   njHomeStatus:
     type: choice
     module: deductions
@@ -174,7 +181,10 @@ questions:
     help: >-
       New Jersey deducts property taxes, or 18% of the rent, on your main home, or gives a $50 credit (NJ-1040 lines 40a,
       41 and 56). Not a vacation or second home, or a home exempt from property taxes. On a joint return, answer for both
-      of you.
+      of you. If you lived in New Jersey for only part of {year}, New Jersey prorates the credit by the months you lived
+      in a main home there that you owned or rented, and Taxi by your months in New Jersey: if you had no such home for
+      some of those months, lower line 56 by hand in proportion to the months you had one, then work out line 66 and the
+      amount you owe or your refund again (lines 67 and 79, or 68 and 80).
   # The property taxes and the rent are asked as figures (required): a blank one is never saved as 0, which would take
   # the deduction or the credit away without a word (PR #176's e2e, B2; Chengjun Yuan, 2026-12-25: a blank amount must
   # not become 0). Each is asked only with the home it is for (njHomeStatus).
@@ -186,7 +196,8 @@ questions:
     help: >-
       If you share ownership with someone other than your spouse, or the property has more than one unit, enter only
       your share, as Worksheet G works it out. Don't subtract ANCHOR or Stay NJ benefits. Filing separately from a spouse
-      in the same home, enter the home's whole tax: Taxi counts half.
+      in the same home, enter the home's whole tax: Taxi counts half. If you lived in New Jersey for only part of {year},
+      only the property taxes due and paid for the time you lived there.
   njRent:
     type: money
     module: deductions
@@ -194,7 +205,8 @@ questions:
     ask: Rent you paid for your main home for {year} (your share)
     help: >-
       Taxi counts 18% of it as property taxes. If you shared the rent with someone other than your spouse, enter your
-      share. Filing separately from a spouse in the same home, enter the whole rent: Taxi counts half.
+      share. Filing separately from a spouse in the same home, enter the whole rent: Taxi counts half. If you lived in New
+      Jersey for only part of {year}, only the rent for the months you lived there.
   njSameHomeSeparate:
     type: boolean
     module: deductions
@@ -217,7 +229,7 @@ questions:
     ask: Your contributions in {year} to NJBEST accounts
     help: >-
       New Jersey deducts up to $10,000 when your New Jersey gross income is $200,000 or less (NJ-1040 line 37a). On a
-      joint return, both of yours.
+      joint return, both of yours. On a separate NJ-1040NR, only yours.
   # Asked of a married person not filing jointly whose spouse's return Taxi doesn't read, when this return deducts any
   # of lines 37a to 37c (scope.yaml, NJSCOPE.collegeSeparate).
   njSpouseCollege:
@@ -236,7 +248,9 @@ questions:
     module: deductions
     default: 0
     ask: Principal and interest you paid in {year} on NJCLASS loans
-    help: New Jersey deducts up to $2,500 when your New Jersey gross income is $200,000 or less (NJ-1040 line 37b).
+    help: >-
+      New Jersey deducts up to $2,500 when your New Jersey gross income is $200,000 or less (NJ-1040 line 37b). On a joint
+      return, both of yours. On a separate NJ-1040NR, only yours.
   njTuition:
     type: money
     module: deductions
@@ -244,7 +258,7 @@ questions:
     ask: Tuition you paid in {year} to a New Jersey college for you, your spouse or a dependent
     help: >-
       New Jersey deducts up to $10,000 when your New Jersey gross income is $200,000 or less (NJ-1040 line 37c). Leave out
-      what scholarships or grants paid.
+      what scholarships or grants paid. On a joint return, both of yours. On a separate NJ-1040NR, only yours.
   njUseTax:
     type: money
     module: credits
@@ -259,7 +273,11 @@ questions:
     module: credits
     default: 0
     ask: New Jersey estimated tax you paid for {year}, with an extension, or credited from your {lastYear} return
-    help: NJ-1040 line 57. On a joint return, both of yours.
+    help: >-
+      NJ-1040 line 57. On a joint return, both of yours. If you lived in New Jersey for only part of {year} and Taxi also
+      prepares your NJ-1040NR (it then asks for the other months' payments), only the payments for the months you lived
+      in New Jersey (those made to meet the tax of those months), whenever you made them: the payments for the other
+      months go on the NJ-1040NR's line 51.
   njHealthCoverage:
     type: boolean
     module: about

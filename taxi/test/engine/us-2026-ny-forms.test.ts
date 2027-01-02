@@ -19,6 +19,7 @@ const golden = (file: string): EngineInput => goldenInput(`us-2026/${file}`);
 const NINE = ["IT196", "IT225", "IT213", "IT215", "IT216", "IT270", "IT272", "IT2", "IT1099R"];
 const NEW_YORK = "New York State Department of Taxation and Finance";
 const IT201 = "Form IT-201, Resident Income Tax Return (New York State)";
+const IT203 = "Form IT-203, Nonresident and Part-Year Resident Income Tax Return (New York State)";
 
 /** The answers every New York return carries, for a federal case moved to New York (outside New York City). */
 const NEW_YORK_ANSWERS = {
@@ -72,17 +73,19 @@ describe("New York's 2026 forms", () => {
     expect(createHash("sha256").update("").digest("hex")).not.toBe(forms[0]!.sha256);
   });
 
-  it("leave only Form IT-201 named among New York's forms not out yet, once, on every 2026 New York golden case", () => {
+  it("leave only Form IT-201 named among New York's forms not out yet, once, on every 2026 New York golden case (Form IT-203 on a nonresident's)", () => {
     const cases = goldenNames("us-2026").filter((name) => name.startsWith("ny-")).map((name) => `${name}.json`);
     expect(cases.length).toBeGreaterThan(50);
     const printed = new Set<string>();
     for (const file of cases) {
       const input = golden(file.replace(/\.json$/, ""));
       const evaluation = new Evaluation(rules, input);
-      // The case's New York return: a spouse's, when the first person lives in another state.
-      const person = input.people.find((each) => each.province === "NY")!.id;
+      // The case's New York return: a spouse's, when the first person lives in another state; the person preparing's
+      // Form IT-203 when neither lives in New York (ny-nr-*, SUG-12313).
+      const resident = input.people.find((each) => each.province === "NY");
+      const person = (resident ?? input.people[0]!).id;
       const notOut = formsNotOut(rules, evaluation, person).find((each) => each.agency === NEW_YORK);
-      expect(notOut?.forms, `${file}, ${person}`).toEqual([IT201]);
+      expect(notOut?.forms, `${file}, ${person}`).toEqual([resident ? IT201 : IT203]);
       for (const each of newYork(input, person)) printed.add(each.form.id);
     }
     // Between them the golden cases print each of the nine.

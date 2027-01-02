@@ -35,9 +35,10 @@ export interface Actor {
  * app with a catalog and how the request came (DESIGN.md §2.4). A person (in a browser or through an AI agent) also
  * comes with their organization role, `x-suger-org-role`: OWNER, ADMIN, EDITOR, VIEWER or APPS; an API client, which
  * has none, without it (DESIGN.md §2.4). `memberLookup` is the signed x-suger-member-lookup header
- * (members/lookup-token.ts), for browser requests only.
+ * (members/lookup-token.ts), for browser requests only. `clientId` is a person's own AI agent's registration in a
+ * personal app (DESIGN.md §2.6), `x-suger-client-id`, on `mcp` to a personal app only: never to an organization's app.
  */
-export function identityHeaders(actor: Actor, orgId: string, app: HostedApp, access: AppAccess, via: AccessVia, { memberLookup }: { memberLookup?: string | null } = {}): Record<string, string> {
+export function identityHeaders(actor: Actor, orgId: string, app: HostedApp, access: AppAccess, via: AccessVia, { memberLookup, clientId }: { memberLookup?: string | null; clientId?: string | null } = {}): Record<string, string> {
   const headers: Record<string, string> = {
     'x-suger-user-id': actor.id,
     'x-suger-organization-id': orgId,
@@ -51,6 +52,7 @@ export function identityHeaders(actor: Actor, orgId: string, app: HostedApp, acc
   // It can give an app's owners powers no app role gives, so apps honour it only with SUGER_TRUST_ORG_ROLE.
   if ((via === 'browser' || via === 'mcp') && access.orgRole) headers['x-suger-org-role'] = access.orgRole
   if (via === 'browser' && memberLookup) headers[MEMBER_LOOKUP_HEADER] = memberLookup
+  if (via === 'mcp' && app.personal && clientId) headers['x-suger-client-id'] = clientId
   return headers
 }
 

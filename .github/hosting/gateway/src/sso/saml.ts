@@ -176,9 +176,13 @@ export interface ServiceProvider {
   acsUrl: string
 }
 
-/** An unsigned AuthnRequest asking for the response at our ACS with the HTTP-POST binding. */
-export function authnRequest(sp: ServiceProvider, id: string, destination: string, now: number): string {
+/**
+ * An unsigned AuthnRequest asking for the response at our ACS with the HTTP-POST binding. `forceAuthn` (Confirm it's
+ * you only, DESIGN.md §5.1) asks the provider to sign the person in again rather than reuse its session.
+ */
+export function authnRequest(sp: ServiceProvider, id: string, destination: string, now: number, { forceAuthn = false }: { forceAuthn?: boolean } = {}): string {
   return `<samlp:AuthnRequest xmlns:samlp="${NS.protocol}" xmlns:saml="${NS.assertion}" ID="${escapeXml(id)}" Version="2.0"`
+    + (forceAuthn ? ' ForceAuthn="true"' : '')
     + ` IssueInstant="${instant(now)}" Destination="${escapeXml(destination)}" AssertionConsumerServiceURL="${escapeXml(sp.acsUrl)}"`
     + ` ProtocolBinding="${HTTP_POST}"><saml:Issuer>${escapeXml(sp.entityId)}</saml:Issuer>`
     + `<samlp:NameIDPolicy Format="${NAME_ID_EMAIL}" AllowCreate="true"/></samlp:AuthnRequest>`
@@ -228,6 +232,11 @@ export interface SamlIdentity {
   name: string | null
   /** Every attribute of the signed assertion, by lower-cased name (the operator console reads `groups`). */
   attributes: Map<string, string[]>
+  /**
+   * When the provider says it authenticated the person: each AuthnStatement's AuthnInstant, in milliseconds (NaN for
+   * one missing or malformed). Only Confirm it's you reads them (DESIGN.md §5.1); a sign-in doesn't.
+   */
+  authnInstants: number[]
 }
 
 function decode(samlResponse: string): string {
@@ -428,7 +437,9 @@ export function validateResponse(options: { samlResponse: string; idp: IdentityP
     if (!restrictions.length || restrictions.some((restriction) => !childElements(restriction, NS.assertion, 'Audience').some((audience) => simpleText(audience) === sp.entityId))) {
       throw new SamlError('wrong_audience', 'The assertion is for another service')
     }
-    if (!childElements(signedAssertion, NS.assertion, 'AuthnStatement').length) throw malformed('Missing AuthnStatement')
+    const statements = childElements(signedAssertion, NS.assertion, 'AuthnStatement')
+    if (!statements.length) throw malformed('Missing AuthnStatement')
+    const authnInstants = statements.map((statement) => Date.parse(attribute(statement, 'AuthnInstant') ?? ''))
 
     const attributes = attributesOf(signedAssertion)
     const nameId = requiredChild(subject, NS.assertion, 'NameID')
@@ -440,6 +451,6 @@ export function validateResponse(options: { samlResponse: string; idp: IdentityP
     const given = first(attributes, GIVEN_NAME_ATTRIBUTES)
     const surname = first(attributes, SURNAME_ATTRIBUTES)
     const name = first(attributes, NAME_ATTRIBUTES) ?? ([given, surname].filter(Boolean).join(' ') || null)
-    return { inResponseTo, email, name, attributes }
+    return { inResponseTo, email, name, attributes, authnInstants }
   })
 }

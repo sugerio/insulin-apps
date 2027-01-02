@@ -1,0 +1,31 @@
+{
+  "google": {
+    "url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "client_id": "test-client.apps.googleusercontent.com",
+    "code_challenge": "<random>",
+    "code_challenge_method": "S256",
+    "nonce": "<random>",
+    "prompt": "select_account",
+    "redirect_uri": "http://insulinapps.localhost/auth/google/callback",
+    "response_type": "code",
+    "scope": "openid email profile",
+    "state": "<random>",
+    "flowCookieParts": 4
+  },
+  "saml": {
+    "url": "https://idp.example.test/sso",
+    "SAMLRequest": "<random>",
+    "request": "<samlp:AuthnRequest xmlns:samlp=\"urn:oasis:names:tc:SAML:2.0:protocol\" xmlns:saml=\"urn:oasis:names:tc:SAML:2.0:assertion\" ID=\"<random>\" Version=\"2.0\" IssueInstant=\"<now>\" Destination=\"https://idp.example.test/sso\" AssertionConsumerServiceURL=\"http://insulinapps.localhost/sso/saml/<provider>/acs\" ProtocolBinding=\"urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST\"><saml:Issuer>http://insulinapps.localhost/sso/saml/<provider></saml:Issuer><samlp:NameIDPolicy Format=\"urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress\" AllowCreate=\"true\"/></samlp:AuthnRequest>"
+  },
+  "oidc": {
+    "url": "https://recorded-oidc.example.test/authorize",
+    "client_id": "insulin-client",
+    "code_challenge": "<random>",
+    "code_challenge_method": "S256",
+    "nonce": "<random>",
+    "redirect_uri": "http://insulinapps.localhost/sso/oidc/<provider>/callback",
+    "response_type": "code",
+    "scope": "openid email profile",
+    "state": "<random>"
+  }
+}

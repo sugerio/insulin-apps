@@ -1,0 +1,768 @@
+# New York's nonresident return for 2026, Form IT-203, for an adult who lived all year in another state and earned
+# wages in New York, with Form IT-203-B's Schedule A when some of that job's workdays were outside New York State, and
+# the tax another state's credit counts (states.NY's creditTax, new-york.yaml). Build SUG-12313 (B4 of SUG-12266's plan),
+# from Figures: New York 2026 part-year and nonresident return (SUG-12306), with Taxi Lead's four decisions of card
+# 93c0013b (2026-12-31) and Chengjun Yuan's approval of IT-203-B's day counts (SUG-12266, card f911a17a). A part-year
+# resident gets no Form IT-203 until SUG-12315 (evaluate.ts stateKind: New York's part-year resident return is named;
+# Taxi Lead, SUG-14401), and a part-year resident's New York City or Yonkers tax (Form IT-360.1) stays refused.
+#
+# The short names in a source are these documents:
+#   IT-203-I (2026): the 2026 Instructions for Form IT-203 (updated December 22, 2026), with those for Forms IT-203-B
+#     and IT-203-ATT. https://www.tax.ny.gov/forms/current-forms/it/it203i.htm
+#   IT-203-B (2026): https://www.tax.ny.gov/pdf/2026/inc/it203b_2026_fill_in.pdf
+#   IT-203 (2025): the 2025 form, whose line numbers the 2026 instructions keep (Form IT-203 isn't out for 2026: the
+#     Department's 2026 address is a page saying "This form is not yet available for the 2026 tax year").
+#     https://www.tax.ny.gov/pdf/2025/inc/it203_2025_fill_in.pdf
+#
+# How the return is worked out (IT-203-I (2026), Steps 3 to 6): "a base tax as if you were a full-year resident", then
+# the share of the income New York taxes. So the Federal amount column, lines 32 to 44 and the payments are the
+# resident return's own lines (IT-201's, which the 2026 rules work out on the federal return whatever the state: Figures
+# §3 checks line 38 against IT-201 line 39 in each case); only the New York State amount column, the income percentage
+# (line 45) and what follows are the nonresident's. The New York State amount column takes the wages of New York's Forms
+# W-2 (box 1, or Schedule A's line 1p: never box 16 alone, decision 3) and nothing else a nonresident has: interest,
+# dividends, capital gains, pensions and social security have no New York source for Taxi's filers (Figures §3), and
+# what does (a business in New York, other income, an IRA deduction tied to wages earned partly in New York) is refused
+# by name (NYNRSCOPE.income).
+
+params:
+  # The 184 days of the statutory residency test, for New York State too (it was the cities' in 2025's label).
+  nyResidentDays:
+    label: Days in New York State (or New York City, or Yonkers) that, with a permanent place of abode there, make someone domiciled elsewhere a resident
+    source: >-
+      IT-203-I (2026), Additional information, Resident: "you maintain a permanent place of abode in New York State for
+      substantially all of the tax year and spend 184 days or more (any part of a day is a day for this purpose) in New
+      York State"; Tax Law 605(b)(1)(B); IT-201-I (2026), item E, Note, and Resident, with New York City or Yonkers
+      substituted for New York State
+    value: 184
+
+questions:
+  # Item H and the statutory residency test (Figures §2; Taxi Lead's decision 4): Item H asked of every IT-203 filer in
+  # the form's own words, never derived; when Yes, the test's two questions, worded and helped like nycAbode and nycDays.
+  # Each stores only the answer, kept out of logs and usage counts; both Yes refuse the return (NYNRSCOPE.residency).
+  nyLivingQuarters:
+    type: boolean
+    module: about
+    ask: You or your spouse kept or had use of an apartment or other living quarters in New York State at any time in {year}
+    help: >-
+      A house, apartment, co-op or any other dwelling suitable for year-round use that you or your spouse keep or pay for,
+      or that another person, family member or employer keeps for your primary use, whether or not you used it in {year}
+      (Form IT-203, item H). A home you lived in while you were a New York resident counts.
+  nyAbodeSubstantiallyAllYear:
+    type: boolean
+    module: about
+    ask: You kept a permanent place of abode in New York State for substantially all of {year}
+    help: >-
+      A residence suitable for year-round use that you keep up, whether you own it or not, including one your spouse
+      owns or leases; a full-time undergraduate's room at school isn't one. With {param.nyResidentDays} days or more in
+      New York State, that makes you a New York State resident for {year} (Form IT-203 instructions, Resident). If you
+      were in active service in the U.S. armed forces, this home and these days don't make you a New York resident:
+      answer No then. Military spouses have special rules too.
+  ny184Days:
+    type: boolean
+    module: about
+    ask: You spent {param.nyResidentDays} days or more in New York State in {year}
+    help: >-
+      Any part of a day counts, personal days too. Don't count days you only traveled through New York State to take a
+      plane, train or bus (Form IT-203-B, Schedule B). If you were in active service in the U.S. armed forces, answer No
+      (Form IT-203 instructions, Resident).
+  # Item D2(4), in its own words (Figures §6; decision 4): a Yes refuses the Yonkers nonresident earnings tax (Form
+  # Y-203). Asked of every IT-203 filer; a joint return's one answer covers both spouses, as the item asks.
+  nyYonkersEarnings:
+    type: boolean
+    module: income
+    ask: You or your spouse worked in Yonkers in {year} while not living in Yonkers
+    help: >-
+      Wages or self-employment earnings for work done in Yonkers by someone who lived outside it have the Yonkers
+      nonresident earnings tax (Form IT-203, item D2, and line 53, from Form Y-203), which Taxi doesn't prepare.
+  # IT-203-B's Schedule A (Figures §4 and §13): whether it applies to the job whose Form W-2 shows New York, and its day
+  # counts (Chengjun Yuan's approval, SUG-12266 card f911a17a). One Schedule A a person: a Yes with more than one such
+  # W-2 is refused (NYNRSCOPE.ownWages). The counts store only the numbers, kept out of logs and usage counts.
+  # The counts are drawn on the card only while Taxi works that Schedule A out (NYNR.ownScheduleADays), not beside a second
+  # such W-2 or for a joint IT-203's spouse, whose Schedule A is refused whatever its days.
+  nyWorkedOutside:
+    type: boolean
+    module: income
+    ask: While you lived outside New York in {year}, you did some of your New York job's work outside New York State, at home included
+    help: >-
+      Your job whose Form W-2 shows New York in box 15. New York taxes a nonresident's wages for the work done in New York
+      State: when some workdays were elsewhere, at home included, Form IT-203-B's Schedule A works out the New York part
+      from your days, and box 16 of the W-2 isn't the answer (Form IT-203 instructions, line 1 and Schedule A). Answer Yes
+      even if you worked at home only for your own convenience: the questions that follow count such days back as New
+      York days when the job's office is your employer's office in New York State.
+  nyDaysTotal:
+    type: count
+    module: income
+    parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
+    max: 366
+    ask: Days you were employed at that job in {year} while you lived outside New York
+    help: >-
+      Every day from the day the job started (or January 1) to the day it ended (or December 31), weekends included: 365
+      for the whole of {year}. Leave out any days you lived in New York (Form IT-203-B, line 1a).
+  nyDaysWeekend:
+    type: count
+    module: income
+    parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
+    max: 366
+    ask: Of those, Saturdays and Sundays you didn't work
+    help: Form IT-203-B, line 1b. Count a Saturday or Sunday you worked as a workday instead.
+  nyDaysHolidays:
+    type: count
+    module: income
+    parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
+    max: 366
+    ask: Holidays you didn't work
+    help: Form IT-203-B, line 1c.
+  nyDaysSick:
+    type: count
+    module: income
+    parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
+    max: 366
+    ask: Days of sick leave
+    help: Form IT-203-B, line 1d.
+  nyDaysVacation:
+    type: count
+    module: income
+    parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
+    max: 366
+    ask: Days of vacation
+    help: Form IT-203-B, line 1e.
+  nyDaysOther:
+    type: count
+    module: income
+    parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
+    max: 366
+    ask: Other days you didn't work
+    help: >-
+      Form IT-203-B, line 1f: any other day of the job you didn't work, such as a day at home that wasn't a normal
+      workday. Enter 0 if none.
+  nyDaysOutside:
+    type: count
+    module: income
+    parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
+    max: 366
+    ask: Of the days you worked, the days you worked outside New York State
+    help: >-
+      Form IT-203-B, line 1i. Include every normal workday you worked at home, even the ones you worked at home for your
+      own convenience: the next question takes back out the ones that are New York days (line 1j). For any other day
+      outside New York, include it only when your employer's necessity, not your convenience, required the work there
+      ("because of necessity (not convenience) of the employer", Form IT-203-B instructions): days spent working
+      elsewhere outside New York for your own convenience are New York days, so leave them out.
+  nyDaysHome:
+    type: count
+    module: income
+    parent: nyWorkedOutside
+    askedWhen: { line: NYNR.ownScheduleADays }
+    max: 366
+    ask: Of the days you worked outside New York State, the normal workdays you worked at home that are New York days
+    help: >-
+      Form IT-203-B, line 1j: normal workdays at home when the job's assigned or primary office is your employer's office
+      in New York State, which the convenience of the employer rule counts as days worked in New York State (Form
+      IT-203-B instructions). When that office is your employer's office outside New York, your days at home stay days
+      outside New York: leave them out here (enter 0). Days at home that weren't normal workdays aren't workdays (line
+      1f).
+  # Asked only when line 1j has days (Taxi Lead's decision 4; it gates unsupported()).
+  nyHomeOfficeEmployer:
+    type: boolean
+    module: income
+    ask: Your employer made your home office one of its own offices (a bona fide employer office)
+    help: >-
+      Only when your employer keeps your home office as a place of its own business, as the Department's rules on the
+      convenience of the employer describe it (TSB-M-06(5)I), not just because you work there. Days you worked at such
+      an office count outside New York, which Form IT-203-B's line 1j doesn't allow for, and Taxi doesn't work out.
+  # Figures SUG-12306 §14, refusal 8: income New York allocates on Form IT-203-F or by business volume, not by workdays,
+  # which no Form W-2 box Taxi reads shows. Asked of an IT-203 filer (and the spouse on a joint IT-203) with wages on a W-2
+  # that shows New York; Yes refuses. It gates unsupported() and stores only the answer (Taxi Lead's approval, SUG-12313
+  # card f69472cd, 2027-01-01, with IT-203-I line 1's full list of Form IT-203-F's items). It also asks about pay for an
+  # earlier year's work, split by that year's days (the tax check SUG-14410 F3; TSB-M-18(2)C,(3)I).
+  nyAllocatedIncome:
+    type: boolean
+    module: income
+    ask: >-
+      Your wages on a Form W-2 that shows New York include income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, or commissions for sales made partly in
+      New York State, or pay in {year} for work in an earlier year (such as a bonus) when some of that job's workdays in
+      that year or in {year} were outside New York State
+    help: >-
+      New York allocates such income to its sources on Form IT-203-F (termination agreements, covenants not to compete,
+      stock options, restricted stock, restricted stock units and stock appreciation rights), by the volume of business you
+      transacted in New York State over your total volume of business (commissions), or by the workdays of the year the
+      work was done (pay for an earlier year), not by your days of work in {year} (Form IT-203 instructions, line 1), which
+      Taxi doesn't work out. A bonus for an earlier year counts here when some of that job's workdays, in that year or in
+      {year}, were outside New York State. Commissions you earned only for work done in New York, and a bonus for {year}'s
+      work, are like your pay: they don't count here.
+  # Line 1's own test for a job whose Form W-2 doesn't show New York (Figures §4; Taxi Lead's decision 3), with the
+  # convenience rule's home days named in the question: asked once a person, covering every such job, of an IT-203
+  # filer (or the spouse on a joint IT-203) with federal wages (box 1) on a W-2 that doesn't show New York, once no New
+  # York line of theirs is without its federal boxes (that is refused first). Yes refuses. It also asks about pay in the
+  # year for New York work in an earlier year, which is New York source income too (Tax Law 631(b)(1)(F); TSB-M-10(9)I;
+  # the tax check SUG-14410 F2).
+  nyOtherW2NyWork:
+    type: boolean
+    module: income
+    ask: >-
+      While you lived outside New York in {year}, you did some work in New York State for a job whose Form W-2 doesn't
+      show New York in box 15, or worked from home for such a job whose assigned or primary office was your employer's
+      office in New York State, or received pay in {year} from such a job for work you did in New York State in an earlier
+      year (such as a bonus, deferred pay, termination or severance pay, or pay for a covenant not to compete)
+    help: >-
+      Count any day of work done in New York State while you lived in another state, a visit to a client or a meeting
+      included. A normal workday at home counts as a New York day when the job's assigned or primary office is the
+      employer's office in New York State (Form IT-203-B instructions, the convenience of the employer). Pay for work you
+      once did in New York State counts too, whenever it is paid (Form IT-203 instructions, New York source income).
+  # Taxi prepares Form IT-203 from 2026 (this file), so the help no longer says it never does: a spouse's Form IT-203
+  # prepared here that New York requires takes the rule that both spouses itemize or neither does as a New York resident's
+  # return does (NYS.itemizes, below), and this is asked only when the spouse's New York return isn't prepared here.
+  nySpouseNyReturn:
+    type: choice
+    module: deductions
+    ask: Your spouse is required to file a New York return for {year}
+    help: >-
+      When both of you are required to file New York returns, either of you may itemize deductions on New York's return
+      only if both of you do (Tax Law 615(b)(1); Form IT-196): otherwise you take the New York standard deduction, even
+      though your New York itemized deductions are larger. That holds for a head of household married to a nonresident
+      alien too, and apart from what you do on your federal returns. A spouse who lived in New York all year is required
+      to file if they must file a federal return, if their federal adjusted gross income plus New York additions was
+      more than $4,000 (or their New York standard deduction, if less), or if they owe New York's separate tax on a
+      lump-sum distribution (Form IT-230) (Tax Law 651(a); the Instructions for Form IT-201, "Who must file",
+      tax.ny.gov). A spouse who was a nonresident or a part-year resident is required to file Form IT-203 if they had
+      income from New York sources and a New York adjusted gross income more than their New York standard deduction, or
+      owe that separate tax (the Instructions for Form IT-203, "Who must file"). Living outside the United States or
+      being a nonresident alien doesn't settle it by itself. Asked only when your New York itemized deductions are more
+      than the New York standard deduction and your spouse's New York return isn't prepared here (this app doesn't
+      prepare a part-year resident's). A head of household
+      considered unmarried under IRC 7703(b) (they lived apart from their spouse for the last 6 months of {year} and
+      paid over half the cost of the home their child lived in for more than half of it) and their spouse aren't bound
+      by the rule: this isn't asked when your answers, or your spouse's return here, already show that one of you is.
+      Choose the last answer when your spouse, whose return isn't prepared here, files as such a head of household; a
+      head of household only because their spouse was a nonresident alien doesn't count. When your spouse's return is
+      prepared in this year (it would show they are one), or you answered that they were a nonresident alien, who can't
+      file as head of household (IRC 2(b)(3)(A)), that answer is refused. Your answer is for New York only: it changes
+      nothing on your federal return.
+    options: [no, itemizes, standard, headOfHousehold]
+    optionLabels:
+      no: "No"
+      itemizes: Yes, and they itemize on it
+      standard: Yes, and they take the New York standard deduction
+      headOfHousehold: >-
+        My spouse files as head of household, considered unmarried under IRC 7703(b) (we lived apart for the last 6
+        months of {year})
+  # Line 56 of Form IT-203 takes the same answer as Form IT-201's line 59 ("do not leave blank"): its help names both.
+  nySalesTax:
+    type: money
+    module: credits
+    ask: New York sales or use tax
+    help: >-
+      Sales or use tax on things you bought for use in New York without paying New York sales tax (often online or
+      out of state). Enter 0 if you owe none. The Instructions' Sales and use tax worksheet and chart help you work it
+      out (Form IT-201, line 59, or Form IT-203, line 56, which can't be left blank).
+
+lines:
+  # Whether this return has Form IT-203: New York's kind of return for this person is a nonresident's (state.kind: they
+  # lived all year in another state that other-states.yaml lists, and their Forms W-2 report New York wages), or, on a
+  # joint federal return, their spouse's. Not with a New York resident's Form IT-201, whose return a couple in two states
+  # is refused on (ST.scopeSpouse).
+  IT203.files:
+    label: A New York nonresident's return (Form IT-203) is filed with this one (1 for yes)
+    formula: >-
+      if(line.NYS.files == 1, 0, if(state.kind == "nonresident" or (line.US.joint == 1 and spouse.state.kind == "nonresident"), 1, 0))
+    source: >-
+      IT-203-I (2026), Who must file: a nonresident with New York source income; Item A: a joint federal return of two
+      nonresidents is a joint Form IT-203 (status 2), even when only one of them has New York source income
+  IT203.joint:
+    label: New York's nonresident return is a joint one (1 for yes)
+    formula: "line.US.joint"
+    source: >-
+      IT-203-I (2026), Item A: "If you filed a joint federal return ... you must file a joint New York State return", both
+      spouses nonresidents (spouses in two states are refused: ST.scopeSpouse)
+
+  # A nonresident owes no New York City or Yonkers resident tax: Form IT-203 reads Form IT-201's lines (its household
+  # credit and IT-196 read whether someone is a city resident), so a person without a New York resident's return is a
+  # resident of neither, and isn't asked where in New York they lived (IT-203-I (2026), lines 51 to 54: a part-year
+  # resident's only).
+  NYS.nyc:
+    label: A New York City resident all year (1 for yes)
+    formula: 'if(line.NYS.files == 0, 0, if(answer.nyLocality == "nyc", 1, if(answer.nyLocality == "elsewhere", line.NYS.nycStatutory, 0)))'
+    source: >-
+      Instructions, item D and line 47: New York City full-year residents, domiciled there or, from item E's Note, a
+      resident without a home there (lines 47 to 53, 64, and 69 to 70a); none on a nonresident's Form IT-203 (IT-203-I
+      (2026), line 51)
+  NYS.yonkers:
+    label: A Yonkers resident all year (1 for yes)
+    formula: 'if(line.NYS.files == 0, 0, if(answer.nyLocality == "yonkers", 1, if(answer.nyLocality == "elsewhere", line.NYS.yonkersStatutory, 0)))'
+    source: >-
+      Instructions, item D and line 55: Yonkers residents, domiciled there or residents without a home there (Resident,
+      p. 31); none on a nonresident's Form IT-203 (IT-203-I (2026), line 54)
+
+  # Build America Bond interest changes a separate return's household credit (line 39, table 3) on Form IT-203 as on Form
+  # IT-201: a nonresident's separate return is a New York return too (the second opinion's review of SUG-12313).
+  NYS.babAsked:
+    label: Build America Bond interest can change this person's New York credits (1 for yes)
+    formula: >-
+      if(round(line.NYS.ownInterestBox1, 0) <= 0, 0,
+      if(line.US.separate == 1,
+      if((line.NYS.files == 0 and line.IT203.files == 0 or line.US.claimable == 1) and (not family.partnerInYear or spouse.line.NYS.files == 0 and spouse.line.IT203.files == 0 or spouse.line.US.claimable == 1), 0,
+      max(line.NYS.babTablesChange, if(line.US.claimable == 0, line.NYS.babCareChanges, 0))),
+      if(line.US.claimable == 1, 0, max(line.NYS.babTablesChange, line.NYS.babCareChanges))))
+
+  # The rule that both spouses itemize or neither does (Tax Law 615(b)(1)) with both New York returns prepared here: a
+  # nonresident's Form IT-203 is one of them when New York requires it (NYNR.itemizingRule), on both sides alike, so a
+  # couple filing separately with a New York resident and a nonresident makes the one choice for both (nyItemizeTogether),
+  # as two New York residents do.
+  NYNR.preparedHere:
+    label: This person's Form IT-203 is prepared here (1 for yes)
+    formula: >-
+      if(line.IT203.files == 1 and answer.livedInStateAllYear,
+      if(answer.nyLivingQuarters, if(answer.nyAbodeSubstantiallyAllYear, if(answer.ny184Days, 0, 1), 1), 1), 0)
+    source: >-
+      A mover's Form IT-203 isn't one prepared here (Taxi doesn't prepare a part-year resident's yet, and refuses one who
+      moved between two other states: ST.scopeResidency), nor a statutory resident's, who files Form IT-201
+      (NYNRSCOPE.residency, from the same answers in the same order, each asked only after a Yes to the one before: the
+      refusal lines read NYS.itemizes)
+  NYNR.itemizingRule:
+    label: This person's Form IT-203 is prepared here and New York requires it, so the rule that both spouses itemize or neither does binds it (1 for yes)
+    formula: 'if(line.NYNR.preparedHere == 1 and line.IT203.31 > line.NYS.standard and line.IT203.31s != 0, 1, 0)'
+    source: >-
+      Tax Law 615(b)(1): "if ... both are required to file" New York returns; 651(a)(3): a nonresident with New York source
+      income and a New York AGI (line 31, Federal amount) more than the New York standard deduction is required to file,
+      which a refund of New York tax withheld alone doesn't make them (a reason to file, IT-203-I (2026), Who must file)
+  NYS.itemizes:
+    label: The New York return itemizes (1 for yes)
+    formula: >-
+      if(line.US.separate == 0 and line.US.marriedHoh == 0, if(line.IT196.49 > line.NYS.standard, 1, 0),
+      if(family.partnerInYear and (line.NYS.files == 1 or line.NYNR.itemizingRule == 1) and (spouse.line.NYS.files == 1 or spouse.line.NYNR.itemizingRule == 1)
+      and line.US.livingApart == 0 and spouse.line.US.livingApart == 0,
+      if(answer.nyItemizeTogether == "itemize", 1, if(answer.nyItemizeTogether == "standard", 0,
+      if(line.IT196.49 + spouse.line.IT196.49 > line.NYS.standard + spouse.line.NYS.standard, 1, 0))),
+      if(line.IT196.49 > line.NYS.standard,
+      if((line.US.marriedHoh == 1 and line.US.livingApart == 1)
+      or (family.partnerInYear and spouse.line.US.livingApart == 1)
+      or (family.partnerInYear and (line.NYS.files == 1 or line.NYNR.preparedHere == 1) and (spouse.line.NYS.files == 1 or spouse.line.NYNR.preparedHere == 1)), 1,
+      if(answer.nySpouseNyReturn == "standard", 0, if(answer.nySpouseNyReturn == "headOfHousehold",
+      if(family.partnerInYear,
+      unsupported("Your spouse's return in this year is married filing separately, so they aren't a head of household considered unmarried under IRC 7703(b): choose another answer to whether your spouse is required to file a New York return, on Deductions"),
+      if(line.US.considerUnmarried == 1,
+      unsupported("Your spouse was a nonresident alien, who can't file as head of household (IRC 2(b)(3)(A)), so they aren't one considered unmarried under IRC 7703(b): choose another answer to whether your spouse is required to file a New York return, on Deductions"),
+      1)), 1))), 0)))
+    source: >-
+      Instructions, line 34, and IT-203-I (2026), line 33: the larger of the standard deduction and Form IT-196, whatever
+      the federal return does (Tax Law 615(a)); married and not filing jointly, a husband and wife both required to file
+      New York returns may itemize only if both elect (615(b)(1)), 651(a)(3) making a nonresident's Form IT-203 such a
+      return where New York requires it: with both New York returns prepared here (Form IT-201, or a Form IT-203 New York
+      requires: NYNR.itemizingRule), both itemize or neither does,
+      whichever costs the two of you less (nyItemizeTogether); with both prepared here but a Form IT-203 New York doesn't
+      require, each takes the larger, as 615(b)(1) doesn't bind them; with the spouse's New York return not prepared here, a
+      return whose IT-196 is larger itemizes unless the spouse is required to file a New York return and takes its
+      standard deduction (nySpouseNyReturn). A head of household considered unmarried under IRC 7703(b), and their spouse,
+      are outside 615(b)(1): each takes the larger (Chengjun Yuan's answers, SUG-10883 and SUG-10583, card 6628f1ef)
+
+  # Yonkers wages or tax withheld on any of this person's W-2 slips, a second state or locality line included (it has no
+  # box 1: year.yaml's reading notes), which Form IT-203 refuses (NYNRSCOPE.wages).
+  NYNR.ownYonkers:
+    label: Yonkers wages or tax withheld on this person's Forms W-2 (box 20 Yonkers)
+    formula: 'sumWhere(W2.box18, W2.box20, "YONKERS") + sumWhere(W2.box19, W2.box20, "YONKERS") + line.NYS.ownYonkersWages'
+    source: >-
+      Form W-2, boxes 18 to 20 (local wages, local income tax, locality name); IT-203-I (2026), lines 53 and 64: the
+      Yonkers nonresident earnings tax (Form Y-203) and the Yonkers tax withheld
+
+  # Each person's New York wages (Figures §4; decision 3): box 1 of a Form W-2 that shows New York when every workday of
+  # the job was in New York State, or Schedule A's line 1p when some were outside it. A W-2 with two state lines is two
+  # slips, the federal boxes on the first (year.yaml's reading notes): the New York line must be the first
+  # (NYNRSCOPE.ownWages refuses it on a slip without box 1).
+  NYNR.ownW2Wages:
+    label: This person's wages on Forms W-2 that show New York in box 15 (box 1)
+    formula: 'sumWhere(W2.box1, W2.box15, "NY")'
+    source: >-
+      IT-203-I (2026), line 1, New York State amount column: "that part of the federal amount that represents services you
+      performed in New York State as a nonresident"; "not necessarily the amount shown in the State wages, tips, etc. box
+      on your Forms W-2" (Allocation of nonresident income earned partially in New York State)
+  NYNR.ownW2s:
+    label: This person's Forms W-2 that show New York in box 15, with the federal boxes
+    formula: 'countWhere(W2.box1, W2.box15, "NY")'
+  NYNR.ownNyLinesAlone:
+    label: This person's New York lines of a Form W-2 entered without the federal boxes
+    formula: 'max(0, countWhere(W2.box16, W2.box15, "NY") - countWhere(W2.box1, W2.box15, "NY"))'
+  NYNR.ownOtherW2Wages:
+    label: This person's federal wages (box 1) on Forms W-2 that don't show New York in box 15
+    formula: 'sum(W2.box1) - sumWhere(W2.box1, W2.box15, "NY")'
+    source: >-
+      Figures SUG-12306 §4: a W-2 with federal wages and no New York line (no state, or only another state's) may hold
+      New York wages, which line 1 takes whatever box 15 says; a W-2's second state line has no box 1 of its own
+  NYNR.ownScheduleA:
+    label: This person's New York job had workdays outside New York State, so Form IT-203-B's Schedule A applies (1 for yes)
+    formula: "if(line.IT203.files == 1 and line.NYNR.ownW2Wages > 0, if(answer.nyWorkedOutside, 1, 0), 0)"
+    source: >-
+      IT-203-I (2026), Schedule A: complete it when line 1's wages were "earned from work within New York State and
+      outside of New York State while a nonresident", days at home included (Figures §4)
+  NYNR.ownNyWages:
+    label: This person's wages for work done in New York State as a nonresident
+    formula: >-
+      if(line.IT203.files == 0, 0, if(line.NYNR.ownScheduleA == 1, if(line.NYNR.ownScheduleARefused == 1, 0, line.IT203B.1p),
+      line.NYNR.ownW2Wages))
+    source: >-
+      IT-203-I (2026), line 1: box 1 of the job's Form W-2 when every workday was in New York State, otherwise Form
+      IT-203-B, Schedule A, line 1p; never box 16 alone (Taxi Lead's decision 3, SUG-12306)
+
+  # A Schedule A Taxi refuses whatever its days (NYNRSCOPE.wages): a second New York job, or the spouse's on a joint IT-203.
+  # Its days aren't asked then.
+  NYNR.ownScheduleARefused:
+    label: This person's Schedule A is one Taxi refuses whatever its days (1 for yes)
+    formula: 'if(line.NYNR.ownScheduleA == 1 and (line.NYNR.ownW2s > 1 or (person.role == "spouse" and line.IT203.joint == 1)), 1, 0)'
+  # Whether Income draws the Schedule A's days (their askedWhen): where they are read, a Schedule A Taxi works out.
+  NYNR.ownScheduleADays:
+    label: This person's Form IT-203-B Schedule A is worked out from their days, so they are asked (1 for yes)
+    formula: "if(line.NYNR.ownScheduleA == 1 and line.NYNR.ownScheduleARefused == 0, 1, 0)"
+  # Form IT-203-B, Schedule A, for the one job of this person with workdays in and outside New York State (IT-203-B
+  # (2026), lines 1a to 1p).
+  IT203B.1a:
+    label: "Form IT-203-B, line 1a: total days in the period of employment"
+    formula: "if(line.NYNR.ownScheduleA == 1, answer.nyDaysTotal, 0)"
+  IT203B.1b:
+    label: "Form IT-203-B, line 1b: Saturdays and Sundays not worked"
+    formula: "if(line.NYNR.ownScheduleA == 1, answer.nyDaysWeekend, 0)"
+  IT203B.1c:
+    label: "Form IT-203-B, line 1c: holidays not worked"
+    formula: "if(line.NYNR.ownScheduleA == 1, answer.nyDaysHolidays, 0)"
+  IT203B.1d:
+    label: "Form IT-203-B, line 1d: sick leave"
+    formula: "if(line.NYNR.ownScheduleA == 1, answer.nyDaysSick, 0)"
+  IT203B.1e:
+    label: "Form IT-203-B, line 1e: vacation"
+    formula: "if(line.NYNR.ownScheduleA == 1, answer.nyDaysVacation, 0)"
+  IT203B.1f:
+    label: "Form IT-203-B, line 1f: other nonworking days"
+    formula: "if(line.NYNR.ownScheduleA == 1, answer.nyDaysOther, 0)"
+  IT203B.1g:
+    label: "Form IT-203-B, line 1g: total nonworking days"
+    formula: "line.IT203B.1b + line.IT203B.1c + line.IT203B.1d + line.IT203B.1e + line.IT203B.1f"
+    source: "IT-203-B (2026), line 1g: add lines 1b through 1f"
+  IT203B.1h:
+    label: "Form IT-203-B, line 1h: total days worked in the year"
+    formula: "line.IT203B.1a - line.IT203B.1g"
+    source: "IT-203-B (2026), line 1h: subtract line 1g from line 1a"
+  IT203B.1i:
+    label: "Form IT-203-B, line 1i: total days worked outside New York State"
+    formula: "if(line.NYNR.ownScheduleA == 1, answer.nyDaysOutside, 0)"
+    source: >-
+      IT-203-B (2026), line 1i, and IT-203-I (2026), Schedule A: days worked outside New York State "because of necessity
+      (not convenience) of the employer", normal workdays at home included (the form's line 1j takes them from it)
+  IT203B.1j:
+    label: "Form IT-203-B, line 1j: days worked at home included in line 1i"
+    formula: "if(line.NYNR.ownScheduleA == 1, answer.nyDaysHome, 0)"
+    source: >-
+      IT-203-B (2026), line 1j: "Enter number of days worked at home included in line 1i amount"; IT-203-I (2026), Schedule
+      A: normal workdays at home are days worked in New York State when the assigned or primary office is a bona fide
+      employer office in New York State (the convenience of the employer, 20 NYCRR 132.18, TSB-M-06(5)I)
+  IT203B.1k:
+    label: "Form IT-203-B, line 1k: nonconvenience days worked outside New York State"
+    formula: "line.IT203B.1i - line.IT203B.1j"
+    source: "IT-203-B (2026), line 1k: subtract line 1j from line 1i"
+  IT203B.1l:
+    label: "Form IT-203-B, line 1l: days worked in New York State"
+    formula: "line.IT203B.1h - line.IT203B.1k"
+    source: "IT-203-B (2026), line 1l: subtract line 1k from line 1h"
+  IT203B.1m:
+    label: "Form IT-203-B, line 1m: total days worked in the year (line 1h)"
+    formula: "line.IT203B.1h"
+  IT203B.1n:
+    label: "Form IT-203-B, line 1n: the share of the days worked in New York State (line 1l divided by line 1m)"
+    formula: "if(line.IT203B.1m > 0, round(line.IT203B.1l / line.IT203B.1m, 4), 0)"
+    source: "IT-203-B (2026), line 1n: divide line 1l by line 1m, rounded to the fourth decimal place"
+  IT203B.1o:
+    label: "Form IT-203-B, line 1o: the job's wages for the nonresident period"
+    formula: "if(line.NYNR.ownScheduleA == 1, round(line.NYNR.ownW2Wages, 0), 0)"
+    source: >-
+      IT-203-I (2026), line 1o, in whole dollars: "the amount of wages, salaries, tips, etc. earned during the nonresident period": box 1 of
+      the job's Form W-2 for a nonresident all year (Figures §4)
+  IT203B.1p:
+    label: "Form IT-203-B, line 1p: New York State wages (line 1o times line 1n)"
+    formula: "round(line.IT203B.1o * line.IT203B.1n, 0)"
+    source: "IT-203-B (2026), line 1p: multiply line 1o by line 1n; to Form IT-203, line 1, New York State amount column"
+
+  # Form IT-203, lines 1 to 31: the Federal amount column is the resident return's (IT-201's lines, on the joint federal
+  # return for a joint IT-203); the New York State amount column takes the New York wages and, of the modifications a
+  # nonresident has, the 414(h) contributions (in both columns) and the tips subtraction for tips from New York work.
+  IT203.1:
+    label: "Wages, salaries, tips, etc. (Federal amount)"
+    formula: "line.IT201.1"
+    source: "IT-203-I (2026), line 1, Federal amount column: as on the federal return (Form 1040, line 1z)"
+  IT203.1s:
+    label: "Wages, salaries, tips, etc. (New York State amount)"
+    formula: "if(line.IT203.files == 1, round(line.NYNR.ownNyWages + if(line.IT203.joint == 1, spouse.line.NYNR.ownNyWages, 0), 0), 0)"
+    source: "IT-203-I (2026), line 1, New York State amount column: both spouses' New York wages on a joint return"
+  IT203.2:
+    label: "Taxable interest income (Federal amount)"
+    formula: "line.IT201.2"
+    source: >-
+      IT-203-I (2026), line 2: in the New York State amount column only interest from property employed in a business
+      carried on in New York State, which Taxi's filers don't have: none there (Figures §3)
+  IT203.17:
+    label: "Total income (Federal amount)"
+    formula: "line.IT201.17"
+  IT203.17s:
+    label: "Total income (New York State amount)"
+    formula: "line.IT203.1s"
+    source: >-
+      IT-203-I (2026), line 17: lines 1 to 16. Of a nonresident's income Taxi takes, only wages have a New York source:
+      dividends, capital gains, IRA distributions, pensions and social security have none (4 U.S.C. 114; Figures §3), and
+      a business or other income is refused (NYNRSCOPE.income)
+  IT203.19:
+    label: "Federal adjusted gross income (Federal amount)"
+    formula: "line.IT201.19"
+  IT203.19s:
+    label: "Federal adjusted gross income (New York State amount)"
+    formula: "line.IT203.17s - if(line.IT203.1s == line.IT203.1, line.S1.20, 0)"
+    source: >-
+      IT-203-I (2026), line 18, New York State amount column: "that part of the federal amount that represents
+      adjustments related to income you received as a nonresident": an IRA deduction on the same basis as the wages it
+      relates to, all of it when all the wages are New York wages (otherwise refused: NYNRSCOPE.income); the HSA
+      deduction and student loan interest relate to no New York income
+  IT203.31:
+    label: "New York adjusted gross income (Federal amount)"
+    formula: "line.IT201.33"
+    source: >-
+      IT-203-I (2026), lines 20 to 31, Federal amount column: the additions and subtractions as a full-year resident's
+      (Form IT-201, lines 20 to 33)
+  IT203.31s:
+    label: "New York adjusted gross income (New York State amount)"
+    formula: "if(line.IT203.files == 1, line.IT203.19s + line.IT201.21 - if(line.IT203.1s == line.IT203.1, line.IT201.31, 0), 0)"
+    source: >-
+      IT-203-I (2026), Step 4: a nonresident's additions and subtractions in the New York State amount column only "to the
+      extent they relate to income ... derived from or connected with New York State sources": the 414(h) contributions
+      in both columns (line 21; refused with Schedule A's line 1k more than 0: NYNRSCOPE.income), and the 2026 tips
+      subtraction (Tax Law 612(c)(48), Form IT-225 code S-145, line 29) for tips of New York work, all of it when all the
+      wages are New York wages (otherwise refused: NYNRSCOPE.income).
+      Interest on other states' bonds (line 20), government pensions, social security, U.S. bond interest, the pension
+      exclusion and the 529 deduction (lines 25 to 29) relate to none (Figures §3)
+
+  # Lines 32 to 44, on the Federal amount column: the base tax as a full-year resident's (IT-201's lines 33 to 39 and
+  # its household credit), then the earned income credit, which a nonresident takes against the base tax only.
+  IT203.32:
+    label: New York adjusted gross income (line 31, Federal amount)
+    formula: "line.IT203.31"
+  IT203.33:
+    label: Standard or itemized deduction
+    formula: "line.IT201.34"
+    source: >-
+      IT-203-I (2026), line 33: the full New York standard deduction, or the itemized deduction of Form IT-196 on the
+      federal amounts (Form IT-201, line 34)
+  IT203.34:
+    label: Line 32 less line 33
+    formula: "max(0, line.IT203.32 - line.IT203.33)"
+  IT203.35:
+    label: Dependent exemptions
+    formula: "line.IT201.36"
+    source: "IT-203-I (2026), line 35: $1,000 for each dependent (item I), in full"
+  IT203.36:
+    label: Taxable income
+    formula: "max(0, line.IT203.34 - line.IT203.35)"
+  IT203.37:
+    label: Taxable income (line 36)
+    formula: "line.IT203.36"
+  IT203.38:
+    label: New York State tax on the line 37 amount
+    formula: "line.IT201.39"
+    source: >-
+      IT-203-I (2026), line 38: the Tax Table, the rate schedule or the tax computation worksheets, as Form IT-201's line
+      39 on the same New York AGI and taxable income (Figures §3)
+  IT203.39:
+    label: New York State household credit
+    formula: "line.IT201.40"
+    source: "IT-203-I (2026), line 39: tables 1 to 3, on line 19, Federal amount column, in full (as Form IT-201, line 40)"
+  IT203.40:
+    label: Line 38 less line 39
+    formula: "max(0, line.IT203.38 - line.IT203.39)"
+  IT203.43:
+    label: New York State earned income credit
+    formula: "line.IT215.16"
+    source: >-
+      IT-203-I (2026), line 43, and IT-215 (2026), line 16: a nonresident's New York State earned income credit reduces the
+      base tax only (nonrefundable). There is no New York State child and dependent care credit for a nonresident (lines
+      41 and 42: IT-216-I (2026))
+  IT203.44:
+    label: Base tax
+    formula: "max(0, line.IT203.40 - line.IT203.43)"
+  IT203.45:
+    label: Income percentage (line 31, New York State amount, divided by line 31, Federal amount)
+    formula: "if(line.IT203.31 <= 0 or line.IT203.31s <= 0, 0, round(line.IT203.31s / line.IT203.31, 4))"
+    source: >-
+      IT-203-I (2026), line 45: rounded to the fourth decimal place, and more than 1.0000 if it comes to more; 0 when
+      either amount is zero or less
+  IT203.46:
+    label: Allocated New York State tax (line 44 times line 45)
+    formula: "round(line.IT203.44 * line.IT203.45, 0)"
+  IT203.48:
+    label: Line 46 less the nonrefundable credits
+    formula: "line.IT203.46"
+    source: "IT-203-I (2026), line 47: no resident credit for a nonresident (Form IT-112-R is a resident's), nor other credits"
+  # The tax another state's credit for tax paid to New York counts (states.NY creditTax): line 50, after New York's
+  # credits and before its payments (Figures §8; SUG-12307 §4, Schedule NJ-COJ box 9a), reading the return's refusals.
+  IT203.50:
+    label: Total New York State taxes
+    formula: "line.IT203.48 + line.NYNRSCOPE.return"
+    source: "IT-203-I (2026), line 50: lines 48 and 49 (no other New York State taxes, line 49)"
+
+  # Lines 51 to 70. A nonresident owes no New York City tax (line 51 is a part-year resident's) and Taxi refuses the
+  # Yonkers nonresident earnings tax (line 53: NYNRSCOPE.ownWages); the MCTMT is on self-employment earnings, which a
+  # nonresident's return refuses (NYNRSCOPE.income). The payments are the resident return's lines.
+  IT203.56:
+    label: Sales or use tax
+    formula: "line.IT201.59"
+    source: "IT-203-I (2026), line 56: \"do not leave blank\""
+  IT203.58:
+    label: Total New York State, New York City, Yonkers and sales or use taxes
+    formula: "line.IT203.50 + line.IT203.56"
+    source: "IT-203-I (2026), line 58: lines 50, 55, 56 and 57 (no voluntary contributions, line 57)"
+  IT203.59:
+    label: Total taxes (line 58)
+    formula: "line.IT203.58"
+  IT203.62:
+    label: Total New York State tax withheld
+    formula: "line.IT201.72"
+    source: "IT-203-I (2026), line 62: from Forms IT-2 and IT-1099-R, each entry in whole dollars, as Form IT-201, line 72"
+  IT203.63:
+    label: Total New York City tax withheld
+    formula: "line.IT201.73"
+  IT203.64:
+    label: Total Yonkers tax withheld
+    formula: "line.IT201.74"
+  IT203.65:
+    label: Total estimated tax payments and amount paid with Form IT-370
+    formula: "line.IT201.75"
+  IT203.66:
+    label: Total payments
+    formula: "line.IT203.62 + line.IT203.63 + line.IT203.64 + line.IT203.65"
+    source: "IT-203-I (2026), line 66: lines 60 to 65 (no New York City credits or other refundable credits for a nonresident)"
+  IT203.67:
+    label: Amount overpaid
+    formula: "max(0, line.IT203.66 - line.IT203.59)"
+  IT203.68:
+    label: Refund
+    formula: "line.IT203.67"
+    source: "IT-203-I (2026), line 68: line 67 less the amount applied to {nextYear} estimated tax (line 69, none)"
+  IT203.70:
+    label: Amount you owe
+    formula: "max(0, line.IT203.59 - line.IT203.66)"
+  IT203.net:
+    label: New York nonresident refund less the amount owed
+    formula: "line.IT203.68 - line.IT203.70"
+
+  # Item H (IT-203 (2025), item H; IT-203-I (2026): "All IT-203 filers must complete item H"), one answer for a joint
+  # return.
+  IT203.H:
+    label: "Item H: living quarters in New York State (1 for yes)"
+    formula: 'if(line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0), if(answer.nyLivingQuarters, 1, 0), 0)'
+  # Form IT-203-C, with a joint Form IT-203 where only one spouse has New York source income: only that spouse signs
+  # (IT-203-I (2026), Item A).
+  IT203C.files:
+    label: Form IT-203-C is filed with the joint Form IT-203 (1 for yes)
+    formula: >-
+      if(line.IT203.files == 1 and line.IT203.joint == 1 and person.role == "self",
+      if((line.NYNR.ownNyWages == 0 and spouse.line.NYNR.ownNyWages > 0) or (line.NYNR.ownNyWages > 0 and spouse.line.NYNR.ownNyWages == 0), 1, 0), 0)
+    source: >-
+      IT-203-I (2026), Item A: both spouses nonresidents filing jointly, one with no New York source income: that spouse
+      doesn't sign Form IT-203, and Form IT-203-C is completed and attached
+  # The filing requirement (Figures §1): New York source income and New York AGI (line 31, Federal amount column) more
+  # than the standard deduction for the filing status, or New York State, New York City or Yonkers tax withheld to get
+  # back. Where it is 0, Finish says so.
+  IT203.required:
+    label: New York requires Form IT-203 (1 for yes)
+    formula: >-
+      if(line.IT203.files == 0, 0, if((line.IT203.31 > line.NYS.standard and line.IT203.31s != 0)
+      or line.IT203.62 + line.IT203.63 + line.IT203.64 > 0, 1, 0))
+    source: >-
+      IT-203-I (2026), Who must file: New York source income and New York AGI (line 31, Federal amount column) more than
+      the New York standard deduction, or New York State, New York City or Yonkers tax withheld and a refund wanted
+
+  # What Form IT-203 refuses (Figures §14), each naming the form; each stops the printing. Read on the return's side,
+  # the person preparing's on a joint return, with the spouse's in the spouse's words. The shared refusals (ST.scope)
+  # are in a nonresident's words on this return: spouses in two states, and a move between two other states.
+  NYNRSCOPE.return:
+    label: New York nonresident situations Taxi doesn't handle yet
+    formula: >-
+      if(line.IT203.files == 0, 0, line.ST.scope + line.NYNRSCOPE.residency + line.NYNRSCOPE.wages + line.NYNRSCOPE.income
+      + line.NYNRSCOPE.withholding + line.NYSCOPE.adjustments + line.NYSCOPE.pension + line.NYSCOPE.itemized + line.NYSCOPE.bondInterest)
+  # The statutory resident (Figures §2): Item H, then each spouse's abode and days.
+  NYNRSCOPE.residency:
+    label: A statutory resident of New York State, who files Form IT-201
+    formula: >-
+      if(line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0), if(answer.nyLivingQuarters,
+      if(answer.nyAbodeSubstantiallyAllYear, if(answer.ny184Days,
+      unsupported("You kept a permanent place of abode in New York State for substantially all of {year} and spent {param.nyResidentDays} days or more there: New York taxes you as a resident for all of {year} (a statutory resident), on Form IT-201 rather than Form IT-203, even for any time your home was in another state. Taxi doesn't prepare that return"), 0), 0)
+      + if(line.IT203.joint == 1, if(spouse.answer.nyAbodeSubstantiallyAllYear, if(spouse.answer.ny184Days,
+      unsupported("Your spouse kept a permanent place of abode in New York State for substantially all of {year} and spent {param.nyResidentDays} days or more there: New York taxes your spouse as a resident for all of {year} (a statutory resident), on Form IT-201 rather than Form IT-203, even for any time their home was in another state. Taxi doesn't prepare that return"), 0), 0), 0), 0), 0)
+    source: >-
+      IT-203-I (2026), Additional information, Resident, and Item H: a permanent place of abode in New York State for
+      substantially all of the year and 184 days or more there make you a resident, "you may not file Form IT-203";
+      Tax Law 605(b)(1)(B)
+  # Each person's wages that Form IT-203 can't take as Taxi works it out (Figures §4): a second job needing Schedule A,
+  # days that don't add up, a home office that is the employer's own, a New York line without the federal boxes, and work
+  # in New York for a job whose W-2 doesn't show it.
+  NYNR.ownWagesRefused:
+    label: This person's wages Form IT-203 can't take as Taxi works it out (1 for each reason)
+    formula: >-
+      if(line.IT203.files == 0, 0, if(line.NYNR.ownScheduleARefused == 1, 1, if(line.NYNR.ownScheduleA == 1,
+      if(line.IT203B.1j > line.IT203B.1i or line.IT203B.1i > line.IT203B.1h or line.IT203B.1h <= 0, 1, 0)
+      + if(line.IT203B.1j > 0, if(answer.nyHomeOfficeEmployer, 1, 0), 0), 0))
+      + if(line.NYNR.ownNyLinesAlone > 0, 1, if(line.NYNR.ownOtherW2Wages > 0, if(answer.nyOtherW2NyWork, 1, 0), 0)))
+  NYNRSCOPE.wages:
+    label: Wages Form IT-203 can't take as Taxi works it out, and the Yonkers nonresident earnings tax
+    formula: >-
+      if(line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0),
+      if(line.NYNR.ownYonkers + if(line.IT203.joint == 1, spouse.line.NYNR.ownYonkers, 0) > 0, unsupported("A Form W-2 names Yonkers (box 20): the Yonkers nonresident earnings tax (Form Y-203) goes on Form IT-203, line 53, with the Yonkers tax withheld from a nonresident's wages, and Taxi doesn't prepare it"),
+      if(answer.nyYonkersEarnings, unsupported("You earned wages or ran a business in Yonkers while living outside it: the Yonkers nonresident earnings tax (Form Y-203) goes on Form IT-203, line 53, which Taxi doesn't prepare"), 0))
+      + if(line.NYNR.ownW2Wages > 0, if(answer.nyAllocatedIncome, unsupported("Income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, commissions earned partly in New York, or pay for an earlier year's work: Form IT-203-F, a business volume allocation or that year's workdays, which Taxi doesn't work out"), 0), 0)
+      + if(line.IT203.joint == 1, if(spouse.line.NYNR.ownW2Wages > 0, if(spouse.answer.nyAllocatedIncome, unsupported("Your spouse's income from a termination agreement, a covenant not to compete, a stock option, restricted stock or restricted stock units, or a stock appreciation right, commissions earned partly in New York, or pay for an earlier year's work: Form IT-203-F, a business volume allocation or that year's workdays, which Taxi doesn't work out"), 0), 0), 0)
+      + if(line.NYNR.ownWagesRefused == 0, 0,
+      if(line.NYNR.ownScheduleARefused == 1, unsupported("More than one of your Forms W-2 shows New York, and you worked outside New York State at one of those jobs: Form IT-203-B needs a Schedule A for each job with workdays both in and outside New York, and Taxi works out one only for your only New York job"),
+      if(line.NYNR.ownScheduleA == 1, if(line.IT203B.1j > line.IT203B.1i or line.IT203B.1i > line.IT203B.1h or line.IT203B.1h <= 0, unsupported("Your days for Form IT-203-B's Schedule A don't fit together: the days you worked (those employed less the days you didn't work) must be more than 0, the days worked outside New York State no more than them, and the days at home no more than those. Check them on Income"), 0)
+      + if(line.IT203B.1j > 0, if(answer.nyHomeOfficeEmployer, unsupported("Your employer made your home office one of its own offices: the days you worked there count outside New York, which Form IT-203-B's line 1j doesn't allow for, and Taxi doesn't work out"), 0), 0), 0))
+      + if(line.NYNR.ownNyLinesAlone > 0, unsupported("A Form W-2 shows New York on a line without its federal boxes: Form IT-203 takes a job's New York wages from its federal wages (box 1), not from box 16. If both are one W-2's two state lines, enter the federal boxes on the W-2 with New York's line at Confirm"),
+      if(line.NYNR.ownOtherW2Wages > 0, if(answer.nyOtherW2NyWork, unsupported("While you lived outside New York, you worked in New York State (or from home for an office there) for a job whose Form W-2 doesn't show New York in box 15, or were paid for earlier work there: Form IT-203 needs that job's New York wages (line 1), and Taxi can't tell them from the W-2"), 0), 0)))
+      + if(line.IT203.joint == 1, if(spouse.line.NYNR.ownScheduleA == 1,
+      unsupported("Your spouse's New York job had workdays outside New York State: a joint Form IT-203 then needs a Form IT-203-B Schedule A for your spouse's job, and Taxi works out only the person preparing's"),
+      if(spouse.line.NYNR.ownNyLinesAlone > 0, unsupported("A Form W-2 of your spouse's shows New York on a line without its federal boxes: Form IT-203 takes a job's New York wages from its federal wages (box 1), not from box 16. If both are one W-2's two state lines, enter the federal boxes on the W-2 with New York's line at Confirm"),
+      if(spouse.line.NYNR.ownOtherW2Wages > 0, if(spouse.answer.nyOtherW2NyWork, unsupported("While your spouse lived outside New York, they worked in New York State (or from home for an office there) for a job whose Form W-2 doesn't show New York in box 15, or were paid for earlier work there: Form IT-203 needs that job's New York wages (line 1), and Taxi can't tell them from the W-2"), 0), 0))), 0), 0)
+    source: >-
+      IT-203-I (2026), line 1 and Schedule A; IT-203-B (2026), Schedule A; Form IT-203, item D2 and line 53 (Form Y-203);
+      Figures SUG-12306 §4, §6 and §14 (refusals 3, 5, 6, 7 and 16)
+  # Income and modifications a nonresident's New York State amount column would need that Taxi doesn't source
+  # (Figures §3 and §14).
+  NYNRSCOPE.income:
+    label: Income and adjustments whose New York part Form IT-203 needs and Taxi doesn't work out
+    formula: >-
+      if(line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0),
+      if(line.IT201.6 != 0, unsupported("Business, farm or rental income while you lived outside New York: its New York part (Form IT-203-A) isn't worked out by Taxi"), 0)
+      + if(line.F1040.1e > 0, unsupported("Taxable dependent care benefits on your federal return (Form 1040, line 1e, from Form 2441): Form IT-203 takes the part of them for your work in New York State (line 1), which Taxi doesn't work out"), 0)
+      + if(line.IT201.16 != 0, unsupported("Other income on your federal return (Schedule 1, line 9, such as a pension from a nonqualified plan in box 11 of a Form W-2): whether New York taxes it on Form IT-203 as a nonresident's income isn't worked out by Taxi"), 0)
+      + if(line.S1.20 > 0 and line.IT203.1s != line.IT203.1, unsupported("An IRA deduction, with wages only partly for work done in New York State: Form IT-203 takes the part of the deduction related to your New York wages (line 18), which Taxi doesn't work out"), 0)
+      + if(line.IT201.31 > 0 and line.IT203.1s != line.IT203.1, unsupported("New York's subtraction for qualified tips, with wages only partly for work done in New York State: Form IT-203 takes it only for the tips of your work in New York (Form IT-225, code S-145), which Taxi doesn't work out"), 0)
+      + if(line.NYNR.ownScheduleA == 1 and line.NYNR.ownScheduleARefused == 0 and line.NYS.ownPublicRetirement > 0 and line.IT203B.1k > 0, unsupported("414(h) retirement contributions, with workdays outside New York State at your New York job that weren't days at home counted back to New York (Form IT-203-B, Schedule A, line 1k): Taxi can't yet say how much of the contributions goes in the New York State amount column of Form IT-203, line 21, when the wages are allocated by workdays"), 0)
+      + if(line.NYS.itemizes == 1, if(line.IT272.3 > 0, unsupported("You paid college tuition and itemize on Form IT-203: New York's college tuition itemized deduction (Form IT-203-B, Schedule C) may lower your tax, and Taxi doesn't work it out"), 0), 0), 0)
+    source: >-
+      IT-203-I (2026), lines 1 (the part of the federal amount, Form 1040 line 1z, for services performed in New York
+      State: taxable dependent care benefits, line 1e, too), 6, 16, 18 and 29, and Step 4 (only what relates to New York sources); IT-272-I (2026): no
+      credit on Form IT-203, the itemized deduction instead; Figures SUG-12306 §3, §5 and §14 (refusals 9 and 11). The
+      414(h) contributions with a Schedule A (Taxi Lead's answers of 2027-01-01 on SUG-14401, to the tax check SUG-14410 F4
+      and on line 1k): line 21 puts them in both columns in full, Step 4 and Tax Law 631(a)(2) only as far as they relate to
+      New York sources, and with nonconvenience days outside New York State (line 1k more than 0) the two differ, so Taxi
+      takes neither. With line 1k 0, every day outside New York was a day at home counted back to New York: line 1n is 1.0000,
+      all the job's wages are New York's, and both readings take them in full. They are the person's own
+      (NYS.ownPublicRetirement), from a New York public employer's W-2, and Schedule A is worked out only beside one W-2
+      that shows New York (NYNR.ownScheduleARefused), so it is that job's line 1k that counts. A Schedule A refused beside a
+      second such W-2, or a spouse's on a joint IT-203, is refused whatever its days (NYNRSCOPE.wages), so its days aren't
+      asked for this either
+  NYNRSCOPE.withholding:
+    label: New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC
+    formula: >-
+      if(line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0),
+      if(line.NYS.own1099Withheld + if(line.IT203.joint == 1, spouse.line.NYS.own1099Withheld, 0) > 0,
+      unsupported("A Form 1099-INT, 1099-DIV or 1099-NEC shows New York tax withheld on interest, dividends or nonemployee compensation, which Taxi can't claim on Form IT-203: check with the payer whether it was paid to New York"), 0), 0)
+    source: >-
+      IT-203-I (2026), line 62: the tax withheld on Forms IT-2 and IT-1099-R (and Forms 1099-G and W-2G, which Taxi doesn't
+      take), as NYSCOPE.withholding says for Form IT-201

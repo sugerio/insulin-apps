@@ -7,7 +7,7 @@ import { fillForms, formAmount, formNumber, personalFacts, splitName, type Amoun
 import { loadRuleSet } from "../../src/app/shared/engine/rules.ts";
 import { rulesFor } from "../../src/app/shared/rules/index.ts";
 import { PROVINCE_NAMES, type Province } from "../../src/app/shared/people.ts";
-import { notesOf } from "../../src/app/shared/print.ts";
+import { formsToAdd, notesOf } from "../../src/app/shared/print.ts";
 import { goldenCase, goldenNames } from "../support/golden.ts";
 
 // The CRA forms a return is printed on (rules/ca/2025/forms.yaml): which forms each golden case's returns get,
@@ -256,6 +256,32 @@ describe("2025 forms", () => {
     };
     expect(marksOf(input, 0, "S3").marks).toEqual({ flippedNo: "X", principalResidenceAllYears: "X" });
     expect(marksOf(input, 0, "T2091").amounts).toEqual({ "9954": "500000" });
+  });
+
+  it("writes Schedule P's line 74 at a child's rate only with a designated dependent child, and Schedule D's note its status condition (SUG-11606)", () => {
+    type Answered = Golden["input"] & { answers: Record<string, Record<string, string | boolean>> };
+    const undesignated = (name: string) => {
+      const input = structuredClone(golden(name).input) as Answered;
+      input.answers.p1!.qcWorkPremiumChild = false;
+      return input;
+    };
+    // A couple: section 1's line 74, never section 2's p2:74. Their child of 19, a full-time student with an RL-8, is
+    // designated on line 50, so 25%, though no child is under 18.
+    const couple = marksOf("one-earner-couple-student-qc", 0, "QCP").amounts;
+    expect([couple["74"], couple["p2:74"]]).toEqual(["25", undefined]);
+    // A single parent: section 2's p2:74 (30%), never section 1's line 74; 11.6% with the child of 4 not designated.
+    const single = marksOf("single-parent-low-income-qc", 0, "QCP").amounts;
+    expect([single["p2:74"], single["74"]]).toEqual(["30", undefined]);
+    expect(marksOf(undesignated("single-parent-low-income-qc"), 0, "QCP").amounts["p2:74"]).toBe("11.6");
+    // Schedule D is added to every Quebec return, with the solidarity tax credit's status condition, not a promise of it
+    // (and then what to tick on its line 12, SUG-11579).
+    const input = golden("single-employee-qc").input;
+    const scheduleD = formsToAdd(rules, new Evaluation(rules, input), "p1").find((each) => each.form === "Schedule D, Solidarity Tax Credit (Revenu Québec)");
+    expect(scheduleD?.why.split(". On line 12")[0]).toBe(
+      "with your TP-1, so Revenu Québec can work out whether you get the solidarity tax credit, and how much. Among its requirements (Schedule D, page 2): on December 31, 2025, you or your spouse (as Schedule D defines it) was a Canadian citizen, a permanent resident or a protected person within the meaning of the Immigration and Refugee Protection Act, or a temporary resident or the holder of a temporary resident permit under that Act who had been living in Canada for the last 18 months",
+    );
+    const ontario = golden("single-employee-on").input;
+    expect(formsToAdd(rules, new Evaluation(rules, ontario), "p1").map((each) => each.form)).not.toContain("Schedule D, Solidarity Tax Credit (Revenu Québec)");
   });
 
   it("splits a name at its last space, and names the province as the caller says", () => {

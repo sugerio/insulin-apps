@@ -2,7 +2,7 @@ import type { StateFixture } from "../state-fixtures.ts";
 
 // New York: its 2025 return (rules/us/2025/new-york.yaml, declared in rules/us/2025/states.yaml) and its 2026 rules, in
 // their own folder (rules/us/2026/states/ny/, SUG-4238, from SUG-4232's figures and SUG-9483's recheck), which replace
-// 2025's entry.
+// 2025's entry; from SUG-12313 (figures SUG-12306), its 2026 nonresident return, Form IT-203 (nonresident.yaml).
 export default {
   code: "NY",
   name: "New York",
@@ -15,7 +15,7 @@ export default {
     returnForm: "New York's Form IT-201",
     "app.us-tax-basics.notOutAgencies": "New York's Department of Taxation and Finance,",
     printed: "New York's that are out",
-    "app.getting-started.printedForms": "those of New York's that are out (all but Form IT-201)",
+    "app.getting-started.printedForms": "those of New York's that are out (all but Forms IT-201 and IT-203)",
     printedDownload: "New York's that are out for a New York return",
     canadaCreditProvince: "New York",
   },
@@ -36,5 +36,16 @@ export default {
     "NYSCOPE.canadaTax": "a Canadian province's tax on wages the federal foreign tax credit leaves unused (Form IT-112-C): zero, or says so (us-2026 ny-commuter-canadian-wages-province-tax-refused.json)",
     "NYS.ownOtherLocalTax": "local tax withheld for a place other than New York City or Yonkers: zero, or NYSCOPE.withholding says so",
     "NYS.own1099Withheld": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, which no New York form takes to line 72: zero, or NYSCOPE.withholding says so",
+    // Form IT-203 (SUG-12313): each NYNRSCOPE line is zero, or says what the nonresident return doesn't handle
+    // (test/engine/new-york-nonresident.test.ts).
+    "NYNRSCOPE.return": "situations New York's nonresident return (Form IT-203) doesn't handle yet: zero, or says so",
+    "NYNRSCOPE.residency": "a statutory resident of New York State, who files Form IT-201: zero, or says so",
+    "NYNRSCOPE.wages": "wages Form IT-203 can't take as Taxi works it out, and the Yonkers nonresident earnings tax (Form Y-203): zero, or says so",
+    "NYNRSCOPE.income": "income and adjustments whose New York part Form IT-203 needs and Taxi doesn't work out: zero, or says so",
+    "NYNRSCOPE.withholding": "New York tax withheld on a 1099-INT, 1099-DIV or 1099-NEC, on Form IT-203: zero, or says so",
+    "NYNR.ownWagesRefused": "a person's wages Form IT-203 can't take as Taxi works it out: zero, or NYNRSCOPE.wages says so",
+    "NYNR.ownScheduleARefused": "a Schedule A Taxi refuses whatever its days (a second New York job, or a joint return's spouse's): zero, or NYNRSCOPE.wages says so",
+    "NYNR.ownNyLinesAlone": "a New York line of a Form W-2 entered without the federal boxes: zero, or NYNRSCOPE.wages says so",
+    "IT203B.1f": "Form IT-203-B's other nonworking days, 0 in the figures' cases (SUG-12306): test/engine/new-york-nonresident.test.ts works Schedule A out with them",
   },
 } satisfies StateFixture;

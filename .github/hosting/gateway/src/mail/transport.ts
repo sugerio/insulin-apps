@@ -6,7 +6,7 @@ import { captureMail, releaseMailSlot, reserveMailSlot, reserveOrgRequestSlot } 
 import { errorCode, log } from '../log.ts'
 import type { MailContent } from './templates.ts'
 
-export type MailKind = 'verify_email' | 'signup_exists' | 'reset_password' | 'invitation' | 'mfa_changed' | 'mfa_locked' | 'sso_linked' | 'org_request' | 'org_created_for_you'
+export type MailKind = 'verify_email' | 'signup_exists' | 'reset_password' | 'invitation' | 'mfa_changed' | 'mfa_locked' | 'sso_linked' | 'org_request' | 'org_created_for_you' | 'agent_connected'
 export type SendOutcome = 'sent' | 'capped' | 'failed'
 /** A file sent with an app's message (relay.ts checks it is a PDF). */
 export interface MailAttachment {

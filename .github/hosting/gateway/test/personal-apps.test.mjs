@@ -6,12 +6,15 @@ import { APPS, NAVIGATE, SECRET_KEY, startGateway, uniqueEmail } from './helpers
 import { authorizeUrl, pkce, registerClient } from './helpers/oauth.mjs'
 import { appToken } from '../../../scripts/deploy-apps.mjs'
 import { readConfig } from '../src/config.ts'
+import { readFile } from 'node:fs/promises'
 import { assertButtonLink, stylesheet } from './helpers/styles.mjs'
 
 const DIARY = { name: 'diary', title: 'Diary', summary: 'A personal app for these tests.', binding: 'APP_DIARY', personal: true }
+// A personal app that lets people connect their own AI agents (agentAccess), and so has a Connect AI page.
+const JOURNAL = { name: 'journal', title: 'Journal', summary: 'A personal app that lets AI agents in.', binding: 'APP_JOURNAL', personal: true, agentAccess: true }
 
 let h
-before(async () => { h = await startGateway({ apps: [...APPS, DIARY], stubBindings: ['APP_DIARY'] }) })
+before(async () => { h = await startGateway({ apps: [...APPS, DIARY, JOURNAL], stubBindings: ['APP_DIARY', 'APP_JOURNAL'] }) })
 after(async () => { await h?.close() })
 
 const echo = async (client, path = '/api/echo') => {
@@ -29,7 +32,7 @@ test('anyone signed in uses a personal app as its admin, on their own, with or w
   assert.equal(headers['x-suger-app-role'], 'ADMIN')
   assert.equal(headers['x-suger-access-via'], 'browser')
   assert.equal(headers['x-suger-user-email'], encodeURIComponent(loner.email))
-  for (const name of ['x-suger-org-role', 'x-suger-member-lookup', 'x-suger-app-permissions']) assert.equal(headers[name], undefined, name)
+  for (const name of ['x-suger-org-role', 'x-suger-member-lookup', 'x-suger-app-permissions', 'x-suger-client-id', 'x-suger-tenant-proof']) assert.equal(headers[name], undefined, name)
 
   // An organization's owner gets the same: the organization has no say in it.
   const owner = await h.user()
@@ -148,13 +151,87 @@ test('the home page lists personal apps apart, for someone in no organization to
   assert.ok(!home.text.includes(h.url('captable', '/')), 'an organization app needs an organization')
 })
 
-test("AI agents can't connect to a personal app", async () => {
+test("AI agents can't connect to a personal app that doesn't opt in, signed in or not (before any session is looked at)", async () => {
   const person = await h.user()
   const client = await registerClient(h)
   const { challenge } = pkce()
-  const response = await person.client.get(authorizeUrl(h, { client, challenge, resource: h.url('diary', '/mcp') }))
-  assert.equal(response.status, 403)
-  assert.match(response.text, /AI agents can(&#x27;|')t connect to Diary yet/)
+  for (const browser of [person.client, h.client()]) {
+    const response = await browser.get(authorizeUrl(h, { client, challenge, resource: h.url('diary', '/mcp') }))
+    assert.equal(response.status, 403)
+    assert.match(response.text, /AI agents aren(&#x27;|')t turned on for Diary/)
+  }
+  assert.equal((await h.sql('SELECT COUNT(*) AS n FROM oauth_requests WHERE client_id = ?1', client.client_id))[0].n, 0)
+})
+
+/** What /__insulin/me gives on an app's host. */
+async function me(client, app) {
+  const response = await client.get(h.url(app, '/__insulin/me'))
+  assert.equal(response.status, 200, response.text.slice(0, 200))
+  return JSON.parse(response.text)
+}
+
+test('T-NAV-1, T-NAV-6, T-NAV-7: a personal app that keeps agents out has no settings page and no links to one; one that lets them in has Connect AI, and only that', async () => {
+  const person = await h.user()
+  const diary = await me(person.client, 'diary')
+  assert.deepEqual(diary.settings, { users: null, integrations: null, api: null, connectAi: null })
+  assert.equal(diary.links.connectAi, null)
+  assert.equal(diary.links.integrations, null)
+  assert.equal((await person.client.get(h.url('apex', '/apps/diary/settings/connect-ai'))).status, 404)
+  for (const path of ['/agents/disconnect-all', `/agents/${'00000000-0000-4000-8000-000000000000'}/disconnect`]) {
+    const posted = await person.client.post(h.url('apex', `/apps/diary/settings/connect-ai${path}`), {})
+    assert.equal(posted.status, 404, path)
+    assert.match(posted.text, /Diary is a personal app/)
+  }
+
+  const journal = await me(person.client, 'journal')
+  const connectAi = h.url('apex', '/apps/journal/settings/connect-ai')
+  assert.deepEqual(journal.settings, { users: null, integrations: null, api: null, connectAi })
+  assert.equal(journal.links.connectAi, connectAi)
+  assert.equal(journal.links.integrations, null)
+  for (const page of ['users', 'integrations', 'api']) {
+    assert.equal((await person.client.get(h.url('apex', `/apps/journal/settings/${page}`))).status, 404, page)
+  }
+  assert.equal((await person.client.post(h.url('apex', '/apps/journal/settings/users/invite'), { email: uniqueEmail(), role: 'EDITOR' })).status, 404)
+  // An organization's app: unchanged, and no Disconnect all there.
+  const owner = await h.user()
+  const orgId = await h.org(owner.client, 'Links Org')
+  const captable = await me(owner.client, 'captable')
+  assert.deepEqual(captable.settings, {
+    users: h.url('apex', '/apps/captable/settings/users'), integrations: h.url('apex', '/apps/captable/settings/integrations'),
+    api: h.url('apex', '/apps/captable/settings/api'), connectAi: h.url('apex', '/apps/captable/settings/connect-ai'),
+  })
+  assert.equal(captable.links.connectAi, h.url('apex', '/apps/captable/settings/connect-ai'))
+  assert.equal((await owner.client.post(h.url('apex', '/apps/captable/settings/connect-ai/agents/disconnect-all'), { org_id: orgId })).status, 404)
+})
+
+test('T-NAV-3, T-NAV-4: every link the shell and /__insulin/me give a personal app loads its page; its settings page has the app\'s menu, not the organization switcher', async () => {
+  const loner = await h.user({ name: 'Lone Person' })
+  const member = await h.user({ name: 'Two Orgs' })
+  await h.org(member.client, 'First Org')
+  await h.org(member.client, 'Second Org')
+  for (const person of [loner, member]) {
+    const page = await person.client.get(h.url('apex', '/apps/journal/settings/connect-ai'))
+    assert.equal(page.status, 200, page.text.slice(0, 200))
+    assert.doesNotMatch(page.text, /data-slot="org-switcher"/, 'no organization switcher, wide or narrow')
+    assert.equal((page.text.match(/data-slot="app-menu"/g) ?? []).length, 2, 'the app menu, wide and in the narrow top bar')
+    assert.match(page.text, /Personal app/)
+    assert.match(page.text, /href="http:\/\/journal\.insulinapps\.localhost\/"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Open Journal/)
+    assert.match(page.text, /data-slot="person"/)
+    assert.match(page.text, />Sign out</)
+    const links = new Set()
+    const section = /<nav aria-label="Section"[\s\S]*?<\/nav>/.exec(page.text)?.[0] ?? ''
+    for (const [, href] of section.matchAll(/href="([^"]+)"/g)) if (!href.includes('/__insulin/nav')) links.add(href.replaceAll('&amp;', '&'))
+    const data = await me(person.client, 'journal')
+    for (const value of [...Object.values(data.settings), data.links.connectAi, data.links.integrations]) if (value) links.add(value)
+    assert.ok(links.size >= 1)
+    for (const href of links) {
+      const loaded = await person.client.get(href)
+      assert.equal(loaded.status, 200, `${href}: ${loaded.status}`)
+      assert.match(loaded.text, /Connect AI · Journal|Journal settings/, href)
+    }
+  }
+  const guide = await readFile(new URL('../../docs/getting-started.md', import.meta.url), 'utf8')
+  assert.match(guide, /A personal app has\s+no organization menu/)
 })
 
 function relay({ app = 'diary', tenant, to = uniqueEmail('friend') } = {}) {
@@ -229,5 +306,38 @@ test('a personal app declares no custom roles or API clients, and says personal 
     const result = readConfig({ ...env, SITE_APP_DIARY: { name: 'diary', ...entry } })
     assert.equal(result.ok, false)
     assert.match(result.problems.join('\n'), problem)
+  }
+})
+
+test('T-CFG-1, T-CFG-4: agentAccess is read as the validators read it, and a malformed one fails the configuration closed', async () => {
+  const { AGENT_ACCESS_CASES } = await import('../../../scripts/fixtures/agent-access.mjs')
+  const { readAgentAccess } = await import('../../../scripts/list-apps.mjs')
+  const { siteAppEntry } = await import('../../../scripts/deploy-apps.mjs')
+  const binding = { prepare() {}, limit() {}, send() {}, fetch() {} }
+  const env = {
+    DB: binding, RL_AUTH: binding, RL_APP: binding, RL_PUBLIC: binding, EMAIL: binding, APP_DIARY: binding,
+    SITE_DOMAIN: 'example.test', TURNSTILE_SITE_KEY: 'k', TURNSTILE_SECRET_KEY: 's', EMAIL_FROM: 'no-reply@example.test',
+  }
+  // The same table the scripts' validators run: each agrees with the gateway on what is on, off or refused.
+  for (const { case: name, insulin, agentAccess, refused } of AGENT_ACCESS_CASES) {
+    const result = readConfig({ ...env, SITE_APP_DIARY: { name: 'diary', title: 'Diary', ...insulin } })
+    let script
+    try {
+      script = readAgentAccess('diary', insulin.agentAccess, { personal: insulin.personal === true })
+    } catch {
+      script = 'refused'
+    }
+    if (refused) {
+      assert.equal(result.ok, false, name)
+      assert.match(result.problems.join('\n'), /SITE_APP_DIARY\.agentAccess \((?:expected true or false|only a personal app declares it)\)/, name)
+      assert.equal(script, 'refused', name)
+    } else {
+      assert.equal(result.ok, true, `${name}: ${result.problems?.join(', ')}`)
+      assert.equal(result.config.apps[0].agentAccess, agentAccess, name)
+      assert.equal(script, agentAccess, name)
+      // What the deploy writes into the variable reads back the same.
+      const entry = siteAppEntry({ name: 'diary', title: 'Diary', ...insulin })
+      assert.equal(readConfig({ ...env, SITE_APP_DIARY: entry }).config.apps[0].agentAccess, agentAccess, `${name}: deployed`)
+    }
   }
 })

@@ -98,7 +98,7 @@
 ]
 },
 "answers":{
-"p1":{"differ":{"homeOfficeExpenses":"4000","homeOfficeShare":"15"}},
+"p1":{"differ":{"homeOfficeExpenses":"4000","homeOfficeShare":"15","qcScheduleDLivedAlone":false}},
 "p2":{
 "differ":{
 "rrspDeduction":"0",
@@ -112,7 +112,8 @@
 "childActivityFees":"400",
 "childCareExpenses":"10500",
 "childCareLivedTogether":"yes",
-"childCareOtherSupporter":"no"
+"childCareOtherSupporter":"no",
+"qcScheduleDLivedAlone":false
 }
 }
 },

@@ -371,9 +371,11 @@ export interface Hint {
   /**
    * For such a hint, with no `amount`: what it says instead, with no amount, when its what-if saves $1 or more only once
    * the questions with a `whatIf` it reads unanswered are answered at best (Filing jointly may raise your refund through
-   * Schedule 3-A).
+   * Schedule 3-A). With `questions`, only those are answered at best, the others counted as their `counts` answer, so
+   * the words speak only of the questions they name: another rule set's question with a `whatIf` (New Jersey's
+   * exemptions, which its NJ-1040NR's own hints speak of) can't make them show (SUG-14470).
    */
-  unanswered?: { title: string; text: string };
+  unanswered?: { title: string; text: string; questions?: string[] };
 }
 
 /**
@@ -1249,7 +1251,7 @@ export const compiledRulesSchema = z.strictObject({
       effectLabel: z.string().optional(),
       filingStatus: z.enum(["joint", "separate"]).optional(),
       onlyIfSaving: z.boolean().optional(),
-      unanswered: z.strictObject({ title: z.string(), text: z.string() }).optional(),
+      unanswered: z.strictObject({ title: z.string(), text: z.string(), questions: z.array(z.string()).optional() }).optional(),
     }),
   ),
   outcome: z.string().optional(),
@@ -1576,7 +1578,15 @@ export function loadRuleSet(json: unknown, where: (entry: string) => string = ()
       ...(hint.effectLabel === undefined ? {} : { effectLabel: text(entry, hint.effectLabel) }),
       ...(hint.filingStatus === undefined ? {} : { filingStatus: hint.filingStatus }),
       ...(hint.onlyIfSaving === undefined ? {} : { onlyIfSaving: hint.onlyIfSaving }),
-      ...(hint.unanswered === undefined ? {} : { unanswered: { title: text(entry, hint.unanswered.title), text: text(entry, hint.unanswered.text) } }),
+      ...(hint.unanswered === undefined
+        ? {}
+        : {
+            unanswered: {
+              title: text(entry, hint.unanswered.title),
+              text: text(entry, hint.unanswered.text),
+              ...(hint.unanswered.questions === undefined ? {} : { questions: hint.unanswered.questions }),
+            },
+          }),
     });
   }
 
@@ -2101,14 +2111,11 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
   // days, or all of a month shorter than that (stateMonths(1): any day of the month; stateMonths(31): whole months), from
   // where they lived in the year (RESIDENCE, as state.days counts its days). Read where state.* is. A state counts by its
   // own rule: the number of days is its own, written out or as a param.
-  stateMonths: {
-    args: [1, 1],
-    check: (types, args) => {
-      const arg = args[0];
-      const literal = arg?.kind === "number" && /^\d+$/.test(arg.value) && Number(arg.value) >= 1 && Number(arg.value) <= 31;
-      return types[0] === "number" && (literal || (arg?.kind === "ref" && arg.path[0] === "param")) ? "number" : "takes a whole number of days from 1 to 31, or a param that holds one";
-    },
-  },
+  stateMonths: { args: [1, 1], check: (types, args) => monthDaysCheck(types, args) },
+  // stateMonthsAway(15): the same for the days the person didn't live in the state of the return, the months of their
+  // nonresidence by its own rule (New Jersey's NJ-1040NR: 15 days or more), so a month can count on both sides of a move
+  // (June 16: 15 days on each) or on neither (February 15: 14 on each).
+  stateMonthsAway: { args: [1, 1], check: (types, args) => monthDaysCheck(types, args) },
   // A case the rules know about but the app can't compute yet: the value is missing, and the text says why.
   unsupported: {
     args: [1, 1],
@@ -2117,6 +2124,16 @@ const FUNCTIONS: Record<string, { args: [number, number]; check: (types: Type[],
 };
 
 export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
+
+/** The functions that count a year's months by the days lived in the state of the return, or away from it. */
+export const MONTH_FUNCTIONS = ["stateMonths", "stateMonthsAway"];
+
+/** stateMonths' and stateMonthsAway's number of days: a whole number from 1 to 31, or a param that holds one. */
+function monthDaysCheck(types: Type[], args: Formula[]): Type | string {
+  const arg = args[0];
+  const literal = arg?.kind === "number" && /^\d+$/.test(arg.value) && Number(arg.value) >= 1 && Number(arg.value) <= 31;
+  return types[0] === "number" && (literal || (arg?.kind === "ref" && arg.path[0] === "param")) ? "number" : "takes a whole number of days from 1 to 31, or a param that holds one";
+}
 
 /** The functions worked out for the state of a return, read only in a state's own lines (Line.state). */
 export const STATE_FUNCTIONS = ["otherStateTax", "otherStateIncome", "creditState", "creditStates"];
@@ -2323,7 +2340,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     return (
       reasonRead ||
       ruleSet.lines.get(id)!.state !== undefined ||
-      functionsCalled(formula).includes("stateMonths") ||
+      functionsCalled(formula).some((name) => MONTH_FUNCTIONS.includes(name)) ||
       references(formula).some(({ path }) => ["state.kind", "state.days"].includes((path[0] === "spouse" ? path.slice(1) : path).join(".")) || (path[0] === "spouse" && path[1] === "line" && isSharedStateLine(path.slice(2).join("."))))
     );
   };
@@ -2339,7 +2356,7 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
   };
   // A formula that counts the days or months someone lived in the state of its return: a line's, or a form to add's.
   const countsWhereLived = (formula: Formula) =>
-    functionsCalled(formula).includes("stateMonths") || references(formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.days");
+    functionsCalled(formula).some((name) => MONTH_FUNCTIONS.includes(name)) || references(formula).some(({ path }) => (path[0] === "spouse" ? path.slice(1) : path).join(".") === "state.days");
   for (const line of ruleSet.lines.values()) if (countsWhereLived(line.formula)) residenceNeeded(`lines.${line.id}`);
   // Each state return: a state with more than one has its checks made for each, its own first.
   for (const state of ruleSet.states) {
@@ -2366,7 +2383,9 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
         fail(entry, `${state.creditHook.tax} doesn't read the state's refusals (ST.scope, through its scope line): a return Taxi refuses gives no tax for another state's credit`);
       }
     }
-    if (state.kinds.includes("partYear")) residenceNeeded(entry);
+    // A nonresident's return is found only for someone who didn't live in the state for part of the year (evaluate.ts
+    // stateKind), as a part-year resident's is.
+    if (state.kinds.includes("partYear") || state.kinds.includes("nonresident")) residenceNeeded(entry);
     if (state.kinds.includes("nonresident")) {
       if (!ruleSet.lines.has(STATE_WAGES_LINE)) fail(entry, `A state that prepares a nonresident's return needs the shared line ${STATE_WAGES_LINE}, the wages reported to it`);
       // Those wages find a nonresident's return (evaluate.ts stateKind), so they read no kind of return (kindRead).
@@ -2417,6 +2436,11 @@ function checkRuleSet(ruleSet: RuleSet, fail: (entry: string, message: string, c
     if (hint.filingStatus !== undefined && hint.kind !== "info") fail(entry, "Only an info hint changes the filing status: the person changes it on Personal info");
     if (hint.onlyIfSaving && (hint.kind !== "info" || !whatIf)) fail(entry, "onlyIfSaving is for an info hint with a change");
     if (hint.unanswered && (!hint.onlyIfSaving || hint.amount)) fail(entry, "unanswered is for an info hint shown only when it saves (onlyIfSaving), with no amount");
+    for (const id of hint.unanswered?.questions ?? []) {
+      const question = ruleSet.questions.get(id);
+      if (question === undefined) fail(entry, `unanswered.questions: no question ${id}`);
+      else if (question.whatIf === undefined || question.dependant || question.type === "count") fail(entry, `unanswered.questions: ${id} is an adult's yes/no or choice with a whatIf`);
+    }
   }
 
   // A form's formulas: which returns get it (yes/no), each amount and count a number, each tick and condition yes/no. A bracket table
@@ -2634,7 +2658,7 @@ function formulaType(ruleSet: RuleSet, formula: Formula, fail: (message: string,
       if (!["number", "string", "boolean", "list", "table"].includes(type)) fail(`${formula.name} ${type}`, formula.column);
       // The months of the state of the return: known where state.* is (a state's own lines and forms to add, the shared
       // state lines).
-      if (formula.name === "stateMonths" && !forState) fail("stateMonths: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return", formula.column);
+      if (MONTH_FUNCTIONS.includes(formula.name) && !forState) fail(`${formula.name}: only a line or a form to add of a state's folder, or a shared state line (ST.*), reads the state of its return`, formula.column);
       const at = WHERE.get(formula.name);
       if (at !== undefined) {
         // Each code in quotes must be one the code box can hold; a text fact holds whatever it holds.

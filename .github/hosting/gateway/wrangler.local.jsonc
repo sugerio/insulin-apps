@@ -25,10 +25,12 @@
   // As production: the docs' images, served only at /docs/assets/* (src/docs.ts); run_worker_first sends every request
   // to the gateway first, so nothing in the directory is ever served on its own.
   "assets": { "directory": "../docs/assets", "binding": "DOCS_ASSETS", "run_worker_first": true },
-  // The app Worker, from the second config: scripts/app-config.mjs writes it (the stub app as captable). With --app,
-  // scripts/app-config.mjs replaces this list and the SITE_APP_<NAME> variables with the apps asked for.
+  // The app Workers, from the other configs: scripts/app-config.mjs writes them (the stub app as captable, and again as
+  // diary, a personal app that lets AI agents in: stub-personal). With --app, scripts/app-config.mjs replaces this list
+  // and the SITE_APP_<NAME> variables with the apps asked for.
   "services": [
-    { "binding": "APP_CAPTABLE", "service": "insulin-apps-captable" }
+    { "binding": "APP_CAPTABLE", "service": "insulin-apps-captable" },
+    { "binding": "APP_DIARY", "service": "insulin-apps-diary" }
   ],
   "send_email": [
     { "name": "EMAIL" }
@@ -42,6 +44,16 @@
       "title": "Cap Table",
       "summary": "Cap table and equity management: stakeholders, share classes, equity plans, grants, vesting and a holder view.",
       "binding": "APP_CAPTABLE"
+    },
+    // stub-personal: a personal app (DESIGN.md §2.6) that opts in to AI agents, as no app on main does yet. The stub
+    // behaves as such an app must: an agent only as Viewer or Editor, and a Viewer only reads (dev/stub-app.mjs).
+    "SITE_APP_DIARY": {
+      "name": "diary",
+      "title": "Diary",
+      "summary": "A stand-in personal app that lets AI agents in, on the local stack only.",
+      "binding": "APP_DIARY",
+      "personal": true,
+      "agentAccess": true
     },
     "GOOGLE_CLIENT_ID": "",
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",

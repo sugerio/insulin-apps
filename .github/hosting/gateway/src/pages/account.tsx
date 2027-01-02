@@ -66,7 +66,7 @@ export function accountPage(ctx: Context, session: Session, state: AccountState,
             <h2>{user.hasPassword ? "Change password" : "Set a password"}</h2>
           </CardTitle>
           {user.hasPassword ? null : (
-            <CardDescription>You sign in with Google. Set a password to sign in with your email address as well.</CardDescription>
+            <CardDescription>You sign in with Google. Set a password to sign in with your email address as well. Unless you used a two-step code or an e-mailed link in the last ten minutes, you confirm it's you first.</CardDescription>
           )}
         </CardHeader>
         <CardContent>

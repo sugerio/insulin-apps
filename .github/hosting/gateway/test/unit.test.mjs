@@ -1,6 +1,9 @@
 // Pure modules, imported straight from src/ (Node strips the TypeScript types).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { checkName, cleanText, normalizeEmail, passwordProblem } from '../src/validate.ts'
 import { domainOf, emailKey } from '../src/owner-domain.ts'
 import {
@@ -17,7 +20,7 @@ import { cookieValues, serializeCookie, setCookieName, withoutCookies } from '..
 import { bindingName, isAppName, isGatewayAppPath, issuesUrlFrom, navigationPathProblem, navigationSectionProblem, parseNavigation, parsePermissions, parseSecretKey, parseSender, readConfig, isPublicPath, parsePublicPaths, publicPathProblem, scheduledProblem } from '../src/config.ts'
 import { NAV_ICON_NAMES, isNavIconName } from '../src/nav-icons.ts'
 import { NAVIGATION_ICONS, gatewayNavigation, listApps, navigationPathProblem as listAppsNavigationPathProblem, navigationSectionProblem as listAppsNavigationSectionProblem, readNavigation } from '../../../scripts/list-apps.mjs'
-import { gatewayConfig, localCredentialKey } from '../scripts/app-config.mjs'
+import { gatewayConfig, localCredentialKey, writeDevConfigs } from '../scripts/app-config.mjs'
 import { safeReturnTo } from '../src/http/return-to.ts'
 import { attachmentFilename, senderAddress, senderName } from '../src/mail/sender.ts'
 import { createContext } from '../src/context.ts'
@@ -363,6 +366,89 @@ test('configuration: app names, bindings, sender, and failing closed', () => {
   assert.equal(readConfig({ ...env, SITE_ENV: '  ' }).ok, true, 'blank is unset')
 })
 
+test('SITE_LOCAL_ORIGIN: in test mode exactly http(s)://SITE_DOMAIN:<port>, kept as its scheme and port; ignored outside it', () => {
+  const binding = { prepare() {}, limit() {}, send() {}, fetch() {} }
+  const real = {
+    DB: binding, RL_AUTH: binding, RL_APP: binding, RL_PUBLIC: binding, EMAIL: binding, APP_CAPTABLE: binding,
+    SITE_DOMAIN: 'example.test', SITE_APP_CAPTABLE: { name: 'captable', title: 'Cap Table', binding: 'APP_CAPTABLE' },
+    TURNSTILE_SITE_KEY: 'k', TURNSTILE_SECRET_KEY: 's', EMAIL_FROM: 'no-reply@example.test',
+  }
+  const local = { ...real, SITE_DOMAIN: 'insulinapps.localhost', EMAIL: undefined, SITE_ENV: 'test' }
+
+  assert.equal(readConfig(local).config.localOrigin, null, 'unset: the tick keeps http://<host>, as the Miniflare suite runs it')
+  assert.equal(readConfig({ ...local, SITE_LOCAL_ORIGIN: '  ' }).config.localOrigin, null, 'blank is unset')
+  assert.deepEqual(readConfig({ ...local, SITE_LOCAL_ORIGIN: 'https://insulinapps.localhost:8797' }).config.localOrigin, { scheme: 'https:', port: '8797' })
+  assert.deepEqual(readConfig({ ...local, SITE_LOCAL_ORIGIN: 'http://insulinapps.localhost:8787' }).config.localOrigin, { scheme: 'http:', port: '8787' })
+
+  for (const [value, why] of [
+    ['https://insulinapps.localhost:443', "https's default port, which URL drops"],
+    ['http://insulinapps.localhost:80', "http's default port, which URL drops"],
+    ['https://insulinapps.localhost', 'no port'],
+    ['https://insulinapps.localhost:', 'an empty port'],
+    ['https://insulinapps.localhost:8797/', 'a trailing slash'],
+    ['https://insulinapps.localhost:8797/app', 'a path'],
+    ['https://insulinapps.localhost:8797?', 'an empty query'],
+    ['https://insulinapps.localhost:8797?next=1', 'a query'],
+    ['https://insulinapps.localhost:8797#', 'an empty fragment'],
+    ['https://insulinapps.localhost:8797#top', 'a fragment'],
+    ['https://dev@insulinapps.localhost:8797', 'a user name'],
+    ['https://dev:synthetic@insulinapps.localhost:8797', 'a user name and password'],
+    ['https://captable.insulinapps.localhost:8797', "an app's host, not SITE_DOMAIN"],
+    ['https://example.test:8797', 'another host'],
+    ['https://insulinapps.localhost.example.test:8797', 'a lookalike host'],
+    ['https://insulinapps-localhost:8797', 'a lookalike host'],
+    ['https://127.0.0.1:8797', 'an address, not SITE_DOMAIN'],
+    ['https://InsulinApps.localhost:8797', 'not exactly SITE_DOMAIN (URL lowercases it)'],
+    ['HTTPS://insulinapps.localhost:8797', 'not exactly the scheme (URL lowercases it)'],
+    ['https:/insulinapps.localhost:8797', 'one slash, which URL adds back'],
+    ['ftp://insulinapps.localhost:8797', 'another scheme'],
+    ['ws://insulinapps.localhost:8797', 'another scheme'],
+    ['insulinapps.localhost:8797', 'no scheme'],
+    ['https://insulinapps.localhost:99999', 'a port out of range'],
+    ['https://insulinapps.localhost:0', 'port 0'],
+    ['https://insulinapps.localhost:87a7', 'a port that is not a number'],
+    ['https://insulinapps.localhost:08797', 'a port URL rewrites'],
+    ['https://insulinapps.localhost:+8797', 'a signed port'],
+    [' https://insulinapps.localhost:8797', 'a leading space'],
+    ['https://insulinapps.localhost:8797 ', 'a trailing space'],
+    ['https://insulinapps.local\thost:8797', 'a tab, which URL strips'],
+    ['https://insulinapps.localhost:87\n97', 'a newline, which URL strips'],
+    ['https:\\\\insulinapps.localhost:8797', 'backslashes, which URL reads as slashes'],
+    ['https://insulinapps%2Elocalhost:8797', 'a percent-encoded host, which URL decodes'],
+    ['https://insulinapps.localhost.:8797', 'a trailing dot'],
+    ['https://[::1]:8797', 'an IPv6 address'],
+    [8797, 'not a string'],
+    [{ scheme: 'https:', port: '8797' }, 'not a string'],
+  ]) {
+    const result = readConfig({ ...local, SITE_LOCAL_ORIGIN: value })
+    assert.equal(result.ok, false, `${JSON.stringify(value)}: ${why}`)
+    assert.ok(result.problems.includes('SITE_LOCAL_ORIGIN (only http:// or https://, SITE_DOMAIN and a port)'), `${JSON.stringify(value)}: ${result.problems}`)
+  }
+
+  // Outside test mode it is never used: whatever it holds, production's configuration, and so its URLs, stay as they are.
+  const lines = []
+  const original = console.log
+  console.log = (line) => lines.push(line)
+  try {
+    const plain = readConfig(real)
+    for (const value of ['https://example.test:8797', 'http://insulinapps.localhost:8787', 'not an origin']) {
+      lines.length = 0
+      const result = readConfig({ ...real, SITE_LOCAL_ORIGIN: value })
+      assert.equal(result.ok, true, value)
+      assert.equal(result.config.localOrigin, null, value)
+      assert.deepEqual(result.config, plain.config, `${value}: the same configuration as without it`)
+      assert.deepEqual(lines.map((line) => JSON.parse(line)), [{ event: 'config_local_origin_ignored' }], 'logged by name, never its value')
+      assert.ok(lines.every((line) => !line.includes(value)), value)
+    }
+    lines.length = 0
+    assert.equal(plain.config.localOrigin, null)
+    assert.equal(readConfig({ ...real, SITE_LOCAL_ORIGIN: ' ' }).ok, true)
+    assert.deepEqual(lines, [], 'nothing to log when it is unset or blank')
+  } finally {
+    console.log = original
+  }
+})
+
 function ctxFor(url, { testMode = false } = {}) {
   const binding = { prepare() {}, limit() {}, send() {}, fetch() {} }
   const result = readConfig({
@@ -657,6 +743,27 @@ test("a local run's gateway config carries each app's level 1, as the deploy's d
   }
 })
 
+test("a local run gives the gateway SITE_LOCAL_ORIGIN from its port and scheme, the stub's and built apps' alike; a caller's value wins", async () => {
+  assert.equal((await gatewayConfig()).vars.SITE_LOCAL_ORIGIN, 'http://insulinapps.localhost:8787', "npm run dev's, with the stub")
+  assert.equal((await gatewayConfig(['stub'], {}, { port: '8797', https: true })).vars.SITE_LOCAL_ORIGIN, 'https://insulinapps.localhost:8797')
+  assert.equal((await gatewayConfig(['captable', 'esign'], {}, { port: 8797, https: true })).vars.SITE_LOCAL_ORIGIN, 'https://insulinapps.localhost:8797', 'built apps')
+  assert.equal((await gatewayConfig(['captable'], {}, { port: '8797' })).vars.SITE_LOCAL_ORIGIN, 'http://insulinapps.localhost:8797')
+  assert.equal((await gatewayConfig(['stub'], { SITE_LOCAL_ORIGIN: 'https://insulinapps.localhost:9000' }, { port: '8797' })).vars.SITE_LOCAL_ORIGIN, 'https://insulinapps.localhost:9000', "the caller's")
+  assert.equal((await gatewayConfig(['captable'], { SITE_LOCAL_ORIGIN: 'http://insulinapps.localhost:9000' }, { port: '8797', https: true })).vars.SITE_LOCAL_ORIGIN, 'http://insulinapps.localhost:9000')
+
+  // writeDevConfigs, as startDev calls it; into a folder of the test's own, so a running `npm run dev` keeps its configs.
+  const dir = await mkdtemp(join(tmpdir(), 'insulin-dev-configs-'))
+  try {
+    const written = async (options) => JSON.parse(await readFile((await writeDevConfigs(['stub'], { ...options, dir })).gateway, 'utf8')).vars.SITE_LOCAL_ORIGIN
+    assert.equal(await written({ port: '8797', https: true }), 'https://insulinapps.localhost:8797', "the e2e stack's, over https")
+    assert.equal(await written({ port: 8797 }), 'http://insulinapps.localhost:8797', 'over http')
+    assert.equal(await written({}), 'http://insulinapps.localhost:8787', "npm run dev's")
+    assert.equal(await written({ port: '8797', https: true, gatewayVars: { SITE_LOCAL_ORIGIN: 'http://insulinapps.localhost:9000' } }), 'http://insulinapps.localhost:9000', "a caller's gatewayVars win")
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 test("the tick: POST to the app's own host with the app id and schedule only, a timeout, and a log of app and status", async () => {
   assert.deepEqual(scheduleHeaders({ appId: 'insulin-apps-esign' }), { 'x-suger-app-id': 'insulin-apps-esign', 'x-suger-access-via': 'schedule' })
   const seen = []
@@ -690,6 +797,27 @@ test("the tick: POST to the app's own host with the app id and schedule only, a 
     assert.equal(work.length, 1, 'only an app with a path and a binding')
     await Promise.all(work)
     assert.equal(seen[0].url, 'http://a.example.test/api/scheduled', 'http only on a local test domain')
+
+    // SITE_LOCAL_ORIGIN (config.localOrigin): the local stack's scheme and port, in test mode only.
+    seen.length = 0
+    await tickApp({ testMode: true, localOrigin: { scheme: 'https:', port: '8797' } }, app('esign', '/api/scheduled', answering(200)))
+    await tickApp({ testMode: true, localOrigin: { scheme: 'http:', port: '8787' } }, app('esign', '/api/scheduled', answering(200)))
+    await tickApp({ testMode: true, localOrigin: null }, app('esign', '/api/scheduled', answering(200)))
+    await tickApp({ testMode: false, localOrigin: null }, app('esign', '/api/scheduled', answering(200)))
+    await tickApp({ testMode: false, localOrigin: { scheme: 'http:', port: '8797' } }, app('esign', '/api/scheduled', answering(200)))
+    assert.deepEqual(seen.map((request) => request.url), [
+      'https://esign.example.test:8797/api/scheduled',
+      'http://esign.example.test:8787/api/scheduled',
+      'http://esign.example.test/api/scheduled',
+      'https://esign.example.test/api/scheduled',
+      'https://esign.example.test/api/scheduled',
+    ], "the stack's own origin locally; production's URL, whatever the config holds")
+    for (const request of seen) {
+      assert.equal(request.method, 'POST')
+      assert.deepEqual([...request.headers].sort(), [['x-suger-access-via', 'schedule'], ['x-suger-app-id', 'insulin-apps-esign']])
+      assert.equal(request.body, null, 'an empty body')
+      assert.equal(request.redirect, 'manual')
+    }
   } finally {
     console.log = original
   }
@@ -777,4 +905,21 @@ test('T1: emailKey, the key accounts are matched by (DESIGN.md §5.1): one key p
   expect('zoë@bücher.test', 'zoë@xn--bcher-kva.test', 'a non-ASCII local part stays')
   // Idempotent, for every vector.
   for (const email of vectors) assert.equal(emailKey(emailKey(email)), emailKey(email), `idempotent: ${email}`)
+})
+
+test('T-PFX-1: no credential prefix is a prefix of another, and a secret of one kind is never taken for another', async () => {
+  const { PREFIX, RESERVED_PREFIX, isSecret, newIdentifier, newSecret } = await import('../src/oauth/tokens.ts')
+  assert.equal(PREFIX.personalAccess, 'ia_pat_')
+  assert.equal(PREFIX.personalRefresh, 'ia_prt_')
+  assert.equal(PREFIX.personalCode, 'ia_pac_')
+  // Fixed now for the personal apps' API clients (G3), which use none of them yet.
+  assert.deepEqual(RESERVED_PREFIX, { personalServiceAccount: 'ia_psa_', personalSecret: 'ia_psk_', personalClientToken: 'ia_pct_' })
+  const all = [...Object.values(PREFIX), ...Object.values(RESERVED_PREFIX)]
+  assert.equal(new Set(all).size, all.length)
+  for (const a of all) for (const b of all) if (a !== b) assert.ok(!b.startsWith(a), `${a} is a prefix of ${b}`)
+  const identifiers = new Set([PREFIX.client, PREFIX.serviceAccount, RESERVED_PREFIX.personalServiceAccount])
+  for (const prefix of all) {
+    const value = identifiers.has(prefix) ? newIdentifier(prefix) : newSecret(prefix)
+    for (const other of all) assert.equal(isSecret(value, other), !identifiers.has(prefix) && other === prefix, `${prefix} as ${other}`)
+  }
 })

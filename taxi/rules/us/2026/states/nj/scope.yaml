@@ -1,13 +1,16 @@
 # What Taxi's 2026 NJ-1040 refuses (SUG-9736 §8): the shared refusals every state's return makes (line.ST.scope:
-# part-year residents and nonresidents, income another state taxes, spouses filing jointly who lived in two states), and
-# New Jersey's own; line 15 takes a Canadian employer's wages (NJ1040.15, SUG-11455), so ST.scopeCanadianWages isn't added. Each says which form or credit Taxi doesn't prepare, and stops the printing; line 54 (total tax due)
+# spouses filing jointly who lived in two states, but for the separate NJ-1040 of a resident whose spouse lived in another
+# state all year, part-year.yaml, and forms that name no state), what the part-year NJ-1040 doesn't take (part-year.yaml,
+# nonresident.yaml's NJSCOPE.nr3), and New Jersey's own; line 15 takes a Canadian employer's wages (NJ1040.15, SUG-11455), so ST.scopeCanadianWages isn't added. Each says which form or credit Taxi doesn't prepare, and stops the printing; line 54 (total tax due)
 # adds them, as every return works it out. Hints and the golden cases leave them at 0 (test/engine/golden.test.ts,
 # ALWAYS_ZERO).
 lines:
   NJ.scope:
     label: Situations Taxi's New Jersey return doesn't handle
     formula: >-
-      if(line.NJ.files == 1, line.ST.scope + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
+      if(line.NJ.files == 1, if(line.NJ.spousesApart == 1, line.NJSCOPE.sp1 + line.NJSCOPE.sp3 + line.NJSCOPE.apartForms, line.ST.scope)
+      + line.NJSCOPE.sp2 + line.NJSCOPE.py1 + line.NJSCOPE.py2 + line.NJSCOPE.py3 + line.NJSCOPE.py4 + line.NJSCOPE.py5 + line.NJSCOPE.py6
+      + line.NJSCOPE.nr3 + line.NJSCOPE.partner + line.NJSCOPE.other + line.NJSCOPE.hsa
       + line.NJSCOPE.hcc + line.NJSCOPE.seniorFreeze + line.NJSCOPE.collegeSeparate + line.NJSCOPE.publicBenefit
       + line.NJSCOPE.eitcSeparated + line.NJSCOPE.hohSameHome + line.NJSCOPE.coj1 + line.NJSCOPE.coj2 + line.NJSCOPE.coj3
       + line.NJSCOPE.cojOtherIncome + line.NJSCOPE.coj4 + line.NJSCOPE.coj7 + line.NJSCOPE.cojWages + line.NJSCOPE.cojOtherTax

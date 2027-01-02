@@ -65,6 +65,11 @@ export interface ShellModel {
   returnPath: string
   /** Where switching organization comes back to (this page, without an `?org=` that would pin the old one). */
   switchReturnTo: string | null
+  /**
+   * On a personal app's settings pages, the app: its menu (Open <App>, All apps) takes the switcher's place, since no
+   * organization has a say in it (DESIGN.md §3.2). Null on every other page.
+   */
+  personalApp: HostedApp | null
 }
 
 /** What every shell needs from the database: the person's organizations, the page's organization, and its apps. */
@@ -103,9 +108,9 @@ export function navState(ctx: Context): NavState {
  * A `return` the toggle may come back to: a path on this host (starting with one `/`, no backslash or control
  * character), which resolves to this request's own origin. Absolute URLs, other hosts and anything odd give null.
  */
-export function navReturnPath(ctx: Context, value: string | null): string | null {
+export function navReturnPath(ctx: Context, value: string | null, maxLength = 2048): string | null {
   if (value === null) return '/'
-  if (!value.startsWith('/') || value.startsWith('//') || value.length > 2048 || /[\\\u0000-\u001f\u007f]/.test(value)) return null
+  if (!value.startsWith('/') || value.startsWith('//') || value.length > maxLength || /[\\\u0000-\u001f\u007f]/.test(value)) return null
   let url: URL
   try {
     url = new URL(value, ownOrigin(ctx))
@@ -181,7 +186,7 @@ function switchReturnOf(ctx: Context): string | null {
   return url.href
 }
 
-function base(ctx: Context, session: Session, data: ShellData, fallback: string): Pick<ShellModel, 'person' | 'org' | 'orgs' | 'state' | 'returnPath' | 'switchReturnTo'> {
+function base(ctx: Context, session: Session, data: ShellData, fallback: string): Pick<ShellModel, 'person' | 'org' | 'orgs' | 'state' | 'returnPath' | 'switchReturnTo' | 'personalApp'> {
   return {
     person: { name: session.user.name, email: session.user.email },
     org: data.org,
@@ -189,6 +194,7 @@ function base(ctx: Context, session: Session, data: ShellData, fallback: string)
     state: navState(ctx),
     returnPath: returnPathOf(ctx, fallback),
     switchReturnTo: switchReturnOf(ctx),
+    personalApp: null,
   }
 }
 
@@ -289,11 +295,13 @@ const APP_SETTINGS: { tab: AppSettingsTab; label: string; icon: NavIconName }[] 
 
 /**
  * The settings pages the gateway serves for an app, in level 2's order: all four for an organization's app. A personal
- * app (DESIGN.md §2.6) has no People, and none of the other three serves one yet, so it has none; /__insulin/me links
- * the same pages.
+ * app (DESIGN.md §2.6) has no People: it has Connect AI when it lets people connect their own AI agents (agentAccess),
+ * and nothing else yet. Every route of a settings page serves a personal app only for a tab here (router.ts forApp), and
+ * /__insulin/me links the same pages, so no link leads to a page that answers 404.
  */
 export function appSettingsTabs(app: HostedApp): AppSettingsTab[] {
-  return app.personal ? [] : APP_SETTINGS.map((item) => item.tab)
+  if (app.personal) return app.agentAccess ? ['connect-ai'] : []
+  return APP_SETTINGS.map((item) => item.tab)
 }
 
 /**
@@ -324,8 +332,9 @@ export function appPrimary(ctx: Context, app: HostedApp, role: AppRole): NavGrou
  * The shell of an app's settings page: the app's own level 1 (its manifest, filtered by the person's role in it), then
  * Docs (the app's in-app Docs) and Settings, open, whose level 2 is the app's own settings items (`section: "settings"`,
  * on the app's host), then the settings pages the gateway serves for it (appSettingsTabs): People, Integrations, API
- * access and Connect AI for an organization's app. A personal app's is the person's alone: `data.org` only fills the
- * switcher, and may be null. Settings links to level 2's first item.
+ * access and Connect AI for an organization's app. A personal app's is the person's alone: its menu takes the
+ * switcher's place. Settings links to level 2's first item: the shell is only drawn on a page that exists, so there is
+ * always one.
  */
 export function appShell(ctx: Context, session: Session, data: ShellData, app: HostedApp, role: AppRole, current: AppSettingsTab): ShellModel {
   const own: NavLink[] = app.navigation
@@ -336,10 +345,11 @@ export function appShell(ctx: Context, session: Session, data: ShellData, app: H
     .filter((item) => tabs.includes(item.tab))
     .map((item) => ({ key: item.tab, label: item.label, icon: item.icon, href: apexUrl(ctx, appSettingsPath(app, item.tab)), current: item.tab === current }))
   const items = [...own, ...pages]
-  const settingsHref = items[0]?.href ?? apexUrl(ctx, appSettingsPath(app, current))
+  const settingsHref = items[0]!.href
   const page = APP_SETTINGS.find((item) => item.tab === current)!
   return {
     ...base(ctx, session, data, appSettingsPath(app, current)),
+    personalApp: app.personal ? app : null,
     primary: appPrimary(ctx, app, role),
     platform: {
       heading: null,

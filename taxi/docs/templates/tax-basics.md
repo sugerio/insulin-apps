@@ -501,11 +501,11 @@ where one of these credits would be more than $0: in Nova Scotia with volunteer 
 Newfoundland and Labrador with physical activity fees, and in British Columbia where the sales tax or renter's credit,
 worked out as if you could claim it, would be. Until you answer, that credit isn't worked out. When both spouses'
 returns are prepared here, the spouse is asked after the person preparing, only where their answer can still change a
-credit. Finish and the worksheet say when line 1 of Form BC479 holds net world income. Someone who moved to British
-Columbia and sold real estate or shares in the year is asked, where the sales tax or renter's credit would be more than
-$0, whether any of it was owned on the day they came to live in Canada: after a Yes, those credits aren't worked out
-yet, and Finish says so. When your spouse's or partner's return isn't prepared here, Taxi takes them to have lived with
-you in British Columbia on December 31.
+credit. Finish and the worksheet say when line 1 of Form BC479 holds net world income. Someone who moved to or from
+Canada and sold real estate or shares in the year is asked, where the sales tax or renter's credit would be more than $0
+(on their return or their spouse's or partner's, as it counts both incomes), whether any of it was owned on the day they
+came to live in Canada: after a Yes, those credits aren't worked out yet, and Finish says so. When your spouse's or
+partner's return isn't prepared here, Taxi takes them to have lived with you in British Columbia on December 31.
 
 ## Crypto-assets
 

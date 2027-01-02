@@ -487,11 +487,12 @@ questions:
   # who sold real estate (soldProperty) or shares, bonds or fund units (a T5008), only where one of those reductions,
   # before the December 31 test and before choosing who claims it, would be more than $0, on either spouse's return
   # (NS428.84, PE428.87). British Columbia's sales tax and renter's credits count income the same way (BC ITA 8(1.2),
-  # 8.3(3)) and ask it where either, worked out as if eligible, would be more than $0 (BC479.13, BC479.44; figures,
-  # SUG-11939 §3; SUG-12192). Beside the property group rather than a part of it, as it is asked with a T5008 too. A choice
-  # with no default, as lateSpouseCohabiting: a card left off the return would be saved as No, which works out the
-  # reduction the refusal is for. It stores "yes" or "no" only, kept with the year, seen by whoever can open the profile,
-  # never in logs or usage counts (Taxi Lead's approval on SUG-11940, taxi-routine §4).
+  # 8.3(3)) and ask it where either, as the return that claims it works it out, would be more than $0, of each spouse
+  # whose income the family's counts (BC479.13, BC479.44; figures, SUG-11939 §3; SUG-12192). Beside the property group
+  # rather than a part of it, as it is asked with a T5008 too. A choice with no default, as lateSpouseCohabiting: a card
+  # left off the return would be saved as No, which works out the reduction the refusal is for. It stores "yes" or "no"
+  # only, kept with the year, seen by whoever can open the profile, never in logs or usage counts (Taxi Lead's approval
+  # on SUG-11940, taxi-routine §4).
   soldArrivalProperty:
     type: choice
     module: income

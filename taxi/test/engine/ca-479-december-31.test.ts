@@ -193,6 +193,24 @@ describe("the Form 479 credits that need residence in the province on December 3
         expect(result.value("NS479.4", "p2")).toBe("0");
       });
 
+      it("a Newfoundland and Labrador spouse who left Canada doesn't count in the family's $2,000: the other claims up to it", () => {
+        // p1, resident all year, claims $2,500 of physical activity fees and p2, who left Canada in the year, $1,500: $4,000
+        // together, over the family's $2,000, which counts only a spouse resident on December 31 (17.5(2)(a)).
+        const nl = (...changes: Change[]) => {
+          const input = withChanges(inputOf(CASES.nsCouple, year), moved("p2", "200", "2000", false), answering({ spouseSameDays: false, spouseIncomeWhileResident: "0" }, "p2"), answering({ physicalActivityFees: "2500" }), answering({ physicalActivityFees: "1500" }, "p2"), ...changes);
+          for (const person of input.people) person.province = "NL";
+          for (const answers of Object.values(input.answers)) answers.childActivityFees = "0";
+          return evaluate(input);
+        };
+        const result = nl();
+        expect(result.asked("p2")).toContain(DEC31);
+        expect([result.value("NL479.5"), result.value("NL479.5", "p2")]).toEqual([plain(cents("nlPhysicalActivityMax")), "1500"]);
+        expect([result.value("NL479.7"), result.value("NL479.7", "p2")]).toEqual([plain(Math.floor((cents("nlPhysicalActivityMax") * rate("nlPhysicalActivityRate") + 5_000) / 10_000)), "0"]);
+        // Resident on December 31 after all: the family's $4,000 is refused on both returns, as before this change.
+        const back = nl(answering({ [DEC31]: true }, "p2"));
+        expect([back.status("NL479.5"), back.status("NL479.5", "p2")]).toEqual(["missing", "missing"]);
+      });
+
       it("someone who left Newfoundland and Labrador with physical activity fees gets no credit (17.5(2)(a))", () => {
         const left = evaluate(withChanges(inputOf(CASES.nlFamily, year), moved("p1", "273", "3000", false)));
         expect(left.asked()).toContain(DEC31);
@@ -245,6 +263,30 @@ describe("the Form 479 credits that need residence in the province on December 3
         expect(result.value("BC479.13", "p2")).toBe(plain(salesCredit(centsOf(result.value("BC479.6", "p2")), false, true)));
       });
 
+      it("gives a British Columbia couple's one renter's credit to a spouse resident on December 31, asking only where it counts (8.3(7))", () => {
+        const renting = (personId = "p1") => answering({ hasRentedHome: true, rentMonths: "12" }, personId);
+        const renters = (result: ReturnType<typeof evaluate>) =>
+          plain(reduced(cents("bcRenterCreditMax"), centsOf(result.value("BC479.6")), cents("bcRenterThreshold"), rate("bcRenterRate")));
+        // Morgan, resident all year at $34,000, doesn't rent; Kiri, who left, rented: no sales tax credit, so only Kiri's
+        // answer decides the renter's credit, and a No gives it to no one.
+        const spouseRents = (...changes: Change[]) => evaluate(bcCouple(year, 34000, renting("p2"), ...changes));
+        expect(spouseRents().value("BC.salesCreditIfEligible", "p2")).toBe("0");
+        expect(spouseRents(without(DEC31, "p2")).asked("p2")).toContain(DEC31);
+        expect(spouseRents(without(DEC31, "p2")).status("BC479.44", "p2")).toBe("missing");
+        expect([spouseRents().value("BC479.44"), spouseRents().value("BC479.44", "p2")]).toEqual(["0", "0"]);
+        const kiriBack = spouseRents(answering({ [DEC31]: true }, "p2"));
+        expect(kiriBack.value("BC479.44", "p2")).toBe(renters(kiriBack));
+        // Both rent, and Morgan left too: Kiri, back before the year ended, claims the couple's credit; if neither was
+        // resident then, no one does.
+        const preparerLeft = (...changes: Change[]) =>
+          evaluate(bcCouple(year, 2000, renting(), renting("p2"), moved("p1", "120", "0", false), answering({ spouseSameDays: true }), answering({ spouseSameDays: true }, "p2"), ...changes));
+        const kiriStayed = preparerLeft(answering({ [DEC31]: true }, "p2"));
+        expect([kiriStayed.value("BC.claimsRentersCredit"), kiriStayed.value("BC.claimsRentersCredit", "p2")]).toEqual(["0", "1"]);
+        expect([kiriStayed.value("BC479.44"), kiriStayed.value("BC479.44", "p2")]).toEqual(["0", renters(kiriStayed)]);
+        const neither = preparerLeft();
+        expect([neither.value("BC479.44"), neither.value("BC479.44", "p2")]).toEqual(["0", "0"]);
+      });
+
       it("a newcomer couple in British Columbia: each spouse's income from abroad before arriving counts (8(1.2))", () => {
         // E3's Lucia as p1, and Tomas, who came with her on September 1 with $4,000 abroad before and no income here.
         const input = inputOf(CASES.bcNewcomer, year);
@@ -265,6 +307,18 @@ describe("the Form 479 credits that need residence in the province on December 3
         expect(evaluate(alone).value("BC479.6")).toBe("21915");
       });
 
+      it("adds the income from abroad before BC479 line 5's floor, to the net income before it (8(1.2))", () => {
+        // E3's Lucia with a $15,000 RRSP deduction, more than her income here, and $20,000 from abroad before arriving: her
+        // net income before the floor is -$3,085, so her income as if resident all year is $16,915, not line 23600's $0 plus
+        // the $20,000.
+        const result = evaluate(withChanges(inputOf(CASES.bcNewcomer, year), answering({ rrspDeduction: "15000", nonResidentIncome: "20000" })));
+        expect(["T1.23400", "T1.23600", "RES.worldIncome", "BC479.5", "BC479.6"].map((id) => result.value(id))).toEqual(["-3085", "0", "20000", "16915", "16915"]);
+        expect(result.status("BC479.13")).toBe("complete");
+        expect(result.value("BC479.13")).toBe(plain(salesCredit(1_691_500, false)));
+        // Finish and the worksheet give line 1 that income, the one lines 5 and 6 carry.
+        expect(result.notes("worksheet")).toContain("Yours is $16,915");
+      });
+
       it("a British Columbia couple who both left: the spouse is asked after the person preparing, only where their answer can count", () => {
         // Morgan earns $8,000 and left too: family income $23,830, so the couple's $150 less $116.60 is $33.40, and one $75
         // alone is $0.
@@ -282,6 +336,15 @@ describe("the Form 479 credits that need residence in the province on December 3
         expect(back.asked("p2")).toContain(DEC31);
         expect(back.status("BC479.13")).toBe("missing");
         expect(both(answering({ [DEC31]: true }), answering({ [DEC31]: true }, "p2")).value("BC479.13")).toBe(plain(salesCredit(2_383_000, true)));
+        // Morgan earns $2,000 instead: family income $17,875, so one $75 alone is more than $0. After Morgan's No, Kiri is
+        // still asked, and only their Yes gives it.
+        const low = (...changes: Change[]) =>
+          evaluate(bcCouple(year, 2000, moved("p1", "120", "0", false), answering({ spouseSameDays: true }), answering({ spouseSameDays: true }, "p2"), ...changes));
+        expect(low(without(DEC31, "p2")).asked("p2")).toContain(DEC31);
+        expect(low(without(DEC31, "p2")).status("BC479.13", "p2")).toBe("missing");
+        expect([low().value("BC479.13"), low().value("BC479.13", "p2")]).toEqual(["0", "0"]);
+        const kiriBack = low(answering({ [DEC31]: true }, "p2"));
+        expect(kiriBack.value("BC479.13", "p2")).toBe(plain(salesCredit(centsOf(kiriBack.value("BC479.6", "p2")), false, true)));
         // The renter's credit: with Morgan an eligible tenant, who claims the couple's one credit, Kiri isn't asked for it.
         const renters = evaluate(bcCouple(year, 40000, answering({ hasRentedHome: true, rentMonths: "12" }), answering({ hasRentedHome: true, rentMonths: "12" }, "p2"), without(DEC31, "p2")));
         expect(renters.value("BC.salesCreditIfEligible", "p2")).toBe("0");
@@ -378,6 +441,16 @@ describe("the Form 479 credits that need residence in the province on December 3
         const rich = evaluate(withChanges(inputOf(CASES.bcNewcomer, year), wages(40000)));
         expect(rich.value("BC479.45")).toBe("0");
         expect(rich.notes("worksheet")).not.toContain("Form BC479, line 1");
+        // Only the spouse has income from abroad: Lucia lived in Canada all year, and Tomas came on September 1 with $4,000.
+        const couple = inputOf(CASES.bcNewcomer, year);
+        couple.people[0]!.residentAllYear = true;
+        couple.people.push({ id: "p2", name: "Tomas Ferreira", role: "spouse", birthDate: `${year - 29}-05-02`, province: "BC", residentAllYear: false });
+        couple.family.maritalStatus = "married";
+        couple.answers.p2 = { ...couple.answers.p1!, nonResidentIncome: "4000", spouseSameDays: false, spouseIncomeWhileResident: "4000" };
+        const spouseOnly = evaluate(couple);
+        expect(spouseOnly.missing("p2")).toEqual([]);
+        expect(spouseOnly.notes("worksheet")).toContain("Yours is $11,915");
+        expect(spouseOnly.notes("worksheet")).toContain("Your spouse's or partner's is $4,000");
       });
 
       it("asks the questions in their words", () => {

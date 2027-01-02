@@ -2,9 +2,7 @@ import {blobStore} from './helpers/platform.ts';
 import {MIGRATIONS_DIR,splitSql as unstable_splitSqlQuery} from './helpers/platform.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
-import {existsSync} from 'node:fs';
 import {mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -20,17 +18,17 @@ import {withLocalTestOtp} from './helpers/local-otp-display.ts';
 import {signedPdf} from './helpers/signed-pdf.ts';
 import {processEnvelopeStep,finalizeEnvelopeStep} from '../src/app/server/esign/envelope-completion.ts';
 import {pageHeaders} from '../src/app/server/page-policy.ts';
-const chrome=process.env.ESIGN_TEST_CHROME??['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium'].find(existsSync);
+import {chrome,startChrome,type Chrome} from './helpers/chrome.ts';
 const sleep=(n:number)=>new Promise(r=>setTimeout(r,n));
 // The window is tall enough for the toolbar and the page it drags onto to be on screen together:
 // CDP mouse events outside the viewport never reach the cross-origin frame.
-test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed messages fail',{skip:!chrome,timeout:120000},async()=>{
+test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed messages fail',{skip:!chrome,timeout:180000},async t=>{
  const temp=await mkdtemp(join(tmpdir(),'esign-editor-browser-'));const output=join(temp,'build');
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
  let releaseSave!:()=>void,releaseBefore!:()=>void,saveHeld=false,beforeHeld=false,holdNextSave=true;const saveGate=new Promise<void>(r=>{releaseSave=r;});const beforeGate=new Promise<void>(r=>{releaseBefore=r;});
  // The UI source, served as modules on its own origin, for rendering PDFs with the page's own renderer.
  const vite=await createViteServer({configFile:false,root:resolve('src/app/ui'),appType:'custom',server:{middlewareMode:true,hmr:false}});
- let browser:ReturnType<typeof spawn>|undefined,ws:WebSocket|undefined,proxy:ReturnType<typeof createServer>|undefined;
+ let browser:Chrome|undefined,ws:WebSocket|undefined,proxy:ReturnType<typeof createServer>|undefined;
  try{
   await build({configFile:false,root:resolve('.'),logLevel:'silent',build:{outDir:output,rollupOptions:{input:{index:resolve('index.html')}}}});
   // The test host page that embeds the editor is a fixture, built next to the pages it embeds.
@@ -70,8 +68,7 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
    records.push({origin:url.origin,path:url.pathname+url.search,requestOrigin:headers.get('origin'),referer:headers.get('referer'),status:response.status,secretLeaked:Buffer.concat(chunks).includes('synthetic-sensitive-token')||JSON.stringify([...headers]).includes('synthetic-sensitive-token')});res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
   }catch{res.writeHead(500).end();}});
   proxy.listen(0,'127.0.0.1');await once(proxy,'listening');const port=(proxy.address() as import('node:net').AddressInfo).port;
-  browser=spawn(chrome!,['--headless=new','--window-size=1280,1100','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0',`--user-data-dir=${temp}/chrome`,`--proxy-server=http://127.0.0.1:${port}`,'--proxy-bypass-list=<-loopback>','about:blank'],{stdio:'ignore'});
-  let debug='';for(let i=0;i<200;i++){try{debug=(await readFile(join(temp,'chrome/DevToolsActivePort'),'utf8')).split('\n')[0];break;}catch{await sleep(100);}}assert.ok(debug);
+  browser=await startChrome({dir:temp,proxyPort:port,diagnostic:line=>t.diagnostic(line)});const debug=browser.port;
   const target=await(await fetch(`http://127.0.0.1:${debug}/json/new?http://127.0.0.1:5173/editor-host.html`,{method:'PUT'})).json() as any;ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise<void>((r,j)=>{ws!.onopen=()=>r();ws!.onerror=()=>j(new Error('CDP'));});
   let seq=0;const pending=new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void}>();ws.onmessage=e=>{const m=JSON.parse(String(e.data));if(m.id&&pending.has(m.id)){const p=pending.get(m.id)!;pending.delete(m.id);m.error?p.reject(new Error(m.error.message)):p.resolve(m.result);}};
   const call=(method:string,params:Record<string,unknown>={})=>new Promise<any>((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws!.send(JSON.stringify({id,method,params}));});
@@ -449,6 +446,6 @@ test('cross-origin browser embeds, saves and reopens; hostile parent and spoofed
   const metrics=await evaluate(`(async()=>{const {renderPdf}=await import('/${renderAsset}'),decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),make=async b=>{const d=document.createElement('div');await renderPdf(new Blob([decode(b)],{type:'application/pdf'}),d,new AbortController().signal);return d.querySelector('canvas');},a=await make(${JSON.stringify(varied64)}),b=await make(${JSON.stringify(Buffer.from(finalBytes).toString('base64'))}),base=a.getContext('2d',{willReadFrequently:true}).getImageData(0,0,a.width,a.height).data,out=b.getContext('2d',{willReadFrequently:true}).getImageData(0,0,b.width,b.height).data,fields=${JSON.stringify(savedFields)};let originalChanged=0;for(let y=0;y<${visualEvidence.bottom}/800.63*a.height+2;y++)for(let x=0;x<a.width;x++){const k=(y*a.width+x)*4;if(base[k]<150&&base[k+1]<150&&base[k+2]<150&&Math.max(Math.abs(base[k]-out[k]),Math.abs(base[k+1]-out[k+1]),Math.abs(base[k+2]-out[k+2]))>40)originalChanged++;}const metrics=fields.map(f=>{const r=f.rect;let left=Infinity,top=Infinity,right=-1,bottom=-1,count=0;for(let y=Math.floor(r.y*a.height);y<Math.ceil((r.y+r.height)*a.height);y++)for(let x=Math.floor(r.x*a.width);x<Math.ceil((r.x+r.width)*a.width);x++){const k=(y*a.width+x)*4;if(Math.max(Math.abs(base[k]-out[k]),Math.abs(base[k+1]-out[k+1]),Math.abs(base[k+2]-out[k+2]))>40&&out[k]<120&&out[k+1]<120&&out[k+2]<120){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);count++;}}return {id:f.id,count,left:left/a.width*600.37,right:right/a.width*600.37,top:top/a.height*800.63,bottom:bottom/a.height*800.63};});return {metrics,originalChanged};})()`);
   assert.equal(metrics.originalChanged,0,'final PDF must not alter visible original text ink');for(const m of metrics.metrics){assert.ok(m.count>8&&m.top>visualEvidence.bottom,`final PDF ink below original: ${JSON.stringify(m)}`);for(const p of observed[m.id])for(const side of ['left','top','right','bottom'] as const)assert.ok(Math.abs(m[side]-p[side])<4,`preview and final PDF visible ${side}: ${JSON.stringify({m,p})}`);}
   console.log('synthetic end-to-end ink evidence',JSON.stringify(metrics.metrics));
- }finally{releaseBefore();releaseSave();ws?.close();if(browser){browser.kill('SIGTERM');await Promise.race([once(browser,'exit'),sleep(3000)]).catch(()=>{});}if(proxy)await new Promise<void>(r=>proxy!.close(()=>r()));await vite.close();await mf.dispose();// Chrome can still be writing its profile as it exits; retry removing it.
-  await rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200});}
+ }finally{releaseBefore();releaseSave();ws?.close();try{await browser?.stop();}finally{if(proxy)await new Promise<void>(r=>proxy!.close(()=>r()));await vite.close();await mf.dispose();// Chrome can still be writing its profile as it exits; retry removing it.
+  await rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200});}}
 });

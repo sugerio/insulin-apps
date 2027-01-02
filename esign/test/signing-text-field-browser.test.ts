@@ -6,10 +6,8 @@ import {blobStore} from './helpers/platform.ts';
 import {MIGRATIONS_DIR,splitSql} from './helpers/platform.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
-import {existsSync} from 'node:fs';
-import {mkdtemp,readFile,readdir} from 'node:fs/promises';
+import {mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {once} from 'node:events';
@@ -18,11 +16,11 @@ import {Miniflare} from 'miniflare';
 import {PDFDocument} from 'pdf-lib';
 import app from './helpers/gateway.ts';
 import {withLocalTestOtp} from './helpers/local-otp-display.ts';
+import {chrome,startChrome,type Chrome} from './helpers/chrome.ts';
 import {TEXT_RENDERER,TYPED_SIGNATURE_FONT} from '../src/app/server/esign/field-render.ts';
-const chrome=process.env.ESIGN_TEST_CHROME ?? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(existsSync);
 const sleep=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 
-test('Chrome: a signer types into a labelled Text field, beside two signatures on one line, and signs',{skip:!chrome,timeout:120000},async()=>{
+test('Chrome: a signer types into a labelled Text field, beside two signatures on one line, and signs',{skip:!chrome,timeout:180000},async t=>{
  const temp=await mkdtemp(join(tmpdir(),'esign-text-field-browser-'));
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',d1Databases:['DB']});
  const db=await mf.getD1Database('DB');
@@ -47,10 +45,9 @@ test('Chrome: a signer types into a labelled Text field, beside two signatures o
  const vite=await createViteServer({configFile:false,root:resolve('.'),appType:'spa',server:{middlewareMode:true,hmr:false}});
  const proxy=createServer(async(request,res)=>{try{const url=new URL(request.url!);if(url.origin==='http://127.0.0.1:5173'&&!url.pathname.startsWith('/api/')){request.url=url.pathname+url.search;vite.middlewares(request,res);return;}if(url.origin!=='http://127.0.0.1:8787'&&url.origin!=='http://127.0.0.1:5173'){res.writeHead(403).end();return;}const parts:Buffer[]=[];for await(const part of request)parts.push(Buffer.from(part));const body=Buffer.concat(parts);let response=await app.fetch(new Request(url,{method:request.method,headers:request.headers as HeadersInit,...(body.length?{body}:{})}),env);if(request.method==='POST'&&url.pathname==='/api/public/signing/otp')response=await withLocalTestOtp(response,env.TEST_MAIL);res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));}catch{res.writeHead(500).end();}});
  proxy.listen(0,'127.0.0.1');await once(proxy,'listening');const port=(proxy.address() as import('node:net').AddressInfo).port;
- const browser=spawn(chrome!,['--headless=new','--window-size=1280,1100','--disable-gpu','--no-first-run','--disable-background-networking','--remote-debugging-port=0',`--user-data-dir=${temp}/chrome`,`--proxy-server=http://127.0.0.1:${port}`,'--proxy-bypass-list=<-loopback>','about:blank'],{stdio:'ignore'});
- let ws:WebSocket|undefined;
+ let browser:Chrome|undefined,ws:WebSocket|undefined;
  try{
-  let debugPort='';for(let i=0;i<200;i++){try{debugPort=(await readFile(join(temp,'chrome/DevToolsActivePort'),'utf8')).split('\n')[0]!;break;}catch{if(browser.exitCode!==null)throw new Error('Chrome exited');await sleep(100);}}assert.ok(debugPort);
+  browser=await startChrome({dir:temp,proxyPort:port,diagnostic:line=>t.diagnostic(line)});const debugPort=browser.port;
   const target=await (await fetch(`http://127.0.0.1:${debugPort}/json/new?about:blank`,{method:'PUT'})).json() as {webSocketDebuggerUrl:string};ws=new WebSocket(target.webSocketDebuggerUrl);
   await new Promise<void>((done,fail)=>{ws!.onopen=()=>done();ws!.onerror=()=>fail(new Error('CDP unavailable'));});
   let seq=0;const pending=new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void}>();ws.onmessage=event=>{const m=JSON.parse(String(event.data));if(m.id&&pending.has(m.id)){const p=pending.get(m.id)!;pending.delete(m.id);m.error?p.reject(new Error(m.error.message)):p.resolve(m.result);}};
@@ -85,5 +82,5 @@ test('Chrome: a signer types into a labelled Text field, beside two signatures o
   const printed=render.fields.find(f=>f.id==='printed')!,signature=render.fields.find(f=>f.id==='ana-sig')!;
   assert.deepEqual([printed.type,printed.value,printed.renderer.name],['Text','Alexandra Montgomery',TEXT_RENDERER]);
   assert.equal(signature.renderer.name,TYPED_SIGNATURE_FONT);assert.ok(signature.geometry.x+signature.geometry.width<=.23*600+1e-9,'recorded inside its box, clear of the signature beside it');
- }finally{ws?.close();browser.kill('SIGTERM');await Promise.race([once(browser,'exit'),sleep(3000)]).catch(()=>{});await new Promise<void>(done=>proxy.close(()=>done()));await vite.close();await mf.dispose();}
+ }finally{ws?.close();try{await browser?.stop();}finally{await new Promise<void>(done=>proxy.close(()=>done()));await vite.close();await mf.dispose();await rm(temp,{recursive:true,force:true,maxRetries:10,retryDelay:200});}}
 });

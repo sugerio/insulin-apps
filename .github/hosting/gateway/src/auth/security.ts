@@ -1,8 +1,9 @@
 // Account → Security (DESIGN.md §5.1): turning two-step sign-in on (a sealed secret, confirmed with a code from the
 // app, then ten recovery codes shown once) and off, and making new recovery codes. Turning it on or off raises the
-// credential version, so every other session ends, and this browser continues with a fresh session. Turning it on
-// needs the password (or, for an account without one, a sign-in in the last ten minutes): a stolen session alone must
-// not be able to put the thief's authenticator on the account and lock its owner out. A secret being set up is sealed
+// credential version, so every other session ends, and this browser continues with a new session, as fresh as the one
+// it replaces (it isn't a sign-in). Turning it on needs the password (or, for an account without one, a fresh session:
+// Confirm it's you, DESIGN.md §5.1): a stolen session alone must not be able to put the thief's authenticator on the
+// account and lock its owner out, nor could someone at the person's unlocked browser, signed in to Google there. A secret being set up is sealed
 // for the session that started it, so only that session sees it and turns it on: any other session of the account
 // (one stolen, say) can only cancel it or start a setup of its own, never read the key it would otherwise keep.
 import type { Context } from '../context.ts'
@@ -25,7 +26,7 @@ import { credentialsChangedPage } from '../pages/status.tsx'
 import { allowAuth } from '../ratelimit.ts'
 import { requireSession } from './guard.ts'
 import { LOCKED_MESSAGE, TOTP_PURPOSE, checkAppCode } from './mfa.ts'
-import { startSession, type Session } from './session.ts'
+import { isFresh, startSession, type Session } from './session.ts'
 import {
   RECOVERY_CODE_COUNT, codeDigits, matchTotp, newRecoveryCode, newTotpSecret, normalizeRecoveryCode, otpauthUri,
 } from './totp.ts'
@@ -38,10 +39,8 @@ const NOTICES: Record<string, string> = {
 const NOT_AVAILABLE = 'Two-step sign-in isn\'t available on this site right now.'
 const WRONG_CODE = 'That code didn\'t work. Check that the time on your phone is set automatically, and enter the newest code.'
 const WRONG_PASSWORD = 'That password isn\'t right.'
-const SIGN_IN_AGAIN = 'For your safety, sign out and sign in again, then turn two-step sign-in on within ten minutes.'
+const CONFIRM_FIRST = 'For your safety, confirm it\'s you first, then turn two-step sign-in on within ten minutes.'
 const STARTED_ELSEWHERE = 'This setup was started in another session, so it can only be finished there. Cancel it, or start a new setup here.'
-/** How recent a sign-in must be to stand in for the password an account doesn't have. */
-export const RECENT_SIGN_IN_MS = 10 * 60 * 1000
 
 /**
  * What a secret being set up is sealed for: the session that started the setup (its stored hash, which is never shown
@@ -54,10 +53,12 @@ function setupPurpose(session: Session): string {
 
 /**
  * Proof that the person at the keyboard is the account's owner, not someone holding a stolen session: the current
- * password when the account has one, else a sign-in in the last ten minutes. Null when proven, else the problem.
+ * password when the account has one, else a fresh session (a two-step code, a link from the mailbox or Confirm it's
+ * you in the last ten minutes, never a Google or single sign-on sign-in alone), which the write checks again in its own
+ * statement. Null when proven, else the problem.
  */
 async function proveOwner(ctx: Context, session: Session): Promise<string | null> {
-  if (!session.user.hasPassword) return ctx.now - session.createdAt <= RECENT_SIGN_IN_MS ? null : SIGN_IN_AGAIN
+  if (!session.user.hasPassword) return isFresh(session, ctx.now) ? null : CONFIRM_FIRST
   const user = await findUserById(ctx.config.db, session.user.id)
   return user?.password_hash && await verifyPassword(field(ctx.form, 'password'), user.password_hash) ? null : WRONG_PASSWORD
 }
@@ -123,7 +124,7 @@ export async function startSetup(ctx: Context): Promise<Response> {
   const sealed = await seal(key, setupPurpose(session), newTotpSecret())
   // Replaces a setup started in any session. Refused when it is already on, or the credentials changed since this
   // session was made: the page then shows why.
-  await setPendingSecret(ctx.config.db, session.user.id, sealed, session.credentialVersion, ctx.now)
+  await setPendingSecret(ctx.config.db, { userId: session.user.id, sealed, verifiedVersion: session.credentialVersion, sessionHash: session.idHash, now: ctx.now })
   return back()
 }
 
@@ -155,10 +156,11 @@ export async function enable(ctx: Context): Promise<Response> {
   const { codes, hashes } = await recoveryCodes()
   const version = await enableMfa(db, {
     userId: session.user.id, pending: mfa.totp_pending, secret: await seal(key, TOTP_PURPOSE, secret), verifiedVersion: session.credentialVersion,
-    step, codeHashes: hashes, now: ctx.now,
+    sessionHash: session.idHash, step, codeHashes: hashes, now: ctx.now,
   })
   if (version === null) return credentialsChangedPage(ctx)
-  if (!(await startSession(ctx, { id: session.user.id, credential_version: version }))) return credentialsChangedPage(ctx)
+  // Not a sign-in: the new session is as fresh as the one it replaces, no more (DESIGN.md §5.1).
+  if (!(await startSession(ctx, { id: session.user.id, credential_version: version }, { authenticatedAt: session.authenticatedAt }))) return credentialsChangedPage(ctx)
   log('mfa_enabled', { user: session.user.id })
   await notify(ctx, session, true)
   return render(ctx, session, { newCodes: codes, notice: 'Two-step sign-in is on. Your other sessions are signed out.' })
@@ -203,7 +205,8 @@ export async function disable(ctx: Context): Promise<Response> {
   if (checked === 'wrong') return render(ctx, session, { errors: { disable: WRONG_CODE } }, 400)
   const version = await disableMfa(db, { userId: session.user.id, secret: mfa.totp_secret, verifiedVersion: session.credentialVersion, now: ctx.now })
   if (version === null) return credentialsChangedPage(ctx)
-  if (!(await startSession(ctx, { id: session.user.id, credential_version: version }))) return credentialsChangedPage(ctx)
+  // Nor is turning it off, which a recovery code does: a stolen session holding one doesn't become fresh.
+  if (!(await startSession(ctx, { id: session.user.id, credential_version: version }, { authenticatedAt: session.authenticatedAt }))) return credentialsChangedPage(ctx)
   log('mfa_disabled', { user: session.user.id })
   await notify(ctx, session, false)
   return back('disabled')

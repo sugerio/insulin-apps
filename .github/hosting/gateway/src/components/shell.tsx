@@ -7,12 +7,14 @@
 import { Fragment } from "react"
 import type { ReactNode } from "react"
 import {
-  Check, ChevronRight, ChevronsLeft, ChevronsRight, ChevronsUpDown, LayoutGrid, LogOut, Menu as MenuIcon, PanelLeftClose,
+  ArrowUpRight, Check, ChevronRight, ChevronsLeft, ChevronsRight, ChevronsUpDown, LayoutGrid, LogOut, Menu as MenuIcon, PanelLeftClose,
   PanelLeftOpen, Plus, UserRound, X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Context } from "../context.ts"
-import { apexUrl } from "../context.ts"
+import type { HostedApp } from "../config.ts"
+import { apexUrl, appUrl } from "../context.ts"
+import { appIconName } from "../nav-icons.ts"
 import type { MembershipRow } from "../db/orgs.ts"
 import type { Crumb, NavGroup, NavLevelState, NavLink, NavSection, ShellModel } from "../navigation.ts"
 import { ROLE_LABELS } from "../roles.ts"
@@ -169,6 +171,55 @@ function OrgSwitcher({ ctx, model, collapsed }: { ctx: Context; model: ShellMode
   )
 }
 
+/**
+ * On a personal app's settings pages, in the switcher's place (DESIGN.md §3.2): the app, which is nobody's
+ * organization's, with Open <App> and All apps. The person's menu below keeps Account and Sign out.
+ */
+function AppMenu({ ctx, app, collapsed }: { ctx: Context; app: HostedApp; collapsed: boolean }) {
+  const icon = (
+    <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
+      <NavIcon name={appIconName(app.name)} className="size-4" />
+    </span>
+  )
+  return (
+    <Menu name={MENU_NAME} data-slot="app-menu">
+      <MenuTrigger
+        className={cn(largeButtonClass, collapsed && "size-10 justify-center p-0")}
+        title={collapsed ? app.title : undefined}
+        aria-label={collapsed ? `${app.title}, a personal app` : undefined}
+      >
+        {icon}
+        {collapsed ? null : (
+          <>
+            <span className="grid min-w-0 flex-1 leading-tight">
+              <span className="truncate font-semibold">{app.title}</span>
+              <span className="truncate text-xs text-muted-foreground">Personal app</span>
+            </span>
+            <ChevronsUpDown aria-hidden="true" className="ml-auto size-4 shrink-0 text-muted-foreground" />
+          </>
+        )}
+      </MenuTrigger>
+      <MenuContent align="start" className="w-64">
+        <a className={menuItemClass} href={appUrl(ctx, app)}>
+          <ArrowUpRight />
+          Open {app.title}
+        </a>
+        <a className={menuItemClass} href={apexUrl(ctx, "/")}>
+          <LayoutGrid />
+          All apps
+        </a>
+      </MenuContent>
+    </Menu>
+  )
+}
+
+/** The top of level 1: the personal app's menu on its settings pages, the organization switcher everywhere else. */
+function TopMenu({ ctx, model, collapsed }: { ctx: Context; model: ShellModel; collapsed: boolean }) {
+  return model.personalApp
+    ? <AppMenu ctx={ctx} app={model.personalApp} collapsed={collapsed} />
+    : <OrgSwitcher ctx={ctx} model={model} collapsed={collapsed} />
+}
+
 function Avatar({ model }: { model: ShellModel }) {
   return (
     <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-medium text-primary-foreground">
@@ -267,7 +318,7 @@ function Primary({ ctx, model }: { ctx: Context; model: ShellModel }) {
       )}
     >
       <div className="flex flex-col p-2">
-        <OrgSwitcher ctx={ctx} model={model} collapsed={collapsed} />
+        <TopMenu ctx={ctx} model={model} collapsed={collapsed} />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2">
         <Groups groups={model.primary} collapsed={collapsed} idPrefix="nav-primary" />
@@ -316,7 +367,7 @@ function MobileBar({ ctx, model }: { ctx: Context; model: ShellModel }) {
   return (
     <div data-slot="nav-mobile" className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border bg-sidebar px-2 text-sidebar-foreground md:hidden">
       <div className="min-w-0 flex-1">
-        <OrgSwitcher ctx={ctx} model={model} collapsed={false} />
+        <TopMenu ctx={ctx} model={model} collapsed={false} />
       </div>
       <details data-slot="nav-drawer" className="group/drawer">
         <summary className={cn("flex size-10 cursor-pointer list-none items-center justify-center rounded-md hover:bg-sidebar-accent [&::-webkit-details-marker]:hidden", focusRing)}>

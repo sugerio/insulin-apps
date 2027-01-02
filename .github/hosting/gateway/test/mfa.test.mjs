@@ -345,17 +345,22 @@ test('the code prompt and the security page are ordinary pages: one h1, labelled
   assert.equal((await h.client().get(h.url('auth', '/login/mfa'))).status, 410, 'no challenge, nothing to answer')
 })
 
-test('review: an account without a password turns it on only within ten minutes of signing in', async () => {
+test('review: an account without a password turns it on only within ten minutes of confirming it\'s you (a fresh session, DESIGN.md §5.1)', async () => {
   const person = await h.user({ name: 'No Password' })
   await h.sql('UPDATE users SET password_hash = NULL WHERE id = ?1', person.id)
   const page = await person.client.get(h.url('auth', '/account/security'))
-  assert.match(page.text, /within ten minutes of signing in/)
-  await h.sql('UPDATE sessions SET created_at = ?2 WHERE user_id = ?1', person.id, Date.now() - 11 * 60 * 1000)
-  const stale = await person.client.post(h.url('auth', '/account/security/setup'), {})
-  assert.equal(stale.status, 403, 'an old session alone sets nothing up')
-  assert.match(stale.text, /sign in again/)
-  await h.sql('UPDATE sessions SET created_at = ?2 WHERE user_id = ?1', person.id, Date.now())
-  assert.equal((await person.client.post(h.url('auth', '/account/security/setup'), {})).status, 303, 'a fresh sign-in is enough')
+  assert.match(page.text, /within ten minutes of <a [^>]*href="\/account\/confirm\?return=%2Faccount%2Fsecurity"[^>]*>confirming it(?:'|&#x27;)s you<\/a>/)
+  // A session whose holder proved nothing for eleven minutes, or never (a Google sign-in alone), sets nothing up,
+  // however new it is.
+  for (const authenticatedAt of [Date.now() - 11 * 60 * 1000, null]) {
+    await h.sql('UPDATE sessions SET created_at = ?2, authenticated_at = ?3 WHERE user_id = ?1', person.id, Date.now(), authenticatedAt)
+    const stale = await person.client.post(h.url('auth', '/account/security/setup'), {})
+    assert.equal(stale.status, 403, 'an old session alone sets nothing up')
+    assert.match(stale.text, /confirm it(?:'|&#x27;)s you first/)
+    assert.equal((await h.sql('SELECT totp_pending FROM users WHERE id = ?1', person.id))[0].totp_pending, null)
+  }
+  await h.sql('UPDATE sessions SET authenticated_at = ?2 WHERE user_id = ?1', person.id, Date.now())
+  assert.equal((await person.client.post(h.url('auth', '/account/security/setup'), {})).status, 303, 'a fresh session is enough')
 })
 
 test('review: ten wrong app codes in a row, across sign-ins, pause app codes for an hour; a recovery code still works', async () => {

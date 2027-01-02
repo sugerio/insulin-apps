@@ -1,16 +1,18 @@
 // Each app's MCP server, at https://<app>.<domain>/mcp (DESIGN.md §5.2): stateless Streamable HTTP, JSON-RPC answered
 // with JSON. Four tools reach the app's own API as the person who connected the client, with their role at the time of
 // each call: `whoami`, `endpoints` (the app's GET /api/catalog), `read` (GET) and `change` (POST, PUT, PATCH, DELETE).
+// In a personal app that opts in (DESIGN.md §2.6), a person's own agent acts as them with the access they chose for it,
+// Viewer or Editor, at a rate of its own per person and app, and no organization is involved.
 import type { HostedApp } from '../config.ts'
 import type { Context } from '../context.ts'
 import { originOf } from '../context.ts'
 import { jsonResponse } from '../http/response.ts'
 import { log, logError } from '../log.ts'
 import { appUseProblem, noteAppUse } from '../members/app-use.ts'
-import { allowApp } from '../ratelimit.ts'
+import { allowApp, allowPersonalAgent } from '../ratelimit.ts'
 import { bearerHeaders, isAppApiPath, unauthorized } from '../oauth/app-api.ts'
 import { CORS, preflight, readJson } from '../oauth/http.ts'
-import { bearerToken, resolveBearer, type BearerIdentity } from '../oauth/tokens.ts'
+import { bearerToken, resolveBearer, type AgentIdentity } from '../oauth/tokens.ts'
 
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const BODY_LIMIT_BYTES = 1024 * 1024
@@ -106,10 +108,13 @@ export async function mcpEndpoint(ctx: Context, app: HostedApp): Promise<Respons
   if (!token) return unauthorized(ctx, app, METADATA_PATH, null)
   const identity = await resolveBearer(ctx, app, token)
   if ('refused' in identity) {
-    return identity.refused === 'no_access' ? json({ error: 'no_app_access' }, 403) : unauthorized(ctx, app, METADATA_PATH, 'invalid_token')
+    if (identity.refused === 'no_access') return json({ error: 'no_app_access' }, 403)
+    // A personal app that doesn't let agents in now: refused, whoever's token it is.
+    if (identity.refused === 'agent_access_off') return json({ error: 'agent_access_off' }, 403)
+    return unauthorized(ctx, app, METADATA_PATH, 'invalid_token')
   }
-  if (identity.kind !== 'person') return unauthorized(ctx, app, METADATA_PATH, 'invalid_token')
-  if (!(await allowApp(ctx, identity.actor.id))) return json({ error: 'rate_limited' }, 429, { 'Retry-After': '60' })
+  if (identity.kind === 'service') return unauthorized(ctx, app, METADATA_PATH, 'invalid_token')
+  if (!(await allowAgent(ctx, app, identity))) return json({ error: 'rate_limited' }, 429, { 'Retry-After': '60' })
 
   const body = await readJson(ctx, BODY_LIMIT_BYTES)
   if (body instanceof Response) return body
@@ -125,11 +130,16 @@ export async function mcpEndpoint(ctx: Context, app: HostedApp): Promise<Respons
   return answer === null ? new Response(null, { status: 202, headers: CORS }) : json(answer)
 }
 
+/** An agent's rate: a person's own agents in a personal app have one per person and app; an organization's, the person's. */
+function allowAgent(ctx: Context, app: HostedApp, identity: AgentIdentity): Promise<boolean> {
+  return identity.kind === 'personal' ? allowPersonalAgent(ctx, app.name, identity.actor.id) : allowApp(ctx, identity.actor.id)
+}
+
 export function isId(value: unknown): value is JsonRpcId {
   return typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))
 }
 
-async function handleMessage(ctx: Context, app: HostedApp, identity: Extract<BearerIdentity, { kind: 'person' }>, message: unknown, charge: boolean): Promise<object | null> {
+async function handleMessage(ctx: Context, app: HostedApp, identity: AgentIdentity, message: unknown, charge: boolean): Promise<object | null> {
   if (!message || typeof message !== 'object' || Array.isArray(message)) return rpcError(null, { code: -32600, message: 'Not a JSON-RPC message.' })
   const { jsonrpc, method, id, params } = message as Record<string, unknown>
   if (jsonrpc !== '2.0' || typeof method !== 'string') return isId(id) || id === undefined ? rpcError(isId(id) ? id : null, { code: -32600, message: 'Not a JSON-RPC 2.0 request.' }) : null
@@ -144,7 +154,9 @@ async function handleMessage(ctx: Context, app: HostedApp, identity: Extract<Bea
         protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: `insulin-apps-${app.name}`, title: `${app.title} on Insulin Apps`, version: '1.0.0' },
-        instructions: `This connection uses ${app.title}'s API as ${identity.actor.name}, with their role there. Call "endpoints" first to see what the API offers, then "read" and "change". Changes are real.`,
+        instructions: identity.kind === 'personal'
+          ? `This connection uses ${app.title}'s API as ${identity.actor.name}, with the access they chose (${identity.access.label}). Call "endpoints" first to see what the API offers, then "read" and "change". Changes are real.`
+          : `This connection uses ${app.title}'s API as ${identity.actor.name}, with their role there. Call "endpoints" first to see what the API offers, then "read" and "change". Changes are real.`,
       })
     }
     case 'ping':
@@ -152,7 +164,7 @@ async function handleMessage(ctx: Context, app: HostedApp, identity: Extract<Bea
     case 'tools/list':
       return rpcResult(id, { tools: TOOLS })
     case 'tools/call': {
-      if (charge && !(await allowApp(ctx, identity.actor.id))) return rpcError(id, { code: -32000, message: 'Too many requests. Try again in a minute.' })
+      if (charge && !(await allowAgent(ctx, app, identity))) return rpcError(id, { code: -32000, message: 'Too many requests. Try again in a minute.' })
       const name = args.name
       const input = (args.arguments && typeof args.arguments === 'object' && !Array.isArray(args.arguments) ? args.arguments : {}) as Record<string, unknown>
       if (typeof name !== 'string' || !TOOLS.some((tool) => tool.name === name)) return rpcError(id, { code: -32602, message: `Unknown tool: ${String(name).slice(0, 40)}` })
@@ -177,8 +189,20 @@ export function toolProblem(text: string): ToolResult {
   return { content: [{ type: 'text', text }], isError: true }
 }
 
-async function callTool(ctx: Context, app: HostedApp, identity: Extract<BearerIdentity, { kind: 'person' }>, name: string, input: Record<string, unknown>): Promise<ToolResult> {
+async function callTool(ctx: Context, app: HostedApp, identity: AgentIdentity, name: string, input: Record<string, unknown>): Promise<ToolResult> {
   if (name === 'whoami') {
+    if (identity.kind === 'personal') {
+      return toolResult({
+        user: { id: identity.actor.id, name: identity.actor.name, email: identity.actor.email },
+        organization: null,
+        personal: true,
+        app: { name: app.name, title: app.title },
+        role: identity.access.role,
+        roleLabel: identity.access.label,
+        permissions: [],
+        client: identity.clientName,
+      })
+    }
     const org = await ctx.config.db.prepare('SELECT name FROM orgs WHERE id = ?1').bind(identity.orgId).first<{ name: string }>()
     return toolResult({
       user: { id: identity.actor.id, name: identity.actor.name, email: identity.actor.email },
@@ -212,7 +236,7 @@ async function callTool(ctx: Context, app: HostedApp, identity: Extract<BearerId
 type AppAnswer = { status: number; contentType: string | null; body: unknown; truncated?: true } | { problem: string }
 
 /** One request to the app as the person; the answer's body is parsed when it is JSON and cut after 200 KB. */
-async function callApp(ctx: Context, app: HostedApp, identity: Extract<BearerIdentity, { kind: 'person' }>, method: string, path: string,
+async function callApp(ctx: Context, app: HostedApp, identity: AgentIdentity, method: string, path: string,
   query: Record<string, unknown> | undefined, body: unknown, idempotencyKey: string | undefined, tool: string): Promise<AppAnswer> {
   const origin = originOf(ctx, app.host)
   if (path.length > 2048 || !path.startsWith('/api/') || /[\\#]/.test(path) || path.startsWith('//')) return { problem: 'The path must start with /api/.' }
@@ -235,7 +259,8 @@ async function callApp(ctx: Context, app: HostedApp, identity: Extract<BearerIde
     payload = JSON.stringify(body)
     headers.set('Content-Type', 'application/json')
   }
-  if (!(await noteAppUse(ctx, app, identity.orgId))) return { problem: appUseProblem(app) }
+  // Where an organization uses the app (app_orgs); a personal app is no organization's, so nothing is noted.
+  if (identity.kind === 'person' && !(await noteAppUse(ctx, app, identity.orgId))) return { problem: appUseProblem(app) }
   let upstream: Response
   try {
     upstream = await app.service!.fetch(new Request(url.href, { method, headers, body: payload, redirect: 'manual' }))

@@ -5,11 +5,14 @@ import type { ReactNode } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { PostButton } from "@/components/forms"
+import { Notice, PostButton } from "@/components/forms"
+import { Container, PageHeader } from "@/components/layout"
 import type { HostedApp } from "../config.ts"
 import type { Context } from "../context.ts"
 import { appSettingsPath, appUrl } from "../context.ts"
 import type { AppGrantRow, GrantRow } from "../db/oauth.ts"
+import type { PersonalGrantRow } from "../db/personal.ts"
+import { appShell } from "../navigation.ts"
 import type { MembershipRow } from "../db/orgs.ts"
 import type { Session } from "../auth/session.ts"
 import type { Html } from "./html.ts"
@@ -245,5 +248,111 @@ export function connectAiPage(ctx: Context, session: Session, app: HostedApp, da
       <OwnAgents app={app} data={data} />
       {data.everyone ? <EveryonesAgents app={app} data={data} everyone={data.everyone} session={session} /> : null}
     </AppSettingsFrame>
+  ))
+}
+
+export interface PersonalConnectAiData {
+  /** The person's own live agents for this app. */
+  grants: PersonalGrantRow[]
+  notice?: string | null
+}
+
+const ACCESS_LABELS = { VIEWER: "Viewer", EDITOR: "Editor" } as const
+
+function PersonalAgents({ app, data }: { app: HostedApp; data: PersonalConnectAiData }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Your agents</h2>
+        </CardTitle>
+        <CardDescription>
+          {data.grants.length
+            ? `The agents you connected to ${app.title}, with the access you chose for each. Disconnect ends the agent's access at once.`
+            : `You haven't connected an agent to ${app.title} yet.`}{" "}
+          Your agents for every app are under <a className="underline underline-offset-4 hover:text-foreground" href="/account/agents">Account → AI agents</a>.
+        </CardDescription>
+      </CardHeader>
+      {data.grants.length ? (
+        <CardContent className="flex flex-col gap-4">
+          <div>
+            <PostButton action={appSettingsPath(app, "connect-ai", "/agents/disconnect-all")} variant="outline" size="sm">
+              Disconnect all<span className="sr-only"> your agents for {app.title}</span>
+            </PostButton>
+          </div>
+          <Table>
+            <TableCaption className="sr-only">Your agents for {app.title}</TableCaption>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Agent</TableHead>
+                <TableHead scope="col">Access</TableHead>
+                <TableHead scope="col" className="max-sm:hidden">Connected</TableHead>
+                <TableHead scope="col" className="max-sm:hidden">Last used</TableHead>
+                <TableHead scope="col" className="max-md:hidden">Expires</TableHead>
+                <TableHead scope="col"><span className="sr-only">Actions</span></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.grants.map((grant) => (
+                <TableRow key={grant.id}>
+                  <TableCell className="whitespace-normal">
+                    <div className="font-medium [overflow-wrap:anywhere]">{grant.client_name}</div>
+                    <div className="text-xs text-muted-foreground">The name it gave itself</div>
+                  </TableCell>
+                  <TableCell><Badge variant="outline">{ACCESS_LABELS[grant.access]}</Badge></TableCell>
+                  <TableCell className="text-muted-foreground max-sm:hidden">{day(grant.created_at)}</TableCell>
+                  <TableCell className="text-muted-foreground max-sm:hidden">{day(grant.last_used_at)}</TableCell>
+                  <TableCell className="text-muted-foreground max-md:hidden">{day(grant.expires_at)}</TableCell>
+                  <TableCell className="text-right">
+                    <PostButton action={appSettingsPath(app, "connect-ai", `/agents/${grant.id}/disconnect`)} variant="outline" size="sm">
+                      Disconnect<span className="sr-only"> {grant.client_name}</span>
+                    </PostButton>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      ) : null}
+    </Card>
+  )
+}
+
+/**
+ * A personal app's Connect AI page (DESIGN.md §2.6, §10), once the app opts in: its MCP server, what connecting does
+ * in the gateway's words for every personal app, each client's setup, and the person's own agents with Disconnect and
+ * Disconnect all. No organization: no switcher, no Everyone's agents.
+ */
+export function personalConnectAiPage(ctx: Context, session: Session, app: HostedApp, data: PersonalConnectAiData, orgs: readonly MembershipRow[]): Html {
+  const url = appUrl(ctx, app, "/mcp")
+  const shell = appShell(ctx, session, { orgs, org: null, apps: [] }, app, "ADMIN", "connect-ai")
+  return page(ctx, { title: `Connect AI · ${app.title}`, shell }, (
+    <Container className="flex flex-col gap-6 py-10 sm:py-12">
+      <PageHeader title={`${app.title} settings`} description={<p>{app.title} is a personal app: these settings are yours alone.</p>} />
+      {data.notice ? <Notice kind="ok">{data.notice}</Notice> : null}
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>{app.title}&apos;s MCP server</h2>
+          </CardTitle>
+          <CardDescription>Add this address to Claude, Codex, Gemini, opencode, ChatGPT or another AI agent that speaks MCP.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm">
+          <Code>{url}</Code>
+          <p>
+            The agent signs in here, you choose what it may do in {app.title} (Viewer reads; Editor also changes), and it then acts as you for 30
+            days: everything you can open in {app.title} yourself, never with more than the access you choose and never more than you have. It can
+            never share.
+          </p>
+          <p className="text-muted-foreground">
+            Connecting one asks you to confirm it&apos;s you, and we e-mail you each time one connects.{" "}
+            <a className="underline underline-offset-4 hover:text-foreground" href={appUrl(ctx, app, "/docs")}>{app.title}&apos;s Docs</a> say what an
+            agent can do there.
+          </p>
+        </CardContent>
+      </Card>
+      <ClientSetup app={app} url={url} domain={ctx.config.domain} />
+      <PersonalAgents app={app} data={data} />
+    </Container>
   ))
 }

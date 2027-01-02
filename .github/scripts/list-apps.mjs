@@ -78,7 +78,8 @@ export async function listApps(root = repositoryRoot) {
     // malformed allowance either.
     readStorage(entry.name, manifest.insulin?.storage)
     const personal = readPersonal(entry.name, manifest.insulin?.personal, { permissions, clientSettings, limits })
-    apps.push({ name: entry.name, title, summary, permissions, publicPaths, scheduled, clientSettings, navigation, secrets, credentialKey, mailSender, engine, engineApi, limits, personal })
+    const agentAccess = readAgentAccess(entry.name, manifest.insulin?.agentAccess, { personal })
+    apps.push({ name: entry.name, title, summary, permissions, publicPaths, scheduled, clientSettings, navigation, secrets, credentialKey, mailSender, engine, engineApi, limits, personal, agentAccess })
   }
 
   checkSecretNamespaces(apps)
@@ -134,6 +135,19 @@ export function readPersonal(app, raw, { permissions = [], clientSettings = null
   if (permissions.length) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.permissions (it has no custom roles)`)
   if (clientSettings) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.clientSettings (it has no API clients)`)
   if (limits.length) throw new Error(`App ${JSON.stringify(app)}: a personal app declares no insulin.limits (limits are set per organization)`)
+  return true
+}
+
+/**
+ * Whether a personal app lets each person connect their own AI agents, `insulin.agentAccess` in its package.json
+ * (.github/hosting/DESIGN.md §2.6): off when absent or false. Only a personal app declares it: an organization's app
+ * always has AI agents (§5.2), so the field never means two things. The gateway checks it again and refuses to start
+ * otherwise.
+ */
+export function readAgentAccess(app, raw, { personal = false } = {}) {
+  if (raw === undefined || raw === false) return false
+  if (raw !== true) throw new Error(`App ${JSON.stringify(app)}: insulin.agentAccess must be true or false`)
+  if (!personal) throw new Error(`App ${JSON.stringify(app)}: agentAccess is for a personal app; an organization's app always has AI agents`)
   return true
 }
 

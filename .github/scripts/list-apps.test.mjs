@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { limitsProblems } from '../hosting/gateway/scripts/limits-catalog.mjs'
-import { NAVIGATION_ICONS, NAVIGATION_SETTINGS_LIMIT, gatewayNavigation, listApps, navigationPathProblem, navigationSectionProblem, publicPathProblem, readClientSettings, readEngine, readLimits, readNavigation, readPersonal, readStorage, scheduledProblem, validateAppName } from './list-apps.mjs'
+import { AGENT_ACCESS_CASES, NOT_PERSONAL, refusal } from './fixtures/agent-access.mjs'
+import { NAVIGATION_ICONS, NAVIGATION_SETTINGS_LIMIT, gatewayNavigation, listApps, navigationPathProblem, navigationSectionProblem, publicPathProblem, readAgentAccess, readClientSettings, readEngine, readLimits, readNavigation, readPersonal, readStorage, scheduledProblem, validateAppName } from './list-apps.mjs'
 
 const temporary = []
 after(async () => Promise.all(temporary.map((directory) => rm(directory, { recursive: true, force: true }))))
@@ -30,8 +31,8 @@ test('discovers top-level apps in stable order with their public metadata', asyn
   await mkdir(join(root, 'not-an-app'))
 
   assert.deepEqual(await listApps(root), [
-    { name: 'alpha-app', title: 'Alpha App', summary: 'First app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], credentialKey: null, mailSender: null, engine: null, engineApi: null, limits: [], personal: false },
-    { name: 'zebra', title: 'zebra', summary: 'Last app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], credentialKey: null, mailSender: null, engine: null, engineApi: null, limits: [], personal: false },
+    { name: 'alpha-app', title: 'Alpha App', summary: 'First app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], credentialKey: null, mailSender: null, engine: null, engineApi: null, limits: [], personal: false, agentAccess: false },
+    { name: 'zebra', title: 'zebra', summary: 'Last app', permissions: [], publicPaths: [], scheduled: null, clientSettings: null, navigation: [], secrets: [], credentialKey: null, mailSender: null, engine: null, engineApi: null, limits: [], personal: false, agentAccess: false },
   ])
 })
 
@@ -49,6 +50,25 @@ test('reads whether an app is personal, which leaves out what only an organizati
   assert.throws(() => readPersonal('diary', true, { limits: [{ key: 'a', label: 'A', unit: 'count', default: 1 }] }), /declares no insulin\.limits/)
   const refused = await repository({ diary: { insulin: { personal: true, permissions: [permission] } } })
   await assert.rejects(listApps(refused), /declares no insulin\.permissions/)
+})
+
+test('T-CFG-1: reads whether a personal app lets the person connect their own AI agents, refusing what could mean two things', async () => {
+  for (const { case: name, insulin, agentAccess, refused } of AGENT_ACCESS_CASES) {
+    const personal = insulin.personal === true
+    const root = await repository({ diary: { insulin } })
+    if (refused) {
+      assert.throws(() => readAgentAccess('diary', insulin.agentAccess, { personal }), refusal('diary', refused), name)
+      await assert.rejects(listApps(root), refusal('diary', refused), name)
+    } else {
+      assert.equal(readAgentAccess('diary', insulin.agentAccess, { personal }), agentAccess, name)
+      const [diary] = await listApps(root)
+      assert.equal(diary.personal, personal, name)
+      assert.equal(diary.agentAccess, agentAccess, name)
+    }
+  }
+  // Without { personal }, the app is an organization's: true is refused.
+  assert.throws(() => readAgentAccess('team', true), refusal('team', NOT_PERSONAL))
+  assert.equal(readAgentAccess('team', undefined), false)
 })
 
 test("reads an app's permission catalog for custom roles, and refuses a malformed one", async () => {

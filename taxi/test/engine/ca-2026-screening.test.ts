@@ -9,8 +9,10 @@ import { goldenCases } from "../support/golden.ts";
 // take, and tuition from a student who resided in another province or territory, on line 58600; SUG-11552: a pension
 // split when either spouse wasn't a resident of Canada on December 31, or with a late spouse's final return; SUG-11578: a
 // Quebec return whose spouse died in the year while the couple lived together; and the 2026 Quebec CWB guard of a
-// couple's federal return, whose TP-1 SUG-11579 works out: a work premium with a spouse in Ontario), on a 2026 return: its golden cases (test/golden/ca-2026/, those with `refused`) give each refusal's message, and none of them
-// prints.
+// couple's federal return, whose TP-1 SUG-11579 works out: a work premium with a spouse in Ontario; SUG-11940: Nova
+// Scotia's and Prince Edward Island's low-income tax reduction after a sale of property owned on coming to live in Canada
+// in the year), on a 2026 return: its golden cases (test/golden/ca-2026/, those with `refused`) give each refusal's
+// message, and none of them prints.
 
 const rules = rulesFor("ca", 2026)!;
 const refusals = goldenCases("ca-2026")
@@ -18,7 +20,7 @@ const refusals = goldenCases("ca-2026")
   .filter(({ golden }) => golden.refused !== undefined);
 
 describe("the 2026 Canadian return's screening refusals", () => {
-  it("are the six of SUG-4242 and the forest producer of SUG-8380, carried to 2026, SUG-11375's and SUG-11756's tuition transfers, SUG-11552's pension splits, SUG-11578's spouse who died in the year and 2026's Quebec CWB guard on SUG-11579's spouse in Ontario", () => {
+  it("are the six of SUG-4242 and the forest producer of SUG-8380, carried to 2026, SUG-11375's and SUG-11756's tuition transfers, SUG-11552's pension splits, SUG-11578's spouse who died in the year, 2026's Quebec CWB guard on SUG-11579's spouse in Ontario and SUG-11940's property owned on arriving", () => {
     expect(refusals.map(({ file }) => file).sort()).toEqual(
       [
         "bc-tuition-from-child-resided-elsewhere-refused",
@@ -31,6 +33,7 @@ describe("the 2026 Canadian return's screening refusals", () => {
         "died-in-year-qc",
         "forest-producer-qc",
         "mb-tuition-to-spouse-in-bc-refused",
+        "ns-newcomer-arrival-property-refused",
         "nt-tuition-to-spouse-in-nunavut-most-refused",
         "nu-tuition-to-spouse-other-refused",
         "pension-split-left-canada-refused-on",

@@ -36,6 +36,15 @@ states:
     credit: Form IT-112-R
     agency: New York State Department of Taxation and Finance
     site: tax.ny.gov
+    # Taxi prepares Form IT-201 for a resident all year and, from SUG-12313, Form IT-203 for a nonresident all year whose
+    # Forms W-2 report New York wages (its return below, nonresident.yaml): state.kind nonresident.
+    kinds: [resident, nonresident]
+    # The tax another state's credit for tax paid to New York counts, and the income it is on (Figures SUG-12306 §8; New
+    # Jersey's Schedule NJ-COJ, box 9a and line 1): Form IT-203's line 50, after New York's credits and before its
+    # payments, and line 31's New York State amount. A New York resident's IT-201 has no such tax: another state's
+    # credit is for a resident of that state.
+    creditTax: IT203.50
+    creditIncome: IT203.31s
     # AGI, taxable income, the taxes, payments and the balance, on the return of a New York resident (the person
     # preparing's on a joint return). No outcome line: RESULT.net (federal.yaml) counts New York's refund and amount
     # owed, as in 2025.
@@ -105,6 +114,70 @@ states:
       search: e-file).
       The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
       forms, filled in by Taxi) needs its approval.
+    # Form IT-203 for a nonresident all year (nonresident.yaml; Build SUG-12313, Figures SUG-12306): its own result lines,
+    # balance and outcome line (RESULT.net counts only Form IT-201's), its filing requirement, and its own words. Form
+    # IT-203 isn't out for 2026 (formsNotOut, forms.yaml), so Finish says only its disclosures and the worksheet its notes
+    # until a later build prints it; the forms of it that are out print (Form IT-203-B).
+    returns:
+      - name: New York nonresident
+        files: IT203.files
+        form: Form IT-203
+        joint: IT203.joint
+        required: IT203.required
+        # Line 45, the income percentage, is a ratio: the estimate and the worksheet show each of these lines as money.
+        result: [IT203.31, IT203.31s, IT203.46, IT203.59, IT203.66, IT203.68, IT203.70]
+        resultWhen:
+          IT203.31: &newYorkNonresident 'line.IT203.files == 1 and (person.role == "self" or line.IT203.joint == 0)'
+          IT203.31s: *newYorkNonresident
+          IT203.46: *newYorkNonresident
+          IT203.59: *newYorkNonresident
+          IT203.66: *newYorkNonresident
+          IT203.68: *newYorkNonresident
+          IT203.70: *newYorkNonresident
+        balance: { refund: IT203.68, owing: IT203.70 }
+        outcome: IT203.net
+        worksheet: [IT203.31, IT203.31s, IT203.46, IT203.59, IT203.66]
+        finish: >-
+          After them comes New York's Form IT-203, a nonresident's return, with Form IT-2 and, when some workdays were
+          outside New York State, Form IT-203-B: sign it and mail it to the New York State Department of Taxation and
+          Finance apart from the federal return (the worksheet gives the address), or file it with e-file software.
+          The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
+          forms, filled in by Taxi) needs its approval.
+        disclosures: >-
+          New York taxes a nonresident on the wages of work done in New York State: Taxi works them out from your Forms W-2
+          that show New York and, when some workdays were elsewhere, from your days on Form IT-203-B, and stops the return for
+          income New York allocates otherwise: a termination agreement, a covenant not to compete, stock options, restricted
+          stock or restricted stock units and stock appreciation rights (Form IT-203-F), commissions earned partly in New
+          York (by the volume of business), and pay for an earlier year's work when some of that job's workdays then or in
+          {year} were outside New York (by that year's workdays).
+        toDo:
+          alone: >-
+            New York: Form IT-203 comes after the federal forms, with Form IT-2 for your W-2s. Still to do by hand: your
+            social security number, your date of birth, your mailing address and your permanent home address outside New
+            York, the answers at items A to I that Taxi doesn't fill in, each dependent's details at item I, the employers'
+            addresses and identification numbers on Form IT-2, and, if you had living quarters in New York State (item H),
+            their addresses and your days in New York State on Form IT-203-B, Schedule B; then sign Form IT-203. Don't send
+            Forms W-2.
+          joint: >-
+            New York: Form IT-203 comes after the federal forms, with Form IT-2 for your W-2s. Still to do by hand: your
+            social security numbers, your dates of birth, your mailing address and your permanent home address outside New
+            York, the answers at items A to I that Taxi doesn't fill in, each dependent's details at item I, the employers'
+            addresses and identification numbers on Form IT-2, and, if you had living quarters in New York State (item H),
+            their addresses and the days in New York State (the higher of yours) on Form IT-203-B, Schedule B; then sign
+            Form IT-203 (both of you, or only the spouse with New York income when Form IT-203-C goes with it). Don't send
+            Forms W-2.
+        notes:
+          - line: IT203C.files
+            text: >-
+              New York: only one of you had New York source income, so only that spouse signs Form IT-203, and Form
+              IT-203-C goes with it, completed and signed by the other spouse (Form IT-203 instructions, item A).
+        mail: >-
+          Mail Form IT-203 to the New York State Department of Taxation and Finance, separately from the federal return:
+          with a payment (and Form IT-201-V), to State Processing Center, PO Box 15555, Albany NY 12212-5555; otherwise to
+          State Processing Center, PO Box 61000, Albany NY 12261-0001. Or file it online with e-file software (tax.ny.gov,
+          search: e-file).
+          The New York State Department of Taxation and Finance hasn't confirmed whether a return printed this way (its own
+          forms, filled in by Taxi) needs its approval.
 
 params:
   # NY-1: the rate cut (Ch. 59 of 2025, Part A). Each base is the printed base below it plus that bracket's tax, rounded

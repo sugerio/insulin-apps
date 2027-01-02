@@ -57,10 +57,13 @@ before you married or started living common-law. Until you answer, the move coun
 them stay on that return, also those that could have moved: Taxi doesn't split one return's receipts between you, which
 can lower what you save.
 
-In Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child for the
-two of you ($500 in Nova Scotia, $1,000 in Prince Edward Island). When your fees together are more than the limits of
-all your children, Taxi gives each return a share of them in proportion to its fees. A spouse in another province or
-territory doesn't share them. Count at most the limit for each child: Taxi checks only the total for all of them.
+In Quebec, Nova Scotia and Prince Edward Island, as in Yukon, a children's activity credit has one limit for each child
+for the two of you ($500 in Quebec, for the credit for children's activities on line 462 of the TP-1, point 25, and in
+Nova Scotia; $1,000 in Prince Edward Island). When both your returns are prepared here and your fees together are more
+than the limits of all your children, Taxi gives each return a share of them in proportion to its fees. A spouse in
+another province or territory doesn't share them. For each child, count at most the limit for the two of you, and enter
+on each return only the part it claims: Taxi checks only the total for all of them. If your spouse's return isn't
+prepared here, what they claim counts in the same limit, and Taxi can't see it.
 
 Child care (Form T778) is claimed by whichever of you and a supporting person of the child has the lower net income.
 Your spouse or common-law partner is one only if you lived together at some time in the year and again at some time in
@@ -408,6 +411,63 @@ asked: a split with the late spouse's final return isn't handled for them, so do
 made one. In Quebec, someone widowed on December 31 is also asked whether their spouse or partner died in the year while
 they were living together: Revenu Québec then counts that spouse on the survivor's TP-1, which Taxi doesn't prepare yet
 (see "Quebec: a spouse who died, dependent children, the impairment amount and living alone", above).
+
+## The low-income tax reduction after a spouse or partner died (Newfoundland and Labrador, Nova Scotia, New Brunswick)
+
+In Newfoundland and Labrador, Nova Scotia and New Brunswick, the low-income tax reduction (Form NL428, NS428 or NB428)
+is worked out on the family's adjusted income: your net income and your spouse's or common-law partner's. If your
+spouse or partner died in the year and you were living together then (not apart for 90 days or more because your
+relationship broke down), they still count for it: their net income for the year is added to yours, and the
+reduction's amount for a spouse or partner applies, with Newfoundland and Labrador's family threshold, in place of
+the amount for an eligible dependant. Nova Scotia counts them only if they were resident in Nova Scotia on the day
+they died. This can raise the reduction or end it, depending on their income. It is claimed once, on your return or
+on their final return; in Newfoundland and Labrador, and in New Brunswick if they were resident there on the day they
+died, the final return can claim the part your return doesn't use.
+
+In Taxi, Personal info asks a resident of Newfoundland and Labrador, Nova Scotia or New Brunswick who was widowed on
+December 31 whether their marital status changed in the year from married or living common-law (Schedule 5's box
+55220), where the reduction with such a spouse or partner could be more than $0. After a yes, Credits asks whether you
+were living together when they died, in Nova Scotia whether they were resident there on the day they died, and their
+net income for the year.
+Taxi claims the reduction on your return: Finish says it can't also be claimed on their final return and, in
+Newfoundland and Labrador and New Brunswick, names what that return may still claim. Where the reduction would be $0
+with them at any income, nothing is asked.
+
+## The low-income tax reduction of someone who moved to or from Canada (Newfoundland and Labrador, Nova Scotia, New Brunswick, Prince Edward Island)
+
+The low-income tax reductions of Newfoundland and Labrador, Nova Scotia, New Brunswick and Prince Edward Island (Forms
+NL428, NS428, NB428 and PE428) are only for someone who was resident in the province on December 31. Someone who left
+Canada during the year and didn't come back before it ended isn't, so they can't claim it, though their province's tax
+is still worked out. Someone who came to live in Canada during the year is, and so is someone who left and came back
+before the year ended. In New Brunswick and Prince Edward Island, the part of the reduction one spouse or common-law
+partner doesn't use goes to the other only if they were resident in the province on December 31 too; in Newfoundland
+and Labrador it can go to a spouse or partner who left Canada.
+
+Nova Scotia and Prince Edward Island count the income of someone who didn't live in Canada all year as if they had:
+their net world income for the year, line 23600 of their return plus their net income from outside Canada while they
+weren't resident (Nova Scotia Income Tax Act, s. 35(2); Prince Edward Island Income Tax Act, s. 32(6)). This is so for
+you and for your spouse or partner, so each net income in the family's adjusted income (NS428 line 65, PE428 line 68,
+in each spouse's column) can be more than their line 23600, and the reduction smaller, though the forms themselves say
+line 23600. In Nova Scotia, a spouse or partner who died in the year counts the same way.
+
+Newfoundland and Labrador's Act has no such rule, so its reduction takes line 23600. New Brunswick's borrows the federal
+definition of adjusted income for the GST/HST credit, which counts world income for someone who didn't live in Canada
+all year; whether that part comes with it isn't settled. Taxi follows the CRA's Form NB428 and its New Brunswick guide,
+which take line 23600 from both returns; the other reading would give a newcomer with income from abroad a smaller
+reduction.
+
+In Taxi, Personal info asks a resident of one of these provinces who moved to or from Canada whether they were a
+resident of Canada on December 31, where the reduction would be more than $0: until you answer, the reduction isn't
+worked out. Taxi gives it to the spouse who is eligible; someone who answers No claims none of their own. When both
+spouses' returns are prepared here and they live in the same province, the one with less of the province's tax isn't
+asked once the other is known to have been resident on December 31 (they lived in Canada all year, or answered Yes),
+unless, in New Brunswick and Prince Edward Island, some of the reduction is left for them: their answer would change
+nothing. In Nova Scotia and Prince Edward Island, it takes the world income from your income for the rest of the year, which Personal
+info asks, less the part of it reported on this return, and Finish and the worksheet say that line 65 or 68 holds it.
+Someone who moved and sold real estate or shares in the year is asked, where that reduction would be more than $0,
+whether any of it was owned on the day they came to live in Canada: its gain is measured from its value that day, which
+Taxi doesn't work out as if they had lived here all year yet, so after a Yes the reduction isn't worked out and Finish
+says so.
 
 ## Crypto-assets
 
@@ -1053,8 +1113,9 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   the pension and retirement income exclusions, the exemptions, medical expenses, the property tax deduction or credit,
   the college deductions, and the earned income tax credit, the child and dependent care credit and the Child Tax
   Credit, printed on the Division of Taxation's own forms. A resident whose wages another state taxed (a part-year resident's, of the months lived in New Jersey) gets Schedule NJ-COJ, New Jersey's
-  credit for that state's tax, worked out from the tax and the income the other state's return shows, which Taxi asks
-  for, as it doesn't prepare that return yet, with whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
+  credit for that state's tax, worked out from the tax and the income the other state's return shows: for New York, the
+  Form IT-203 Taxi prepares for a nonresident (or, when it refuses it or doesn't prepare it, the two amounts Taxi asks for); for another state, the two amounts Taxi asks for, as it doesn't prepare that return yet;
+  and Taxi asks whether that state taxed income other than wages; Pennsylvania wages are taxed by New Jersey alone under the two states'
   agreement, with no credit, and Taxi names Pennsylvania's refund of any Pennsylvania tax withheld. Someone who moved into or out of New Jersey in 2026 gets the NJ-1040 for the months they lived there, with only the
   income they received while a resident, which Taxi asks for, and its exemptions, deductions and credits prorated by
   those months (a month counting with 15 days or more). Someone who lived in another state and earned wages in New
@@ -1064,7 +1125,7 @@ Departments of Revenue's forms or the Delaware Division of Revenue's, the Distri
   someone outside New Jersey on December 31 only when a W-2 of theirs, or of their spouse's filing jointly, reports New
   Jersey wages or tax. A couple filing jointly, one a New Jersey resident all year and the other living in another state
   all year, chooses their New Jersey return: Taxi prepares the resident's separate NJ-1040, not the joint one that taxes
-  them both as residents. A Pennsylvania resident's New Jersey wages aren't taxed by New Jersey under the agreement, and
+  them both as residents. A married couple who both lived outside New Jersey all of 2026 and filed a joint federal return, only one of them with New Jersey income, chooses between a separate NJ-1040NR for that spouse, with income and exemptions as if they had filed separate federal returns, and a joint NJ-1040NR with both incomes in column A, when that spouse is the one preparing the return: either can cost less, Taxi prepares the one they choose, and it says when the other would cost less, where it can work that out from what they entered. When the spouse with New Jersey income is the other one, Taxi prepares the joint NJ-1040NR and, where the separate one could cost less, says it is also allowed. Taxi doesn't prepare the separate one when they claim dependants, live in a community property state, have interest or dividends from accounts they hold together, or the other spouse has business income or sales. Someone who moved into or out of New Jersey gets, on the NJ-1040NR for the months they lived elsewhere, the medical expenses they paid in those months, and the NJBEST, NJCLASS and tuition deductions prorated by those months. A Pennsylvania resident's New Jersey wages aren't taxed by New Jersey under the agreement, and
   Taxi names the NJ-1040NR that gets back any New Jersey tax withheld, with the signed Statement of NJ Nonresidency. It doesn't prepare
   a part-year resident's business, sales, pensions or retirement income exclusion, two New Jersey periods in one year, a
   part-year resident's child care or Child Tax Credit when the Division's instructions leave its amount unclear, an

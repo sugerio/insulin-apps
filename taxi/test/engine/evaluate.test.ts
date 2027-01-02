@@ -1069,3 +1069,73 @@ describe("the 2025 rules", () => {
     });
   });
 });
+
+// anyYounger (FTB 3532's youngest who qualifies, SUG-9232): a dependant's line reads the younger ones' lines youngest
+// first, the same birth date keeping the year's order, and reads no further than the first that is 1.
+describe("anyYounger, in a line for each dependant", () => {
+  const youngest = loadRuleSet(
+    compileRules(
+      [
+        {
+          dir: "rules/xx/2025",
+          files: [
+            { path: "rules/xx/2025/year.yaml", data: { country: "xx", year: 2025, filingUnit: "person", extends: null, result: ["R.chosen"] } },
+            {
+              path: "rules/xx/2025/a.yaml",
+              data: {
+                lines: {
+                  "D.passes": { each: "dependant", label: "Passes", formula: "if(dependant.answer.passes, 1, 0)" },
+                  "D.chosen": { each: "dependant", label: "The youngest who passes", formula: "if(anyYounger(return.dependants.D.passes) == 1, 0, line.D.passes)" },
+                  "R.chosen": { label: "Chosen", formula: "sum(dependants.D.chosen)" },
+                },
+                questions: { passes: { type: "boolean", ask: "Passes", dependant: true } },
+              },
+            },
+          ],
+        },
+      ],
+      () => "test",
+    ),
+  );
+  const family = (answers: Record<string, boolean | undefined>) => ({
+    year: 2025,
+    people: [{ id: "a", name: "Alex", role: "self" as const, birthDate: "1980-04-02", province: "ON" }],
+    family: {
+      maritalStatus: "single",
+      // In the year's order: the eldest, two born the same day, and the youngest.
+      dependants: [
+        { id: "d1", name: "Eldest", birthDate: "2010-03-01" },
+        { id: "d2", name: "First twin", birthDate: "2015-06-01" },
+        { id: "d3", name: "Second twin", birthDate: "2015-06-01" },
+        { id: "d4", name: "Youngest", birthDate: "2020-01-01" },
+      ].map((each) => ({ ...each, answers: answers[each.id] === undefined ? {} : { passes: answers[each.id]! } })),
+    },
+    answers: {},
+    slips: [],
+  });
+  const chosen = (answers: Record<string, boolean | undefined>) => {
+    const evaluation = new Evaluation(youngest, family(answers));
+    return ["d1", "d2", "d3", "d4"].map((id) => evaluation.line(id, "D.chosen").value?.toString() ?? null);
+  };
+  const asked = (answers: Record<string, boolean | undefined>) =>
+    new Evaluation(youngest, family(answers))
+      .result()
+      .dependants.filter((each) => each.questions.includes("passes"))
+      .map((each) => each.dependantId);
+
+  it("chooses the youngest whose line is 1, the same birth date keeping the year's order", () => {
+    expect(chosen({ d1: true, d2: true, d3: true, d4: true })).toEqual(["0", "0", "0", "1"]);
+    expect(chosen({ d1: true, d2: true, d3: true, d4: false })).toEqual(["0", "1", "0", "0"]);
+    expect(chosen({ d1: true, d2: false, d3: true, d4: false })).toEqual(["0", "0", "1", "0"]);
+    expect(chosen({ d1: true, d2: false, d3: false, d4: false })).toEqual(["1", "0", "0", "0"]);
+    expect(chosen({ d1: false, d2: false, d3: false, d4: false })).toEqual(["0", "0", "0", "0"]);
+  });
+
+  it("asks an older one only once every younger one's line is 0, and waits for a younger one's answer", () => {
+    expect(asked({})).toEqual(["d4"]);
+    expect(asked({ d4: true })).toEqual(["d4"]);
+    expect(asked({ d4: false })).toEqual(["d2", "d4"]);
+    expect(asked({ d4: false, d2: false })).toEqual(["d2", "d3", "d4"]);
+    expect(chosen({ d4: false })).toEqual([null, null, null, "0"]);
+  });
+});

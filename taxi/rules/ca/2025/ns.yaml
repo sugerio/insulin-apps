@@ -299,20 +299,42 @@ lines:
     formula: "max(0, line.NS428.60 - line.NS428.63)"
   # The low-income tax reduction is the family's: one spouse claims it, and it can't move to the other. The app claims
   # it on the return with more Nova Scotia tax to reduce (with equal tax, the higher net income, then the person preparing).
+  # A spouse or partner who died in {year}, whom you were living with and who was resident in Nova Scotia on the day they
+  # died, is your qualified relation (NS ITA 35(1)(d)): their net income for the year is added, and so is line 72, but not
+  # line 73, which is only without one (35(4)(c)), so the child it was claimed for stays in line 75's count (35(4)(d)).
+  # Asked only where the reduction with them, at an income of $0, would be more than $0 (NS.lateSpousePossible), on your
+  # income as line 70 counts it (35(2): your net world income if you didn't live in Canada all year). It reads the age and
+  # parent test itself, not NS.claimsReduction, which reads the December 31 test (NS.eligible): that test reads the
+  # reduction, and so whether a late spouse counts.
+  NS.lateSpousePossible:
+    label: Your Nova Scotia low-income tax reduction would be more than $0 with a spouse or partner who died in {year}, at an income of $0 (1 for yes)
+    formula: >-
+      if((person.age >= 19 or family.childrenUnder19 > 0) and min(param.nsTaxReductionMax, 2 * param.nsTaxReductionEach)
+      + param.nsTaxReductionChild * family.childrenUnder19
+      - round(max(0, line.RES.worldIncome - param.nsTaxReductionBase) * param.nsTaxReductionRate, 2) > 0, 1, 0)
+    source: "NS428 lines 70 to 84 with a qualified relation: lines 71 and 72, line 75 for every child born in {year-18} or later, and your net income alone on line 70 (your net world income if you didn't live in Canada all of {year}, NS ITA 35(2))"
+  NS.lateSpouse:
+    label: Your spouse or partner who died in {year} counts for your Nova Scotia low-income tax reduction (1 for yes)
+    formula: "if(line.HH.lateSpouse == 1, if(answer.lateSpouseInNovaScotia == \"yes\", 1, 0), 0)"
+    source: "NS ITA 35(1)(d): a cohabiting spouse or common-law partner who died in {year} and was resident in Nova Scotia on the day they died"
+  # The income of someone who didn't live in Canada all year is what it would have been had they lived here all year (NS
+  # ITA 35(2)): their net world income for the year, yours (RES.worldIncome) and your spouse's (HH.spouseWorldIncome), in
+  # place of line 23600 on lines 65 to 70 (figures, SUG-11565 §1, §2). For everyone else it is line 23600. A late
+  # spouse's income is formerSpouseIncome, whose help asks for their net world income for the year in Nova Scotia.
   NS428.70:
     label: Adjusted family income
-    formula: "line.T1.23600 + if(line.HH.partner == 1, line.HH.spouseNetIncome, 0)"
-    source: "NS428 lines 65 to 70: both net incomes. The UCCB and RDSP amounts aren't handled"
+    formula: "line.RES.worldIncome + if(line.HH.partner == 1, line.HH.spouseWorldIncome, if(line.NS.lateSpouse == 1, answer.formerSpouseIncome, 0))"
+    source: "NS428 lines 65 to 70: both net incomes, or yours and that of your spouse or partner who died in {year} (NS ITA 35(1)(a), (d)), each as if resident in Canada all year: net world income for someone who didn't live in Canada all of {year} (NS ITA 35(2)). The UCCB and RDSP amounts aren't handled"
   NS428.74:
     label: Basic, spouse and eligible dependant reductions
     formula: >-
-      min(param.nsTaxReductionMax, param.nsTaxReductionEach + if(line.HH.partner == 1, param.nsTaxReductionEach, 0)
-      + if(line.HH.partner == 0 and line.NS428.16 > 0, param.nsTaxReductionEach, 0))
-    source: "NS428 lines 71 to 74: $300 each, up to $600; line 73, for an eligible dependant, only without a spouse or partner (line 72), as NS s.35(4)(c)"
+      min(param.nsTaxReductionMax, param.nsTaxReductionEach + if(line.HH.partner == 1 or line.NS.lateSpouse == 1, param.nsTaxReductionEach, 0)
+      + if(line.HH.partner == 0 and line.NS.lateSpouse == 0 and line.NS428.16 > 0, param.nsTaxReductionEach, 0))
+    source: "NS428 lines 71 to 74: $300 each, up to $600; line 72 for a spouse or partner (one who died in {year} counts, NS s.35(1)(d)); line 73, for an eligible dependant, only without one, as NS s.35(4)(c)"
   NS428.75:
     label: Reduction for dependent children
-    formula: "param.nsTaxReductionChild * max(0, family.childrenUnder19 - if(line.HH.partner == 0 and line.NS428.16 > 0, line.ED.under19, 0))"
-    source: "NS428 line 75: ${param.nsTaxReductionChild} for each child born in {year-18} or later, other than the one claimed on line 73 (taken out only when line 73 is claimed for one of them)"
+    formula: "param.nsTaxReductionChild * max(0, family.childrenUnder19 - if(line.HH.partner == 0 and line.NS.lateSpouse == 0 and line.NS428.16 > 0, line.ED.under19, 0))"
+    source: "NS428 line 75: ${param.nsTaxReductionChild} for each child born in {year-18} or later, other than the one claimed on line 73 (taken out only when line 73 is claimed for one of them, NS s.35(4)(d))"
   NS428.76:
     label: Nova Scotia tax reductions
     formula: "line.NS428.74 + line.NS428.75"
@@ -320,17 +342,42 @@ lines:
     label: Nova Scotia tax reduction clawback
     formula: "round(max(0, line.NS428.70 - param.nsTaxReductionBase) * param.nsTaxReductionRate, 2)"
     source: "NS428 lines 79 to 83: 5% of adjusted family income over $15,000"
+  # The reduction is only for someone resident in Nova Scotia on December 31 (NS ITA 35(1)(b); 5003-PC): someone who left
+  # Canada in {year} gets none (figures, SUG-11565 §5). Taxi's province is the one lived in on December 31, or on the day
+  # of leaving, so a part-year resident is asked whether they were resident in Canada on December 31 (residentDec31),
+  # only where the family's reduction, before this test and before choosing who claims it, is more than $0.
+  NS.familyReduction:
+    label: The family's Nova Scotia low-income tax reduction, before the December 31 test and the choice of who claims it
+    formula: "max(0, line.NS428.76 - line.NS428.83)"
+    source: "NS428 line 78 less line 83"
+  NS.eligible:
+    label: Resident in Nova Scotia on December 31, {year}, for the low-income tax reduction (1 for yes)
+    formula: "if(person.residentAllYear or line.NS.familyReduction == 0, 1, if(answer.residentDec31, 1, 0))"
+    source: "NS ITA 35(1)(b): an eligible individual is resident in the Province on December 31st. Asked only of someone who moved to or from Canada in {year}, where the reduction would be more than $0"
+  # A couple claims it on one return: the spouse who is eligible, or with both eligible, the one with more Nova Scotia tax
+  # to reduce. With neither eligible, neither claims it. The spouse with less tax reads the other's December 31 first, so
+  # they are asked their own only when the other isn't eligible: otherwise their answer changes nothing.
   NS.claimsReduction:
     label: This return claims the family's low-income tax reduction (1 for yes)
     formula: >-
       if(person.age >= 19 or line.HH.partner == 1 or family.childrenUnder19 > 0,
-      if(line.HH.partner == 1 and family.partnerInYear and spouse.person.province == "NS"
-      and (spouse.line.NS428.64 > line.NS428.64 or (spouse.line.NS428.64 == line.NS428.64
-      and (spouse.line.T1.23600 > line.T1.23600 or (spouse.line.T1.23600 == line.T1.23600 and person.role == "spouse")))), 0, 1), 0)
-    source: "Nova Scotia low-income tax reduction: for someone 19 or older, with a spouse or partner, or a parent; a couple claims it on one return"
+      if(line.HH.partner == 1 and family.partnerInYear and spouse.person.province == "NS",
+      if(spouse.line.NS428.64 > line.NS428.64 or (spouse.line.NS428.64 == line.NS428.64
+      and (spouse.line.T1.23600 > line.T1.23600 or (spouse.line.T1.23600 == line.T1.23600 and person.role == "spouse"))),
+      if(spouse.line.NS.eligible == 1, 0, line.NS.eligible), line.NS.eligible), 1), 0)
+    source: "Nova Scotia low-income tax reduction: for someone 19 or older, with a spouse or partner, or a parent, resident in Nova Scotia on December 31 (NS ITA 35(1)(b)); a couple claims it on one return (35(5))"
+  # A sale of property owned on arriving in Canada in {year} is refused (federal.yaml RES.soldOnArrival): its gain on line
+  # 23600 is measured from the property's value that day (ITA 128.1(1)), which income as if resident all year doesn't
+  # suppose, and the Act doesn't say which cost it takes (figures, SUG-11565 §2). Asked only where the reduction would
+  # be more than $0, of each spouse whose income the family's counts.
   NS428.84:
     label: Nova Scotia low-income tax reduction
-    formula: "if(line.NS.claimsReduction == 1, max(0, line.NS428.76 - line.NS428.83), 0)"
+    formula: >-
+      if(line.NS.claimsReduction == 1 and line.NS.eligible == 1,
+      if(line.NS.familyReduction > 0 and (line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1)),
+      unsupported("Nova Scotia's low-income tax reduction for someone who sold in {year} property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet: it counts your income, and your spouse's or partner's, as if you had lived in Canada all year (Nova Scotia Income Tax Act, s. 35(2)), and a gain on that property is measured from its value the day you arrived"),
+      line.NS.familyReduction), 0)
+    source: "NS428 line 84: line 78 less line 83, on the return that claims it, for someone resident in Nova Scotia on December 31 (NS ITA 35(1)(b))"
   NS428.85:
     label: Nova Scotia tax after the low-income tax reduction
     formula: "max(0, line.NS428.64 - line.NS428.84)"

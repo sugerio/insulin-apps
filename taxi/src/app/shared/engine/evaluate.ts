@@ -376,6 +376,18 @@ export class Evaluation {
         const node = this.node(key);
         return { id, label: this.rules.lines.get(id)!.label, value: display(node.value), status: node.status };
       });
+      // A result line whose `resultWhen` isn't worked out yet asks what that reads, so it shows once answered: a
+      // nonresident's return waiting on where the person lived (stateKind), when no return of theirs asks it.
+      for (const when of this.rules.resultWhen.values()) {
+        const reads: string[] = [];
+        if (this.formula(when, person.id, reads, []).value === null) for (const key of reads) walk(key);
+      }
+      // A nonresident's return of a state that prepares no part-year resident's return turns on where the person lived
+      // once they have its wages (stateKind): those questions stay asked once answered, so a move from New York that
+      // left out the IT-203 can be changed where no return of theirs asks them (a Floridian's).
+      for (const state of this.rules.states) {
+        if (state.kinds.includes("nonresident") && !state.kinds.includes("partYear")) walk(this.key(person.id, ["state", "kind"], state.code));
+      }
       // A form to add or a note changes the return too: the questions they read are asked, as a result line's are.
       for (const each of [...this.rules.formsToAdd, ...this.rules.notes]) {
         const reads: string[] = [];
@@ -625,8 +637,9 @@ export class Evaluation {
    * lines worked out for someone who doesn't file it (Pennsylvania's tax forgiveness reads a spouse's PA-40 lines) keep
    * reading that person's own state's. Only a couple filing jointly reads the spouse's: on separate returns, each reads
    * their own. A kind of a state that prepares a part-year resident's return reads where the person lived (RESIDENCE), so
-   * it is one of the line's inputs (`reads`): its questions are asked, and Explain shows it. Any other kind reads no answer
-   * and refuses nothing, and chooses the instance alone.
+   * it is one of the line's inputs (`reads`): its questions are asked, and Explain shows it. Any other kind reads no
+   * answer and refuses nothing where it chooses the instance alone (a nonresident's reads where they lived only once it
+   * would be one, through its wages: stateKind).
    */
   private instanceFor(personId: string, code: string, reads?: string[]): string | undefined {
     const provinceOf = (id: string) => this.input.people.find((each) => each.id === id)?.province ?? undefined;
@@ -802,7 +815,10 @@ export class Evaluation {
    * who lived outside the United States on December 31 files none. Whether they must file it is the state's own
    * `required` line; a kind it doesn't prepare stays refused on the person's own state's return (state-returns.yaml). A
    * part-year resident's, where Taxi prepares one, is in a state they lived in for part of the year, not all of it (where
-   * they lived, RESIDENCE: state.days), the state they lived in on December 31 too (SUG-12314).
+   * they lived, RESIDENCE: state.days), the state they lived in on December 31 too (SUG-12314). Where it doesn't, they
+   * were its resident for a time, not a nonresident: none, as for a couple filing jointly in one state either of whom
+   * was, and the state's part-year resident return is named as one Taxi doesn't prepare (print.ts otherStateWages; Taxi
+   * Lead, SUG-14401).
    */
   private stateKind(person: EngineInput["people"][number], code: string): Node {
     const state = this.rules.states.find((each) => each.code === code);
@@ -827,7 +843,25 @@ export class Evaluation {
     const key = this.key(person.id, ["line", ...splitLine(STATE_WAGES_LINE)], code);
     const wages = this.node(key);
     if (wages.value === null) return { ...MISSING, label, reads: [...reads, key] };
-    return kind((wages.value as Dec).isPositive() ? "nonresident" : "none", [key], wages.status);
+    if (!(wages.value as Dec).isPositive()) return kind("none", [key], wages.status);
+    reads.push(key);
+    status = worst(status, wages.status);
+    // Where they lived is read only for someone this would be a nonresident's return of, who is asked it on that return
+    // anyway (ST.scopeResidency): an answer not given yet leaves the kind missing, never 0 days. A state that prepares a
+    // part-year resident's return has counted their days already, and takes a couple's itself. A spouse who lived in
+    // another state on December 31 isn't read: that joint return is refused (ST.scopeSpouse).
+    const other = this.input.family.filingStatus === "joint" ? this.input.people.find((each) => each.id !== person.id) : undefined;
+    const spouse = other !== undefined && other.province === person.province ? other : undefined;
+    for (const each of state.kinds.includes("partYear") ? [] : spouse === undefined ? [person] : [person, spouse]) {
+      const daysKey = this.key(each.id, ["state", "days"], code);
+      const days = this.node(daysKey);
+      reads.push(daysKey);
+      if (days.value === null) return { ...MISSING, label, reads };
+      status = worst(status, days.status);
+      const lived = Number((days.value as Dec).toString());
+      if (lived > 0 && lived < daysInYear(this.input.year)) return kind("none");
+    }
+    return kind("nonresident");
   }
 
   /**
@@ -981,6 +1015,29 @@ export class Evaluation {
           if (node.value === null) return MISSING;
           const issuers = new Set((node.items ?? []).filter((item) => !item.value.isZero()).map((item) => item.issuer!.trim().toLowerCase()));
           return { value: Dec.of(issuers.size), status: node.status };
+        }
+        if (formula.name === "anyYounger") {
+          // The dependants on this one's return who are younger (a later birth date, or the same one and before it in the
+          // year's order, as forms.ts lists a table's youngest first), youngest first: each one's line is read only while
+          // none read before it is 1, so an older one's questions wait for the younger ones'.
+          const id = (formula.args[0] as Extract<Formula, { kind: "ref" }>).path.slice(2).join(".");
+          const self = this.input.family.dependants.find((each) => each.id === personId);
+          if (self === undefined) throw new EngineError("ENGINE_RULES", "anyYounger is read in a line for each dependant");
+          const claimed = this.dependantsOf(self.claimedBy ?? this.selfId());
+          const at = claimed.indexOf(self);
+          const younger = claimed
+            .filter((each, index) => each.birthDate > self.birthDate || (each.birthDate === self.birthDate && index < at))
+            .sort((one, two) => (one.birthDate === two.birthDate ? 0 : one.birthDate < two.birthDate ? 1 : -1));
+          const statuses: Status[] = [];
+          for (const each of younger) {
+            const key = `${each.id}:line.${id}`;
+            reads.push(key);
+            const node = this.node(key);
+            if (node.value === null) return MISSING;
+            statuses.push(node.status);
+            if (node.value instanceof Dec && node.value.eq(1)) return { value: Dec.of(1), status: worst(...statuses) };
+          }
+          return { value: Dec.of(0), status: worst(...statuses) };
         }
         if (formula.name === "sumBefore") {
           // The return's list of a dependant line holds one value per dependant on it, in the year's order: the values
@@ -1136,9 +1193,12 @@ export class Evaluation {
   /**
    * The hook through which a state's credit for tax paid to another state reads that state's tax (otherStateTax) or the
    * income it taxed (otherStateIncome; rules.ts StateReturn.creditHook): the line the other state's entry names, worked
-   * out on the person's return of that state, when Taxi prepares one for them (state.kind there isn't "none") and doesn't
-   * refuse it; otherwise the entry the credit's form asks for it, read only then, so it is asked only where it counts,
-   * and missing until it is answered (never a 0 assumed). Whether Taxi refuses that return is read once, from its tax
+   * out on the person's return of that state, when Taxi prepares one for them (state.kind there isn't "none", or a return
+   * of that state is worked out on their side though it is "none": a joint one, as New York's Form IT-203 of a couple
+   * where only the spouse had New York wages, its `files` line 1) and doesn't refuse it; otherwise the entry the credit's
+   * form asks for it, read only then, so it is asked only where it counts, and missing until it is answered (never a 0
+   * assumed). While that kind isn't worked out yet (where the person lived, not given yet: stateKind), neither is read:
+   * the credit waits on it, and asks what it waits on. Whether Taxi refuses that return is read once, from its tax
    * line (which reads its refusals: rules.ts checkRuleSet), for the tax and the income alike, so a refused return gives
    * neither. Two returns whose credits read each other's tax wait on each other: that is refused on both, with the states
    * named, as no order of the states is assumed.
@@ -1155,7 +1215,8 @@ export class Evaluation {
       this.hooks.push(taxKey);
       try {
         const kind = this.node(kindKey).value;
-        if (kind !== null && kind !== "none") {
+        if (kind === null) return MISSING;
+        if (kind !== "none" || this.filesReturnOf(personId, other.code, reads)) {
           const tax = this.node(taxKey);
           // The tax line decides which is read, the line or the entry: it is read either way.
           reads.push(taxKey);
@@ -1180,6 +1241,18 @@ export class Evaluation {
       }
     }
     return this.formula(formula.args[1]!, personId, reads, notes, state);
+  }
+
+  /** Whether a return of the state is worked out on the person's side (one of its returns' `files` lines is 1). */
+  private filesReturnOf(personId: string, code: string, reads: string[]): boolean {
+    return this.rules.states
+      .filter((each) => each.code === code)
+      .some((each) => {
+        const key = this.key(personId, ["line", ...splitLine(each.files)]);
+        reads.push(key);
+        const files = this.node(key).value;
+        return files !== null && (files as Dec).eq(1);
+      });
   }
 
   /** Whether a value, or one it read, says why it isn't worked out (an unsupported() reason). */

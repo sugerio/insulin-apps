@@ -101,7 +101,7 @@ const ALWAYS_ZERO: Record<string, string> = {
   "ST.scopeResidency": "a part-year resident or nonresident of the state: zero, or says so",
   "ST.scopeOtherState": "wages or state tax withheld for another state: zero, or says so",
   "ST.scopeCanadianWages": "a Canadian employer's wages on a return that takes wages from Forms W-2 alone: zero, or says so",
-  "ST.nonresident": "a state return that is a nonresident's (SUG-12310): no state Taxi prepares has one yet, so zero (test/engine/state-machinery.test.ts, with Yarrow)",
+  "ST.nonresident": "a state return that is a nonresident's (SUG-12310): read for the person's state on December 31, a resident's, it is zero; New York's Form IT-203 (SUG-12313) reads its own (us-2026 ny-nr-*.json; test/engine/state-machinery.test.ts, with Yarrow)",
 };
 for (const [id, why] of Object.entries(stateAlwaysZero())) {
   if (id in ALWAYS_ZERO) throw new Error(`${id} is both in ALWAYS_ZERO and in a state's fixture: keep it in the fixture`);
@@ -271,6 +271,12 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       "US.spouseSaver5",
       "US.spouseSaver6",
       "S3.4",
+      // FTB 3532 (SUG-9232): lines 3a, 3b and 4 of someone 19 or older or with income, and line 5's half days with a
+      // spouse in the home: non-zero in us-2026's ca-hoh-*.json; 2025's figures cases are run in its PR (SUG-9177 §5).
+      "DEP.f3532SpouseInHome",
+      "F3532.3a",
+      "F3532.3b",
+      "F3532.4",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are us-2026's",
   },
@@ -307,6 +313,15 @@ const NOT_YET: Record<string, { lines: RegExp; why: string }> = {
       // qc-work-premium-student-parent.json, qc-adapted-work-premium-full-time-student.json and
       // qc-work-premium-couple-student-spouse.json; 2025's cases carry the new answers.
       "QCP.student",
+      // The NL, NS and NB low-income tax reductions with a spouse or partner who died in the year (SUG-11567): ca-2026's
+      // nl-survivor-low-income-reduction.json, ns-survivor-low-income-reduction*.json and
+      // nb-survivor-low-income-reduction.json; 2025's are tested a year back in ca-late-spouse-reduction.test.ts.
+      "HH.lateSpouse",
+      "NS.lateSpouse",
+      // Nova Scotia's and Prince Edward Island's reductions refuse a sale of property owned on coming to live in Canada in
+      // the year (SUG-11940): ca-2026's ns-newcomer-arrival-property-refused.json; 2025's are tested a year back in
+      // ca-part-year-reduction.test.ts.
+      "RES.soldOnArrival",
     ),
     why: "lines 2026 shares with 2025, whose golden cases are ca-2026's",
   },

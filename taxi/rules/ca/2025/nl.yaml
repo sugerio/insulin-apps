@@ -361,17 +361,30 @@ lines:
   # The low-income tax reduction is the family's: one spouse claims it, and the other claims what it leaves unused
   # (line 86). The spouse with more Newfoundland and Labrador tax claims it, so the least of it goes unused; a tie
   # goes to the higher net income, then the older spouse, then the person preparing. A spouse who lives in another
-  # province can't claim it, and a spouse whose return isn't prepared here is taken not to.
+  # province can't claim it, and a spouse whose return isn't prepared here is taken not to. It is only for someone
+  # resident in Newfoundland and Labrador on December 31 (NL ITA 21.1(1)(b); 5001-PC): someone who left Canada in {year}
+  # gets none, so their spouse claims it if eligible (figures, SUG-11565 §5). Unlike New Brunswick and Prince Edward
+  # Island, what is left of it may go to a spouse who isn't eligible (21.1(4)), so line 86 stays as it is. Taxi's province
+  # is the one lived in on December 31, or on the day of leaving, so a part-year resident is asked whether they were
+  # resident in Canada on December 31 (residentDec31), only where the family's reduction, before this test and before
+  # choosing who claims it, is more than $0, and their answer changes who claims it (the spouse with less tax, only when
+  # the other isn't eligible). The income stays line 23600: the Act has no rule like Nova Scotia's 35(2)
+  # (figures, SUG-11565 §4).
+  NL.eligible:
+    label: Resident in Newfoundland and Labrador on December 31, {year}, for the low-income tax reduction (1 for yes)
+    formula: "if(person.residentAllYear or line.NL.familyReduction == 0, 1, if(answer.residentDec31, 1, 0))"
+    source: "NL ITA 21.1(1)(b): an eligible individual is resident in the province on December 31. Asked only of someone who moved to or from Canada in {year}, where the reduction would be more than $0"
   NL.claimsReduction:
     label: This return claims the family's Newfoundland and Labrador low-income tax reduction (1 for yes)
     formula: >-
       if(line.HH.partner == 0 or not family.partnerInYear, 1,
       if(spouse.person.province != "NL", 1,
-      if(line.NL428.85 != spouse.line.NL428.85, if(line.NL428.85 > spouse.line.NL428.85, 1, 0),
+      if(if(line.NL428.85 != spouse.line.NL428.85, if(line.NL428.85 > spouse.line.NL428.85, 1, 0),
       if(line.T1.23600 != spouse.line.T1.23600, if(line.T1.23600 > spouse.line.T1.23600, 1, 0),
       if(person.age != spouse.person.age, if(person.age > spouse.person.age, 1, 0),
-      if(person.role == "self", 1, 0))))))
-    source: "NL428 lines 86 to 108: you and your spouse decide who claims the reduction for your family"
+      if(person.role == "self", 1, 0)))) == 1,
+      line.NL.eligible, if(spouse.line.NL.eligible == 1, 0, line.NL.eligible))))
+    source: "NL428 lines 86 to 108: you and your spouse decide who claims the reduction for your family; only someone resident in Newfoundland and Labrador on December 31 can (NL ITA 21.1(1)(b))"
   NL428.86:
     label: Unused low-income tax reduction from your spouse or common-law partner
     formula: "if(line.NL.claimsReduction == 1, 0, spouse.line.NL428.108)"
@@ -379,35 +392,48 @@ lines:
   NL428.87:
     label: Newfoundland and Labrador tax after your spouse's unused reduction
     formula: "max(0, line.NL428.85 - line.NL428.86)"
+  # A spouse or partner who died in {year}, whom you were living with, is your qualified relation (NL ITA 21.1(1)(c)):
+  # their net income for the year is added, and the family amount and threshold apply (federal.yaml HH.lateSpouse). Asked
+  # only where the reduction with them, at an income of $0, would be more than $0 (NL.lateSpousePossible).
+  NL.lateSpousePossible:
+    label: Your Newfoundland and Labrador low-income tax reduction would be more than $0 with a spouse or partner who died in {year}, at an income of $0 (1 for yes)
+    formula: >-
+      if(min(param.nlLowIncomeReductionMax, param.nlLowIncomeBasic + param.nlLowIncomeFamily)
+      - round(max(0, line.T1.23600 - param.nlLowIncomeBaseFamily) * param.nlLowIncomeRate, 2) > 0, 1, 0)
+    source: "NL428 lines 93 to 104 with a qualified relation: lines 95 and 96, line 100's family threshold, and your net income alone on line 93"
   NL428.93:
     label: Adjusted family income
-    formula: "line.T1.23600 + line.HH.spouseNetIncome"
-    source: "NL428 lines 88 to 93: both spouses' net income. The app has no UCCB or RDSP amounts"
+    formula: "line.T1.23600 + line.HH.spouseNetIncome + if(line.HH.lateSpouse == 1, answer.formerSpouseIncome, 0)"
+    source: "NL428 lines 88 to 93: both spouses' net income, or your net income and that of your spouse or partner who died in {year} while you were living together (NL ITA 21.1(1)(a), (c)). The app has no UCCB or RDSP amounts"
   NL428.98:
     label: Newfoundland and Labrador low-income tax reductions claimed
     formula: >-
-      min(param.nlLowIncomeReductionMax, param.nlLowIncomeBasic + if(line.HH.partner == 1, param.nlLowIncomeFamily, 0)
-      + if(line.HH.partner == 0 and line.NL428.23 > 0, param.nlLowIncomeFamily, 0))
-    source: "NL428 lines 95 to 98: basic, and for a spouse or for an eligible dependant claimed on line 58160, up to ${param.nlLowIncomeReductionMax}"
+      min(param.nlLowIncomeReductionMax, param.nlLowIncomeBasic + if(line.HH.partner == 1 or line.HH.lateSpouse == 1, param.nlLowIncomeFamily, 0)
+      + if(line.HH.partner == 0 and line.HH.lateSpouse == 0 and line.NL428.23 > 0, param.nlLowIncomeFamily, 0))
+    source: "NL428 lines 95 to 98: basic, and for a spouse (one who died in {year} while you were living together counts) or, without one, for an eligible dependant claimed on line 58160, up to ${param.nlLowIncomeReductionMax}"
   NL428.100:
     label: Adjusted family income where the reduction starts to go down
-    formula: "if(line.HH.partner == 1 or line.NL428.23 > 0, param.nlLowIncomeBaseFamily, param.nlLowIncomeBaseSingle)"
+    formula: "if(line.HH.partner == 1 or line.HH.lateSpouse == 1 or line.NL428.23 > 0, param.nlLowIncomeBaseFamily, param.nlLowIncomeBaseSingle)"
     source: "NL428 line 100: ${param.nlLowIncomeBaseFamily} if you claimed an amount on line 96 or 97, else ${param.nlLowIncomeBaseSingle}"
   NL428.103:
     label: Adjusted family income over that amount, at 16%
     formula: "round(max(0, line.NL428.93 - line.NL428.100) * param.nlLowIncomeRate, 2)"
     source: "NL428 lines 99 to 103"
+  NL.familyReduction:
+    label: The family's Newfoundland and Labrador low-income tax reduction, before the December 31 test and the choice of who claims it
+    formula: "max(0, line.NL428.98 - line.NL428.103)"
+    source: "NL428 line 98 less line 103"
   NL428.104:
     label: Newfoundland and Labrador low-income tax reduction
-    formula: "if(line.NL.claimsReduction == 1, max(0, line.NL428.98 - line.NL428.103), 0)"
-    source: "NL428 line 104"
+    formula: "if(line.NL.claimsReduction == 1 and line.NL.eligible == 1, line.NL.familyReduction, 0)"
+    source: "NL428 line 104, on the return that claims it, for someone resident in Newfoundland and Labrador on December 31 (NL ITA 21.1(1)(b))"
   NL428.105:
     label: Newfoundland and Labrador tax
     formula: "max(0, line.NL428.87 - line.NL428.104)"
   NL428.108:
     label: Unused low-income tax reduction your spouse or common-law partner can claim
-    formula: "if(line.HH.partner == 1, max(0, line.NL428.104 - line.NL428.85), 0)"
-    source: "NL428 lines 106 to 108, for a spouse or common-law partner"
+    formula: "if(line.HH.partner == 1 or line.HH.lateSpouse == 1, max(0, line.NL428.104 - line.NL428.85), 0)"
+    source: "NL428 lines 106 to 108, for a spouse or common-law partner; for one who died in {year}, what their final return may claim (NL ITA 21.1(4))"
 
   # Schedule NL(S11) – Newfoundland and Labrador tuition and education amounts (the student's own)
   NLS11.1:

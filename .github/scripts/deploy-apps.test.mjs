@@ -30,6 +30,7 @@ import {
   removeAppPublicAccess,
   sanitizeAppBaseConfig,
   siteAppEntry,
+  siteAppVariable,
   verifyBuildOutput,
 } from './deploy-apps.mjs'
 import { engineImageTag } from './engine.mjs'
@@ -748,6 +749,69 @@ test('the deploy measures each SITE_APP_<APP> variable in UTF-8 bytes and refuse
   const characters = JSON.stringify(siteAppEntry((await listApps(root))[0], { source: 'https://github.com/sugerio/insulin-apps/tree/main/alpha-app' })).length
   assert.ok(characters <= 5000, `${characters} characters`)
   await assert.rejects(config, /SITE_APP_ALPHA_APP is \d+ bytes, over Cloudflare's 5 KB/)
+
+  // A personal app that lets people connect their own AI agents: the same worst case, 19 bytes longer, still refused.
+  await write(worst, { personal: true })
+  const personalBytes = Buffer.byteLength(JSON.stringify(siteAppEntry((await listApps(root))[0], { source: 'https://github.com/sugerio/insulin-apps/tree/main/alpha-app' })), 'utf8')
+  await write(worst, { personal: true, agentAccess: true })
+  await assert.rejects(config, new RegExp(`App "alpha-app": its gateway variable SITE_APP_ALPHA_APP is ${personalBytes + 19} bytes, over Cloudflare's 5 KB a variable`))
+})
+
+test("T-CFG-2: the gateway variables of this repository's apps carry no agentAccess: none of them sets it", async () => {
+  const apps = await listApps()
+  assert.deepEqual(['captable', 'esign', 'knowledge', 'taxi'].filter((name) => !apps.some((app) => app.name === name)), [], "this repository's apps")
+  for (const app of apps) assert.equal(app.agentAccess, false, `${app.name} reads agentAccess off`)
+  const config = buildGatewayConfig({ root: '/repository', apps, settings: readSettings(settings()), databaseId: null })
+  const variables = Object.entries(config.vars).filter(([name]) => name.startsWith('SITE_APP_'))
+  assert.deepEqual(variables.map(([name]) => name).sort(), apps.map(({ name }) => siteAppVariable(name)).sort())
+  for (const [name, value] of variables) {
+    assert.equal('agentAccess' in value, false, name)
+    assert.doesNotMatch(JSON.stringify(value), /agentAccess/, name)
+  }
+})
+
+test("T-CFG-3: an opted-in personal app's gateway variable carries agentAccess right after personal, 19 bytes longer, under 5 KB", async () => {
+  const root = await fixtureRepository()
+  const manifest = JSON.parse(await readFile(join(root, 'alpha-app', 'package.json'), 'utf8'))
+  const item = (key, label, icon, path, extra = {}) => ({ key, label, icon, path, ...extra })
+  // A personal app of realistic size, about 2.2 KB as a variable as Captable's is (Taxi's is under 1 KB): eight
+  // items of its own in two groups and four settings items.
+  const insulin = {
+    personal: true,
+    scheduled: '/api/scheduled',
+    publicPaths: ['/api/shared-links/', '/api/calendar-feeds/'],
+    mailSender: 'alpha-app',
+    secrets: ['ALPHA_APP_EXAMPLE_API_KEY'],
+    navigation: [
+      item('budget-overview', 'Overview', 'layout-dashboard', '/budget/overview', { group: 'Household budget' }),
+      item('budget-accounts', 'Bank and card accounts', 'landmark', '/budget/accounts?view=balances', { group: 'Household budget' }),
+      item('budget-transactions', 'Transactions to review', 'receipt', '/budget/transactions?status=review', { group: 'Household budget' }),
+      item('budget-months', 'Monthly budgets', 'wallet', '/budget/months?period=current', { group: 'Household budget' }),
+      item('planning-goals', 'Savings goals', 'trending-up', '/planning/goals', { group: 'Planning ahead' }),
+      item('planning-bills', 'Upcoming bills', 'calendar', '/planning/bills?range=next-60-days', { group: 'Planning ahead' }),
+      item('planning-reports', 'Spending reports', 'chart-pie', '/planning/reports/spending-by-category', { group: 'Planning ahead' }),
+      item('planning-documents', 'Statements and receipts', 'files', '/planning/documents?sort=newest', { group: 'Planning ahead' }),
+      item('sharing', 'Sharing with others', 'send', '/sharing', { section: 'settings' }),
+      item('categories', 'Categories and rules', 'list', '/preferences/categories', { section: 'settings' }),
+      item('imports', 'Statement imports', 'upload', '/preferences/imports', { section: 'settings' }),
+      item('reminders', 'Reminders by e-mail', 'bell', '/preferences/reminders', { section: 'settings' }),
+    ],
+  }
+  const description = 'Plan a household budget on your own: import bank and card statements, sort each transaction into categories with rules you set, follow monthly budgets and savings goals, and see upcoming bills before they are due, with reports you can share by e-mail. Your budget is yours alone: a spouse or an accountant sees only what you share with them.'
+  const variable = async (extra) => {
+    await writeFile(join(root, 'alpha-app', 'package.json'), JSON.stringify({ ...manifest, description, insulin: { ...insulin, ...extra } }))
+    return JSON.stringify(buildGatewayConfig({ root: '/repository', apps: await listApps(root), settings: readSettings(settings()), databaseId: null }).vars.SITE_APP_ALPHA_APP)
+  }
+  const off = await variable({})
+  const on = await variable({ agentAccess: true })
+  const bytes = Buffer.byteLength(on, 'utf8')
+  assert.ok(bytes >= 2100 && bytes <= 2400, `representative, about 2.2 KB: ${bytes} bytes`)
+  assert.ok(bytes < 5000, `accepted, under 5 KB: ${bytes} bytes`)
+  assert.equal(bytes - Buffer.byteLength(off, 'utf8'), 19, 'exactly the 19 bytes of ,"agentAccess":true')
+  assert.equal(on, off.replace('"personal":true', '"personal":true,"agentAccess":true'), 'right after personal, nothing else changed')
+  assert.equal(JSON.parse(on).agentAccess, true)
+  // false, like absent, is what the gateway assumes without it: the variable is byte for byte the one without.
+  assert.equal(await variable({ agentAccess: false }), off)
 })
 
 test('extracts and validates the sender address', () => {
@@ -2125,4 +2189,8 @@ test("a personal app's gateway entry says so; any other app's leaves `personal` 
   const base = { name: 'diary', title: 'Diary', summary: '', permissions: [], publicPaths: [], scheduled: '/api/tick', clientSettings: null, navigation: [], secrets: [], engine: null, engineApi: null, limits: [] }
   assert.deepEqual(siteAppEntry({ ...base, personal: true }), { name: 'diary', title: 'Diary', summary: '', scheduled: '/api/tick', personal: true })
   assert.equal('personal' in siteAppEntry({ ...base, personal: false }), false, 'false is what the gateway assumes without it')
+  // T-CFG-3: agentAccess the same way, only when true, and always right after personal.
+  assert.equal(JSON.stringify(siteAppEntry({ ...base, agentAccess: true, personal: true }, { source: 'https://example.com/diary' })), '{"name":"diary","title":"Diary","summary":"","scheduled":"/api/tick","personal":true,"agentAccess":true,"source":"https://example.com/diary"}')
+  assert.equal('agentAccess' in siteAppEntry({ ...base, personal: true, agentAccess: false }), false, 'false is what the gateway assumes without it')
+  assert.equal('agentAccess' in siteAppEntry({ ...base, personal: true, agentAccess: 'yes' }), false, 'only true reaches the gateway')
 })

@@ -105,5 +105,5 @@ lines:
   # the base plus line 80's reduction at 3%, figures no param holds. For 2026, the same line without them.
   NB428.86:
     label: New Brunswick low-income tax reduction
-    formula: "if(line.NB.claimsReduction == 1, max(0, line.NB428.80 - line.NB428.85), 0)"
-    source: "NB428 line 86: line 80 less line 85, when more than zero"
+    formula: "if(line.NB.claimsReduction == 1 and line.NB.eligible == 1, line.NB.familyReduction, 0)"
+    source: "NB428 line 86: line 80 less line 85, when more than zero, on the return that claims it, for someone resident in New Brunswick on December 31 (NB ITA 49.1(1))"

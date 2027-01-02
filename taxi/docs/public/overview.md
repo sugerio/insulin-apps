@@ -1456,11 +1456,21 @@ The Franchise Tax Board hasn't confirmed whether a return printed this way (its 
 approval, and Finish and the worksheet say so on a return Taxi prints.
 A head of household's California return also needs form FTB 3532, Head of Household Filing Status Schedule, attached
 right after Form 540: without it, the FTB denies the status. Taxi doesn't print it yet. Finish and the worksheet name it
-on every California head of household return, with the year's form at ftb.ca.gov and what to write on each line: line
-1's box for your marital status, then the person who qualifies you, the youngest if more than one does (lines 2 and 3,
-with 3a and 3b only for someone 19 or older), their gross income (line 4) and the days they lived with you (line 5,
-where more than half the year is 183 days, and 365 for someone born or who died in the year). You write your SSN or
-ITIN at the top and theirs on line 3.
+on every California head of household return Taxi prepares, for the person who qualifies you, with the year's form at ftb.ca.gov and
+what goes on each line: line 1's box for your marital status (a divorced filer is asked how the marriage ended), the
+box for your relationship on line 2, lines 3a and 3b only for someone 19 or older, their gross income (line 4) and the
+days they lived with you (line 5). California counts days, not months: someone who lives with you qualifies you only
+if your home was theirs at least 183 days of the year or, for someone born or who died in the year who was alive half
+of it or less, all of the time they were alive; line 5 is 365 for someone born or who died in the year. A father or
+mother who lived in their own home needs no days with you. A great-grandparent or more remote ancestor goes in box e:
+the law California follows (R&TC 17042 and 17056, which adopt IRC sections 2(b) and 152) counts any ancestor, but FTB's
+guide (Pub. 1540) and box e name only a grandparent, so the FTB may ask about it. With more than one such person, Taxi names the youngest
+who passes California's test, and asks only where the months don't already settle it: the days (of someone not born in the year with
+1 to 11 months, and of a baby born in the first half of the year with exactly 7 months), whether someone died (never a baby) and
+whether a baby born in the second half of the year was home since the birth. It doesn't prepare the California return when no one passes that test (it
+asks one day more than California does of a baby born on July 1), nor when your spouse or former spouse lived in your
+home with the person who qualifies you and you were divorced in the year or legally separated, where FTB 3532 may count
+only half of those days: neither means you don't qualify. You write your SSN or ITIN at the top and theirs on line 3.
 On a 2026 California return, Finish and the worksheet also name what California asks Form 540 to carry that Taxi
 doesn't print, each only when it applies: form FTB 3805P with the tax on an early distribution (line 63), a copy of the
 federal return when it has forms or schedules other than Schedules A and B, a statement of a couple's estimated tax

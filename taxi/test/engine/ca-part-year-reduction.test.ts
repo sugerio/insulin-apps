@@ -244,6 +244,40 @@ describe("the Atlantic low-income tax reductions of people who moved to or from 
         expect(result.value("NL428.86", "p2")).toBe(result.value("NL428.108"));
       });
 
+      it("asks the spouse with less tax about December 31 only where their answer changes who claims it or what is left of it", () => {
+        // C2's couple: Sami, resident on December 31, has more of the province's tax than Lina, whose answer is left out.
+        const c2In = (province: Province, ...changes: Change[]) => {
+          const input = withChanges(inputOf(CASES.nsCouple, year), without(DEC31, "p2"), ...changes);
+          for (const person of input.people) person.province = province;
+          return evaluate(input);
+        };
+        // Nova Scotia's can't move to Lina, and Newfoundland and Labrador's unused part goes to her whatever her answer.
+        for (const province of ["NS", "NL"] as const) {
+          const { reduction: line, family, fromSpouse, unused } = LINES[province];
+          const result = c2In(province);
+          expect(result.asked("p2"), province).not.toContain(DEC31);
+          expect([result.value(`${province}.claimsReduction`), result.value(`${province}.claimsReduction`, "p2")], province).toEqual(["1", "0"]);
+          expect(Number(result.value(line)), province).toBeGreaterThan(0);
+          expect(result.value(line), province).toBe(result.value(family));
+          expect(result.status(line, "p2"), province).toBe("complete");
+          if (fromSpouse) expect(result.value(fromSpouse, "p2"), province).toBe(result.value(unused));
+        }
+        // New Brunswick and Prince Edward Island: what Sami's tax leaves of it goes to Lina only if she is eligible, so she is
+        // asked while some is left, and not once his tax takes all of it.
+        for (const [province, more] of [["NB", 35000], ["PE", 20000]] as const) {
+          const { reduction: line, unused, fromSpouse } = LINES[province];
+          const left = c2In(province);
+          expect(Number(left.value(unused)), province).toBeGreaterThan(0);
+          expect(left.asked("p2"), province).toContain(DEC31);
+          const none = c2In(province, wages(more));
+          expect(Number(none.value(line)), province).toBeGreaterThan(0);
+          expect(none.value(unused), province).toBe("0");
+          expect(none.asked("p2"), province).not.toContain(DEC31);
+          expect(none.status(fromSpouse, "p2"), province).toBe("complete");
+          expect(none.value(fromSpouse, "p2"), province).toBe("0");
+        }
+      });
+
       it("a couple who both left Canada: no reduction on either return, and nothing left over", () => {
         for (const province of ["NL", "NS", "NB", "PE"] as const) {
           const input = couple(province, year);

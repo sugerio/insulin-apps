@@ -1994,7 +1994,9 @@ questions:
   # ITA 32(1)(b); figures, SUG-11565 §3, §5): someone who left Canada in {year} gets none. Taxi's province is the one lived
   # in on December 31, or on the day of leaving, so this and the province give the Acts' test. Asked of a part-year
   # resident of one of them only where the family's reduction, before this test and before choosing who claims it, is
-  # more than $0 (NL.eligible, NS.eligible, NB.eligible, PE.eligible), so never where it is $0 either way. The T1 asks the
+  # more than $0 (NL.eligible, NS.eligible, NB.eligible, PE.eligible), so never where it is $0 either way; of the spouse
+  # with less tax only when the other isn't eligible, or in New Brunswick and Prince Edward Island when some of it is left
+  # for them (XX.claimsReduction, NB428.68, PE428.66). The T1 asks the
   # date of entry or departure (Step 1). A yes or a no only, kept with the year, seen by whoever can open the profile,
   # never in logs or usage counts (Taxi Lead's approval on SUG-11940, taxi-routine §4). No default: unanswered, the
   # reduction isn't worked out.

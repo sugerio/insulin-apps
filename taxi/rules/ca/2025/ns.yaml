@@ -355,15 +355,16 @@ lines:
     formula: "if(person.residentAllYear or line.NS.familyReduction == 0, 1, if(answer.residentDec31, 1, 0))"
     source: "NS ITA 35(1)(b): an eligible individual is resident in the Province on December 31st. Asked only of someone who moved to or from Canada in {year}, where the reduction would be more than $0"
   # A couple claims it on one return: the spouse who is eligible, or with both eligible, the one with more Nova Scotia tax
-  # to reduce. With neither eligible, neither claims it.
+  # to reduce. With neither eligible, neither claims it. The spouse with less tax reads the other's December 31 first, so
+  # they are asked their own only when the other isn't eligible: otherwise their answer changes nothing.
   NS.claimsReduction:
     label: This return claims the family's low-income tax reduction (1 for yes)
     formula: >-
       if(person.age >= 19 or line.HH.partner == 1 or family.childrenUnder19 > 0,
       if(line.HH.partner == 1 and family.partnerInYear and spouse.person.province == "NS",
-      if(line.NS.eligible != spouse.line.NS.eligible, line.NS.eligible, if(line.NS.eligible == 0, 0,
       if(spouse.line.NS428.64 > line.NS428.64 or (spouse.line.NS428.64 == line.NS428.64
-      and (spouse.line.T1.23600 > line.T1.23600 or (spouse.line.T1.23600 == line.T1.23600 and person.role == "spouse"))), 0, 1))), 1), 0)
+      and (spouse.line.T1.23600 > line.T1.23600 or (spouse.line.T1.23600 == line.T1.23600 and person.role == "spouse"))),
+      if(spouse.line.NS.eligible == 1, 0, line.NS.eligible), line.NS.eligible), 1), 0)
     source: "Nova Scotia low-income tax reduction: for someone 19 or older, with a spouse or partner, or a parent, resident in Nova Scotia on December 31 (NS ITA 35(1)(b)); a couple claims it on one return (35(5))"
   # A sale of property owned on arriving in Canada in {year} is refused (federal.yaml RES.soldOnArrival): its gain on line
   # 23600 is measured from the property's value that day (ITA 128.1(1)), which income as if resident all year doesn't

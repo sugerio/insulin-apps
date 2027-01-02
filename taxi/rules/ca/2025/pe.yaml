@@ -305,7 +305,9 @@ lines:
   # eligible, nor take what is left of it (32(4): only a qualified relation who is also an eligible individual; figures,
   # SUG-11565 §5). Taxi's province is the one lived in on December 31, or on the day of leaving, so a part-year resident
   # is asked whether they were resident in Canada on December 31 (residentDec31), only where the family's reduction,
-  # before this test and before choosing who claims it, is more than $0.
+  # before this test and before choosing who claims it, is more than $0, and their answer changes who claims it (the
+  # spouse with less tax, only when the other isn't eligible) or whether they take what is left of it (line 66, only
+  # when some is left).
   PE.eligible:
     label: Resident in Prince Edward Island on December 31, {year}, for the low-income tax reduction (1 for yes)
     formula: "if(person.residentAllYear or line.PE.familyReduction == 0, 1, if(answer.residentDec31, 1, 0))"
@@ -315,15 +317,15 @@ lines:
     formula: >-
       if(person.age >= 19 or line.HH.partner == 1 or family.childrenUnder19 > 0,
       if(line.HH.partner == 1 and family.partnerInYear and spouse.person.province == "PE",
-      if(line.PE.eligible != spouse.line.PE.eligible, line.PE.eligible, if(line.PE.eligible == 0, 0,
       if(spouse.line.PE428.63 > line.PE428.63 or (spouse.line.PE428.63 == line.PE428.63
-      and (spouse.line.T1.23600 > line.T1.23600 or (spouse.line.T1.23600 == line.T1.23600 and person.role == "spouse"))), 0, 1))), 1), 0)
+      and (spouse.line.T1.23600 > line.T1.23600 or (spouse.line.T1.23600 == line.T1.23600 and person.role == "spouse"))),
+      if(spouse.line.PE.eligible == 1, 0, line.PE.eligible), line.PE.eligible), 1), 0)
     source: "PE428 line 87: for someone 19 or older, with a spouse or partner, or a parent, resident in Prince Edward Island on December 31 (PEI ITA 32(1)(b)); a couple claims it on one return"
   PE428.66:
     label: Unused low-income tax reduction from your spouse or common-law partner
     formula: >-
       if(line.HH.partner == 1 and family.partnerInYear and spouse.person.province == "PE" and line.PE.claimsReduction == 0
-      and line.PE.eligible == 1, spouse.line.PE428.101, 0)
+      and spouse.line.PE428.101 > 0 and line.PE.eligible == 1, spouse.line.PE428.101, 0)
     source: "PE428 line 66: line 101 of their PE428, for someone resident in Prince Edward Island on December 31 (PEI ITA 32(4))"
   PE428.67:
     label: Prince Edward Island tax after your spouse's unused reduction

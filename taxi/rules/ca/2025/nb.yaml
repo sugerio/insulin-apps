@@ -319,7 +319,9 @@ lines:
   # claims it if eligible, and doesn't take what is left of it (49.1(4): only a qualified relation who is also an
   # eligible individual; figures, SUG-11565 §5). Taxi's province is the one lived in on December 31, or on the day of
   # leaving, so a part-year resident is asked whether they were resident in Canada on December 31 (residentDec31), only
-  # where the family's reduction, before this test and before choosing who claims it, is more than $0.
+  # where the family's reduction, before this test and before choosing who claims it, is more than $0, and their answer
+  # changes who claims it (the spouse with less tax, only when the other isn't eligible) or whether they take what is
+  # left of it (line 68, only when some is left).
   # The income stays line 23600, as NB428 and 5004-PC give it (Taxi Lead's decision on SUG-11940): the Act borrows
   # "adjusted income as defined in section 122.5" of the federal Act, and whether its deeming of a part-year resident's
   # income as if resident all year (122.5(6.2)) comes with it is open (figures, SUG-11565 §4).
@@ -332,16 +334,15 @@ lines:
     formula: >-
       if(line.HH.partner == 0 or not family.partnerInYear, 1,
       if(spouse.person.province != "NB", 1,
-      if(line.NB.eligible != spouse.line.NB.eligible, line.NB.eligible,
-      if(line.NB.eligible == 0, 0,
-      if(line.NB428.67 != spouse.line.NB428.67, if(line.NB428.67 > spouse.line.NB428.67, 1, 0),
+      if(if(line.NB428.67 != spouse.line.NB428.67, if(line.NB428.67 > spouse.line.NB428.67, 1, 0),
       if(line.T1.23600 != spouse.line.T1.23600, if(line.T1.23600 > spouse.line.T1.23600, 1, 0),
       if(person.age != spouse.person.age, if(person.age > spouse.person.age, 1, 0),
-      if(person.role == "self", 1, 0))))))))
+      if(person.role == "self", 1, 0)))) == 1,
+      line.NB.eligible, if(spouse.line.NB.eligible == 1, 0, line.NB.eligible))))
     source: "NB428 lines 68 to 90: you and your spouse decide who claims the reduction for your family; only someone resident in New Brunswick on December 31 can (NB ITA 49.1(1))"
   NB428.68:
     label: Unused low-income tax reduction from your spouse or common-law partner
-    formula: "if(line.NB.claimsReduction == 1 or line.NB.eligible == 0, 0, spouse.line.NB428.90)"
+    formula: "if(line.NB.claimsReduction == 1 or spouse.line.NB428.90 == 0 or line.NB.eligible == 0, 0, spouse.line.NB428.90)"
     source: "NB428 line 68: line 90 of their NB428, for someone resident in New Brunswick on December 31 (NB ITA 49.1(4))"
   NB428.69:
     label: New Brunswick tax after your spouse's unused reduction

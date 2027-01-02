@@ -455,8 +455,11 @@ reduction.
 
 In Taxi, Personal info asks a resident of one of these provinces who moved to or from Canada whether they were a
 resident of Canada on December 31, where the reduction would be more than $0: until you answer, the reduction isn't
-worked out. Taxi gives it to the spouse who is eligible; someone who answers No claims none of their own. In Nova
-Scotia and Prince Edward Island, it takes the world income from your income for the rest of the year, which Personal
+worked out. Taxi gives it to the spouse who is eligible; someone who answers No claims none of their own. When both
+spouses' returns are prepared here and they live in the same province, the one with less of the province's tax isn't
+asked once the other is known to have been resident on December 31 (they lived in Canada all year, or answered Yes),
+unless, in New Brunswick and Prince Edward Island, some of the reduction is left for them: their answer would change
+nothing. In Nova Scotia and Prince Edward Island, it takes the world income from your income for the rest of the year, which Personal
 info asks, less the part of it reported on this return, and Finish and the worksheet say that line 65 or 68 holds it.
 Someone who moved and sold real estate or shares in the year is asked, where that reduction would be more than $0,
 whether any of it was owned on the day they came to live in Canada: its gain is measured from its value that day, which

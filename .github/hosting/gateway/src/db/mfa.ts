@@ -1,5 +1,6 @@
 // Two-step sign-in: the user's TOTP state, recovery codes and pending sign-in challenges. Every rule that races (a code
 // used twice, a challenge answered twice, turning it on or off while the credentials change) is one statement or batch.
+import { freshSql } from './fresh.ts'
 import { signInCondition, type SignInCheck } from './sessions.ts'
 
 export interface MfaRow {
@@ -67,16 +68,25 @@ export async function countRecoveryCodes(db: D1Database, userId: string): Promis
  * Keeps a sealed secret for setting up (sealed for the session that started it, auth/security.ts), replacing any other,
  * while two-step sign-in is off and the credentials are the verified ones.
  */
-export async function setPendingSecret(db: D1Database, userId: string, sealed: string, verifiedVersion: number, now: number): Promise<boolean> {
+export async function setPendingSecret(db: D1Database, setup: { userId: string; sealed: string; verifiedVersion: number; sessionHash: string; now: number }): Promise<boolean> {
   const result = await db.prepare(
-    'UPDATE users SET totp_pending = ?2, updated_at = ?4 WHERE id = ?1 AND totp_secret IS NULL AND credential_version = ?3',
-  ).bind(userId, sealed, verifiedVersion, now).run()
+    `UPDATE users SET totp_pending = ?2, updated_at = ?4 WHERE id = ?1 AND totp_secret IS NULL AND credential_version = ?3 AND ${OWNER_PROVEN}`,
+  ).bind(setup.userId, setup.sealed, setup.verifiedVersion, setup.now, setup.sessionHash).run()
   return result.meta.changes > 0
 }
 
 export async function clearPendingSecret(db: D1Database, userId: string, now: number): Promise<void> {
   await db.prepare('UPDATE users SET totp_pending = NULL, updated_at = ?2 WHERE id = ?1').bind(userId, now).run()
 }
+
+/**
+ * Whoever sets up two-step sign-in proved they own the account (auth/security.ts proveOwner), checked again in the
+ * write (users ?1, the credential version the request verified ?3, now ?4, the session's hash ?5): the password, which
+ * the request checked, or for an account without one the session ?5 still live, at that version and fresh, so one that
+ * expired, changed version or stopped being fresh in between sets nothing up (DESIGN.md §5.1).
+ */
+const OWNER_PROVEN = `(password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.id_hash = ?5 AND s.user_id = ?1
+  AND s.credential_version = ?3 AND s.expires_at > ?4 AND ${freshSql('s', '?4')}))`
 
 /** Sessions of the user from before their current credential version: no longer valid, so their rows go. */
 function staleSessions(db: D1Database, userId: string): D1PreparedStatement {
@@ -96,7 +106,7 @@ function newVersion(result: D1Result | undefined): number | null {
  * the credential version are still the ones the request read. Returns the new version, or null.
  */
 export async function enableMfa(db: D1Database, change: {
-  userId: string; pending: string; secret: string; verifiedVersion: number; step: number; codeHashes: string[]; now: number
+  userId: string; pending: string; secret: string; verifiedVersion: number; sessionHash: string; step: number; codeHashes: string[]; now: number
 }): Promise<number | null> {
   // The sealed secret is unique (a random IV, sealed anew by each request), so "the user's secret is this one" tells
   // later statements the first won.
@@ -105,8 +115,10 @@ export async function enableMfa(db: D1Database, change: {
       `UPDATE users SET totp_secret = ?6, totp_pending = NULL, totp_enabled_at = ?4, totp_last_step = ?5,
          credential_version = credential_version + 1, updated_at = ?4
        WHERE id = ?1 AND totp_secret IS NULL AND totp_pending = ?2 AND credential_version = ?3
+         AND (password_hash IS NOT NULL OR EXISTS (SELECT 1 FROM sessions s WHERE s.id_hash = ?7 AND s.user_id = ?1
+           AND s.credential_version = ?3 AND s.expires_at > ?4 AND ${freshSql('s', '?4')}))
        RETURNING credential_version`,
-    ).bind(change.userId, change.pending, change.verifiedVersion, change.now, change.step, change.secret),
+    ).bind(change.userId, change.pending, change.verifiedVersion, change.now, change.step, change.secret, change.sessionHash),
     db.prepare('DELETE FROM mfa_recovery_codes WHERE user_id = ?1 AND (SELECT totp_secret FROM users WHERE id = ?1) = ?2')
       .bind(change.userId, change.secret),
     db.prepare(

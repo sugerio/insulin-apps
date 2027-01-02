@@ -22,7 +22,9 @@ Insulin Apps.
   also works for an account that has only signed in with Google so far: it gives the account a password.
 - **Changing your password.** On **Account** (`https://insulinapps.com/account`), under **Change password**, enter your
   **Current password** and a **New password**, then **Save password**. An account that signs in with Google only sees
-  **Set a password** instead.
+  **Set a password** instead. Setting a first password needs a recent proof that it's you (a Google sign-in alone
+  isn't one): without it, you are sent to [confirm it's you](#confirm-its-you) first, then back to **Account** to set
+  it.
 
 Each sign-in form has a bot check and a rate limit. Too many attempts get "Too many attempts. Please wait a minute and try
 again."
@@ -57,8 +59,8 @@ Google Authenticator, Microsoft Authenticator, 1Password or Authy.
 
 1. Go to **Account** → **Security** (`https://insulinapps.com/account/security`).
 2. Under **Two-step sign-in**, enter **Your password** and choose **Set up two-step sign-in**. An account without a
-   password can do this within ten minutes of signing in instead, so that a session left open on someone else's computer
-   can't be used.
+   password needs a recent proof that it's you instead, so that a session left open on someone else's computer can't
+   be used: signing in with Google or single sign-on alone isn't one, so [confirm it's you](#confirm-its-you) first.
 3. Scan the QR code with your authenticator app, or type the key shown under it (time-based, 6 digits, every 30 seconds).
 4. Enter the **Code from your app** (and your password again, if asked) and choose **Turn on**.
 5. **Save your recovery codes.** You get ten single-use recovery codes, shown only this once. Keep them somewhere safe,
@@ -94,6 +96,52 @@ On **Account** → **Security**, while two-step sign-in is on:
 > [!NOTE]
 > If the site's operator hasn't configured the key that encrypts authenticator secrets, the Security page says
 > "Two-step sign-in isn't available on this site right now."
+
+## Confirm it's you
+
+A few actions need proof that it is really you at the keyboard, not only a browser that is signed in as you. Before
+them, Insulin Apps asks you to **confirm it's you**:
+
+- connecting an AI agent to a personal app (see [AI agents](/docs/platform/ai-agents#personal-apps));
+- setting a first password on an account that has none;
+- turning on two-step sign-in on an account that has no password.
+
+It doesn't ask when you proved it in the last ten minutes: you signed in with your password, entered a two-step code,
+used a link from your mailbox (a confirmation or password reset link), or confirmed it's you. To connect an agent, at
+least five of those ten minutes must be left, so that you have time to choose **Allow**. Signing in with Google or
+single sign-on alone doesn't count, since a sign-in already open there would pass without you.
+
+### How to confirm
+
+The **Confirm it's you** page (`https://insulinapps.com/account/confirm`) offers the ways your account can sign in
+now:
+
+- your password, if your account has one and your organization hasn't turned password sign-in off for your address;
+- **Continue with Google**, if your account is linked to Google;
+- **Continue with single sign-on**, through each identity provider that signs in your address.
+
+With two-step sign-in on, you also enter the code from your authenticator app, or a recovery code, as when you sign
+in. Then you go straight back to where you were. Your session stays the same: nothing is created or linked, and you
+join no organization.
+
+- **Google** can't be asked to sign you in again, so it counts only when Google reports that you signed in to Google in
+  the last five minutes. Otherwise the page says "Google didn't report a recent sign-in": sign out of Google, sign in
+  again and try once more, or choose **Forgot your password?** on **Sign in** to set a password and confirm with it.
+  With two-step sign-in on, your code is the proof instead, and the time of your Google sign-in doesn't matter.
+- **Single sign-on** asks your identity provider to sign you in again, and counts only a sign-in of the last five
+  minutes. A provider that only reuses an earlier sign-in is refused: "Your identity provider didn't ask you to sign in
+  again: sign out there, then try again".
+- **The same account.** Signing in as anyone else is refused with "You signed in as another account", and nothing
+  changes.
+- Wrong passwords and codes count toward the same limits as at sign-in.
+
+This protects you if someone copies your session from your browser: with the session alone, they can't connect an agent
+or set a password. It can't help if they copy it within ten minutes of your own sign-in or confirmation, so sign out on
+a computer you don't trust.
+
+> [!NOTE]
+> If the site's operator hasn't set Google up to report when you signed in, **Continue with Google** can't confirm it's
+> you on its own: use your password or your two-step code.
 
 ## Enterprise single sign-on
 
@@ -355,6 +403,7 @@ A user has `userName` (the e-mail address), `name` (`formatted`, `givenName`, `f
 | Password reset link | 1 hour, single use |
 | Two-step sign-in code step | 10 minutes, five wrong answers |
 | App codes paused after ten wrong codes | 1 hour |
+| A recent sign-in, for [Confirm it's you](#confirm-its-you) | 10 minutes |
 | Invitation | 7 days |
 | AI agent permission | 30 days (see [AI agents](/docs/platform/ai-agents)) |
 | Access token for an agent or service account | 1 hour |

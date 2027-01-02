@@ -1,0 +1,349 @@
+{
+  "browser": {
+    "owner": {
+      "x-suger-access-via": "browser",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "ADMIN",
+      "x-suger-member-lookup": "v1.<org>.<user>.<expiry>.<signature>",
+      "x-suger-org-role": "OWNER",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "admin": {
+      "x-suger-access-via": "browser",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "ADMIN",
+      "x-suger-member-lookup": "v1.<org>.<user>.<expiry>.<signature>",
+      "x-suger-org-role": "ADMIN",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "editor": {
+      "x-suger-access-via": "browser",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "EDITOR",
+      "x-suger-member-lookup": "v1.<org>.<user>.<expiry>.<signature>",
+      "x-suger-org-role": "EDITOR",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "viewer": {
+      "x-suger-access-via": "browser",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "portfolio.view",
+      "x-suger-app-role": "VIEWER",
+      "x-suger-member-lookup": "v1.<org>.<user>.<expiry>.<signature>",
+      "x-suger-org-role": "VIEWER",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "apps-editor": {
+      "x-suger-access-via": "browser",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "EDITOR",
+      "x-suger-member-lookup": "v1.<org>.<user>.<expiry>.<signature>",
+      "x-suger-org-role": "APPS",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "apps-custom": {
+      "x-suger-access-via": "browser",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.view",
+      "x-suger-app-role": "EDITOR",
+      "x-suger-member-lookup": "v1.<org>.<user>.<expiry>.<signature>",
+      "x-suger-org-role": "APPS",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    }
+  },
+  "mcp": {
+    "owner": {
+      "accept": "application/json",
+      "origin": "http://captable.insulinapps.localhost",
+      "sec-fetch-site": "same-origin",
+      "user-agent": "Insulin Apps MCP: Recorded Agent owner",
+      "x-suger-access-via": "mcp",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "ADMIN",
+      "x-suger-org-role": "OWNER",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "admin": {
+      "accept": "application/json",
+      "origin": "http://captable.insulinapps.localhost",
+      "sec-fetch-site": "same-origin",
+      "user-agent": "Insulin Apps MCP: Recorded Agent admin",
+      "x-suger-access-via": "mcp",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "ADMIN",
+      "x-suger-org-role": "ADMIN",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "editor": {
+      "accept": "application/json",
+      "origin": "http://captable.insulinapps.localhost",
+      "sec-fetch-site": "same-origin",
+      "user-agent": "Insulin Apps MCP: Recorded Agent editor",
+      "x-suger-access-via": "mcp",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "EDITOR",
+      "x-suger-org-role": "EDITOR",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "viewer": {
+      "accept": "application/json",
+      "origin": "http://captable.insulinapps.localhost",
+      "sec-fetch-site": "same-origin",
+      "user-agent": "Insulin Apps MCP: Recorded Agent viewer",
+      "x-suger-access-via": "mcp",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "portfolio.view",
+      "x-suger-app-role": "VIEWER",
+      "x-suger-org-role": "VIEWER",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "apps-editor": {
+      "accept": "application/json",
+      "origin": "http://captable.insulinapps.localhost",
+      "sec-fetch-site": "same-origin",
+      "user-agent": "Insulin Apps MCP: Recorded Agent apps-editor",
+      "x-suger-access-via": "mcp",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "EDITOR",
+      "x-suger-org-role": "APPS",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    },
+    "apps-custom": {
+      "accept": "application/json",
+      "origin": "http://captable.insulinapps.localhost",
+      "sec-fetch-site": "same-origin",
+      "user-agent": "Insulin Apps MCP: Recorded Agent apps-custom",
+      "x-suger-access-via": "mcp",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.view",
+      "x-suger-app-role": "EDITOR",
+      "x-suger-org-role": "APPS",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<email>",
+      "x-suger-user-id": "<user>",
+      "x-suger-user-name": "<name>"
+    }
+  },
+  "whoami": {
+    "owner": {
+      "user": {
+        "id": "<user>",
+        "name": "<name>",
+        "email": "<email>"
+      },
+      "organization": {
+        "id": "<org>",
+        "name": "Recorded Org"
+      },
+      "app": {
+        "name": "captable",
+        "title": "Cap Table"
+      },
+      "role": "ADMIN",
+      "roleLabel": "Admin",
+      "permissions": [
+        "captable.manage",
+        "captable.view",
+        "portfolio.view"
+      ],
+      "client": "Recorded Agent owner"
+    },
+    "admin": {
+      "user": {
+        "id": "<user>",
+        "name": "<name>",
+        "email": "<email>"
+      },
+      "organization": {
+        "id": "<org>",
+        "name": "Recorded Org"
+      },
+      "app": {
+        "name": "captable",
+        "title": "Cap Table"
+      },
+      "role": "ADMIN",
+      "roleLabel": "Admin",
+      "permissions": [
+        "captable.manage",
+        "captable.view",
+        "portfolio.view"
+      ],
+      "client": "Recorded Agent admin"
+    },
+    "editor": {
+      "user": {
+        "id": "<user>",
+        "name": "<name>",
+        "email": "<email>"
+      },
+      "organization": {
+        "id": "<org>",
+        "name": "Recorded Org"
+      },
+      "app": {
+        "name": "captable",
+        "title": "Cap Table"
+      },
+      "role": "EDITOR",
+      "roleLabel": "Editor",
+      "permissions": [
+        "captable.manage",
+        "captable.view",
+        "portfolio.view"
+      ],
+      "client": "Recorded Agent editor"
+    },
+    "viewer": {
+      "user": {
+        "id": "<user>",
+        "name": "<name>",
+        "email": "<email>"
+      },
+      "organization": {
+        "id": "<org>",
+        "name": "Recorded Org"
+      },
+      "app": {
+        "name": "captable",
+        "title": "Cap Table"
+      },
+      "role": "VIEWER",
+      "roleLabel": "Viewer",
+      "permissions": [
+        "portfolio.view"
+      ],
+      "client": "Recorded Agent viewer"
+    },
+    "apps-editor": {
+      "user": {
+        "id": "<user>",
+        "name": "<name>",
+        "email": "<email>"
+      },
+      "organization": {
+        "id": "<org>",
+        "name": "Recorded Org"
+      },
+      "app": {
+        "name": "captable",
+        "title": "Cap Table"
+      },
+      "role": "EDITOR",
+      "roleLabel": "Editor",
+      "permissions": [
+        "captable.manage",
+        "captable.view",
+        "portfolio.view"
+      ],
+      "client": "Recorded Agent apps-editor"
+    },
+    "apps-custom": {
+      "user": {
+        "id": "<user>",
+        "name": "<name>",
+        "email": "<email>"
+      },
+      "organization": {
+        "id": "<org>",
+        "name": "Recorded Org"
+      },
+      "app": {
+        "name": "captable",
+        "title": "Cap Table"
+      },
+      "role": "EDITOR",
+      "roleLabel": "Board",
+      "permissions": [
+        "captable.view"
+      ],
+      "client": "Recorded Agent apps-custom"
+    }
+  },
+  "api": {
+    "EDITOR": {
+      "origin": "http://captable.insulinapps.localhost",
+      "sec-fetch-site": "same-origin",
+      "user-agent": "Insulin Apps API: Recorded EDITOR client",
+      "x-suger-access-via": "api",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "captable.manage captable.view portfolio.view",
+      "x-suger-app-role": "EDITOR",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<service-account>%40service-accounts.invalid",
+      "x-suger-user-id": "<service-account>",
+      "x-suger-user-name": "<name>"
+    },
+    "VIEWER": {
+      "origin": "http://captable.insulinapps.localhost",
+      "sec-fetch-site": "same-origin",
+      "user-agent": "Insulin Apps API: Recorded VIEWER client",
+      "x-suger-access-via": "api",
+      "x-suger-app-id": "insulin-apps-captable",
+      "x-suger-app-permissions": "portfolio.view",
+      "x-suger-app-role": "VIEWER",
+      "x-suger-organization-id": "<org>",
+      "x-suger-user-email": "<service-account>%40service-accounts.invalid",
+      "x-suger-user-id": "<service-account>",
+      "x-suger-user-name": "<name>"
+    }
+  },
+  "public": {
+    "signed-in": {
+      "x-suger-access-via": "public",
+      "x-suger-app-id": "insulin-apps-captable"
+    },
+    "signed-out": {
+      "x-suger-access-via": "public",
+      "x-suger-app-id": "insulin-apps-captable"
+    }
+  },
+  "schedule": {
+    "method": "POST",
+    "headers": {
+      "x-suger-access-via": "schedule",
+      "x-suger-app-id": "insulin-apps-captable"
+    }
+  }
+}

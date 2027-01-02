@@ -552,7 +552,7 @@ async function trySession(user, signIn, activeOrgId = null) {
   const idHash = freshHash()
   const now = Date.now()
   const created = await insertSession(h.db, {
-    idHash, userId: user.id, activeOrgId, credentialVersion: await versionOf(user.id), now, expiresAt: now + DAY, ...(signIn ? { signIn } : {}),
+    idHash, userId: user.id, activeOrgId, credentialVersion: await versionOf(user.id), now, expiresAt: now + DAY, authenticatedAt: null, ...(signIn ? { signIn } : {}),
   })
   assert.equal(await count('SELECT COUNT(*) AS n FROM sessions WHERE id_hash = ?1', idHash), created ? 1 : 0, 'the answer is what the table holds')
   return created
@@ -669,7 +669,7 @@ async function storedSessionOrg(user, signIn, activeOrgId) {
   const idHash = freshHash()
   const now = Date.now()
   const created = await insertSession(h.db, {
-    idHash, userId: user.id, activeOrgId, credentialVersion: await versionOf(user.id), now, expiresAt: now + DAY, ...(signIn ? { signIn } : {}),
+    idHash, userId: user.id, activeOrgId, credentialVersion: await versionOf(user.id), now, expiresAt: now + DAY, authenticatedAt: null, ...(signIn ? { signIn } : {}),
   })
   const [row] = await h.sql('SELECT active_org_id FROM sessions WHERE id_hash = ?1', idHash)
   assert.equal(created, Boolean(row), 'the answer is what the table holds')

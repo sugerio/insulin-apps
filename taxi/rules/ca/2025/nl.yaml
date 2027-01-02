@@ -517,20 +517,27 @@ lines:
     formula: "max(0, line.NLS2.5 - line.NLS2.11)"
 
   # Form NL479 – Newfoundland and Labrador credits (refundable)
+  # The physical activity credit is only for someone "resident in the province at the end of the taxation year" (NL ITA
+  # 17.5(2)(a)): the same words as Nova Scotia's 38C(2)(a), which the CRA reads as leaving out someone who emigrated, and
+  # NL 2(2)'s rule for an emigrant's "last day of the taxation year" speaks of that expression only. So someone who left
+  # Canada in {year} gets none (figures, SUG-11939 §3, verdict 3b, "on the text"). RES.dec31 asks residentDec31 of someone
+  # who moved only once there are fees to claim. A spouse not resident then claims none, so their fees don't count in the
+  # family's $2,000: each one's December 31 is read only where they have fees, whose credit reads it anyway. A part-year resident enters only the fees paid while resident (17.5(6)), as the question's help says.
   NL479.5:
     label: Physical activity expenses
     formula: >-
       if(line.HH.partner == 1 and family.partnerInYear,
       if(spouse.person.province == "NL",
-      if(answer.physicalActivityFees + spouse.answer.physicalActivityFees > param.nlPhysicalActivityMax,
+      if(answer.physicalActivityFees + spouse.answer.physicalActivityFees > param.nlPhysicalActivityMax
+      and (answer.physicalActivityFees == 0 or line.RES.dec31 == 1) and (spouse.answer.physicalActivityFees == 0 or spouse.line.RES.dec31 == 1),
       unsupported("Your family can claim up to $2,000 of physical activity fees in all. Split them between your two returns so they add up to $2,000 or less"),
-      answer.physicalActivityFees), min(param.nlPhysicalActivityMax, answer.physicalActivityFees)),
+      min(param.nlPhysicalActivityMax, answer.physicalActivityFees)), min(param.nlPhysicalActivityMax, answer.physicalActivityFees)),
       min(param.nlPhysicalActivityMax, answer.physicalActivityFees))
     source: "NL479 lines 1 to 5: the family's fees, up to $2,000, less what another family member claims"
   NL479.7:
     label: Physical activity tax credit
-    formula: "round(line.NL479.5 * param.nlPhysicalActivityRate, 2)"
-    source: "NL479 lines 6 and 7: 17.4%"
+    formula: "if(line.NL479.5 > 0, if(line.RES.dec31 == 1, round(line.NL479.5 * param.nlPhysicalActivityRate, 2), 0), 0)"
+    source: "NL479 lines 6 and 7: 17.4%, for someone resident in Newfoundland and Labrador at the end of {year} (NL ITA 17.5(2)(a))"
   NL479.9:
     label: Newfoundland and Labrador credits
     formula: "line.NL479.7"

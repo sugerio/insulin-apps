@@ -656,6 +656,51 @@ export const taxBasics: DocTopic = {
       ),
     },
     {
+      id: "moved-credits",
+      title: "The provincial credits of someone who moved to or from Canada (Form 479)",
+      body: (
+        <>
+          <p>
+            Some of the refundable credits on a province's Form 479 are only for someone who was resident in the province on December 31, as their Acts
+            say: Nova Scotia's volunteer firefighters and ground search and rescue tax credit and its children's sports and arts tax credit (Nova Scotia
+            Income Tax Act, ss. 38A(3)(a) and (3A)(a) and 38C(2)(a)), Newfoundland and Labrador's physical activity tax credit (its Income Tax Act, 2000, s.
+            17.5(2)(a)), and British Columbia's sales tax credit and renter's tax credit (British Columbia Income Tax Act, ss. 8(1) and 8.3(1)). Someone
+            who left Canada during the year and didn't come back before it ended can't claim them; someone who came to live in Canada during the year
+            can, and so can someone who left and came back before the year ended. British Columbia's $75 for a spouse or common-law partner is only for
+            one who was resident in British Columbia on December 31 too, and only one of such a couple claims the credit; a spouse or partner who left
+            Canada claims none of it, though their income still counts in the family's. The federal amount for volunteer firefighters and search and
+            rescue volunteers (line 31220) is claimed in full.
+          </p>
+          <p>
+            The other Form 479 credits the app works out (Manitoba's, Saskatchewan's, Ontario's, Yukon's, the Northwest Territories' and Nunavut's, and
+            British Columbia's home renovation tax credit for seniors and persons with disabilities) ask for residence in the province on the last day
+            of the taxation year, which each Act takes, for someone who left Canada, as their last day in Canada: someone who left from that province
+            can claim them, as their other conditions allow. For the fees and expenses of Nova Scotia's children's sports and arts credit, Newfoundland
+            and Labrador's physical activity credit, British Columbia's home renovation credit and Ontario's seniors' public transit credit, their Acts
+            allow someone who moved only the part that applies to the time they were resident: the app takes what you enter as that part, so enter only
+            the part for the time you lived in Canada.
+          </p>
+          <p>
+            British Columbia's sales tax and renter's credits count the income of someone who didn't live in Canada all year as if they had: their net
+            world income for the year, line 23600 of their return plus their net income from outside Canada while they weren't resident (British
+            Columbia Income Tax Act, ss. 8(1.2) and 8.3(3)), and their spouse's or partner's the same way. So the family income on Form BC479 (lines 1
+            to 6) can be more than line 23600, and the credits smaller, though the form says line 23600.
+          </p>
+          <InApp>
+            Personal info asks someone who moved to or from Canada whether they were a resident of Canada on December 31, where one of these credits
+            would be more than $0: in Nova Scotia with volunteer service or sports and arts fees, in Newfoundland and Labrador with physical activity
+            fees, and in British Columbia where the sales tax or renter's credit, worked out as if you could claim it, would be. Until you answer, that
+            credit isn't worked out. When both spouses' returns are prepared here, the spouse is asked after the person preparing, only where their
+            answer can still change a credit. Finish and the worksheet say when line 1 of Form BC479 holds net world income. Someone who moved to
+            or from Canada and sold real estate or shares in the year is asked, where the sales tax or renter's credit would be more than $0 (on their
+            return or their spouse's or partner's, as it counts both incomes), whether any of it was owned on the day they came to live in Canada:
+            after a Yes, those credits aren't worked out yet, and Finish says so. When your spouse's or partner's return isn't prepared here, the app
+            takes them to have lived with you in British Columbia on December 31.
+          </InApp>
+        </>
+      ),
+    },
+    {
       id: "crypto-assets",
       title: "Crypto-assets",
       body: (

@@ -446,7 +446,10 @@ Disable, Enable, Delete and `/sso/start`'s checks work, and choosing an OpenID C
   the framed AuthCard can fall short of below 24rem (its content was 238px at 320px, and the page scrolled sideways).
   With no script of its own the gateway can't choose the widget's size by the screen's, so below 24rem AuthCard spans
   the screen instead, without its side borders and rounded corners, and keeps 0.5rem from each edge (304px at 320px).
-  `test/render.test.mjs` checks these classes and the stylesheet's rules for them on the five forms.
+  The breakpoint and the paddings are in rem, so these numbers hold with the browser's default 16px font: with another
+  default, some narrow screens still scroll sideways (320px does with a 13px or a 21px one, for example), but none
+  that fitted before. `test/render.test.mjs` checks these classes and the stylesheet's rules for them on the five
+  forms.
 - **The navigation without a script** (DESIGN.md §3.2). The signed-in pages render both levels on the server, from
   `navigation.ts`; the narrow-screen drawer is another `<details>`, which repeats the navigation (hidden from 768px,
   as the columns are below it, so assistive technology meets one copy), with ids kept unique. A collapse toggle is a

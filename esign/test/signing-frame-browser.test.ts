@@ -106,16 +106,16 @@ async function start(){
   let seq=0;const pending=new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void}>();
   // What Chrome logged and asked for, in order: each console entry (Log.entryAdded: a failed request's "Failed to load
   // resource" among them) with the address it names and that request, and each request as it starts (Network; a redirect
-  // starts another under the same id), then answered with its status and done, failed or cancelled. `api` has only what
-  // reached the app, in the order it was answered.
-  type Sent={id:string;method:string;path:string;start:number;status?:number;answered?:number;done?:boolean;failed?:string;cancelled?:boolean};
+  // starts another under the same id, and keeps its kind: Image, Fetch, Document…), then answered with its status and
+  // done, failed or cancelled. `api` has only what reached the app, in the order it was answered.
+  type Sent={id:string;method:string;path:string;type?:string;start:number;status?:number;answered?:number;done?:boolean;failed?:string;cancelled?:boolean};
   const logged:({level:string;text:string;url?:string;request?:Sent}|{sent:Sent})[]=[],sent=new Map<string,Sent>();
   const record=(event:string,p:any)=>{
    if(event==='Log.entryAdded')logged.push({level:p.entry.level,text:p.entry.text,url:p.entry.url,request:sent.get(p.entry.networkRequestId)});
    else if(event==='Network.requestWillBeSent'){
     const hop=sent.get(p.requestId);if(hop&&!p.redirectResponse)return;
     if(hop)Object.assign(hop,{status:p.redirectResponse.status,answered:p.timestamp,done:true});
-    const r={id:p.requestId,method:p.request.method,path:p.request.url.startsWith(APP)?new URL(p.request.url).pathname:p.request.url,start:p.timestamp};sent.set(r.id,r);logged.push({sent:r});}
+    const r={id:p.requestId,method:p.request.method,path:p.request.url.startsWith(APP)?new URL(p.request.url).pathname:p.request.url,type:p.type,start:p.timestamp};sent.set(r.id,r);logged.push({sent:r});}
    else if(event==='Network.responseReceived'){const r=sent.get(p.requestId);if(r){r.status=p.response.status;r.answered=p.timestamp;}}
    else if(event==='Network.loadingFinished'){const r=sent.get(p.requestId);if(r)r.done=true;}
    else if(event==='Network.loadingFailed'){const r=sent.get(p.requestId);if(r){r.failed=p.errorText;r.cancelled=p.canceled===true;r.done=true;}}
@@ -305,18 +305,19 @@ test('declining after the code asks for no signature preview, and a preview in f
  // From a mark in s.logged: the requests Chrome started, in order, and each console error with the request it names. A
  // page view the app refuses (401) once the signer's decline is on its way is no failure: the page sends one a second
  // after a page comes on screen, declining or not, and a page view is best-effort (one refused records nothing). Nor,
- // once the decline is on its way, is a `blob:` address the page let go of, drawn again (a preview's image, its address
- // revoked as the previews stop for the decline while it is still shown): no request to the app. Before the decline, a
- // preview's image that fails to load still fails the test.
- type Sent={method:string;path:string;start:number;status?:number;answered?:number;done?:boolean;failed?:string;cancelled?:boolean};
+ // once the decline is on its way, is an image whose `blob:` address the page let go of, drawn again and not found (a
+ // preview's image, its address revoked as the previews stop for the decline while it is still shown; the previews are
+ // the page's only images from `blob:` addresses): no request to the app. Any other `blob:` error, and a preview's
+ // image that fails to load before the decline, still fails the test.
+ type Sent={method:string;path:string;type?:string;start:number;status?:number;answered?:number;done?:boolean;failed?:string;cancelled?:boolean};
  const outcome=(r:Sent)=>`${r.method} ${r.path} ${r.status??(r.cancelled?'cancelled':r.failed??'unanswered')}`;
  const asked=(from:number)=>s.logged.slice(from).flatMap(e=>'sent' in e?[e.sent]:[]);
  const failed=(from:number)=>{
   const entries=s.logged.slice(from),sentAt=entries.findIndex(e=>'sent' in e&&e.sent.path==='/api/public/signing/decline');
   const decline=sentAt<0?undefined:(entries[sentAt] as {sent:Sent}).sent;
   const refusedView=(r?:Sent)=>!!decline&&r?.path==='/api/public/signing/page-views'&&r.status===401&&r.answered!>decline.start;
-  const revokedImage=(url:string|undefined,at:number)=>!!decline&&at>sentAt&&!!url?.startsWith(`blob:${APP}/`);
-  return entries.flatMap((e,at)=>'level' in e&&e.level==='error'&&!refusedView(e.request)&&!revokedImage(e.url,at)?[`${e.text}${e.request?` (${outcome(e.request)})`:e.url?` (${e.url})`:''}`]:[]);
+  const revokedImage=(e:{text:string;request?:Sent},at:number)=>!!decline&&at>sentAt&&e.text.endsWith('net::ERR_FILE_NOT_FOUND')&&e.request?.type==='Image'&&e.request.path.startsWith(`blob:${APP}/`)&&e.request.failed==='net::ERR_FILE_NOT_FOUND';
+  return entries.flatMap((e,at)=>'level' in e&&e.level==='error'&&!refusedView(e.request)&&!revokedImage(e,at)?[`${e.text}${e.request?` (${outcome(e.request)})`:e.url?` (${e.url})`:''}`]:[]);
  };
  s.gate.declineMs=300;
  try{

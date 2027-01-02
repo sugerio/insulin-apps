@@ -393,8 +393,10 @@ function livedInUnprepared(rules: RuleSet, evaluation: Evaluation, personId: str
     const periods = RESIDENCE.periods
       .slice(0, Number(count.toString()))
       .map((period) => ({ code: String(answers[period.state]), first: "from" in period ? String(answers[period.from]) : `${evaluation.input.year}-01-01` }));
+    // A history may name the December 31 state before a move back to it (Michigan, then New York, then Michigan again).
+    const home = periods.at(-1)!.code;
     return periods.slice(0, -1).flatMap(({ code, first }, index) => {
-      if ((rules.otherStates.get(code)?.wages ?? "none") === "none") return [];
+      if (code === home || (rules.otherStates.get(code)?.wages ?? "none") === "none") return [];
       if (evaluation.input.slips.some((slip) => slip.person === who && slip.type === "W2" && slip.boxes["15"] === code)) return [];
       const files = rules.states.filter((state) => state.code === code).map((state) => evaluation.line(who, state.files).value);
       if (files.some((value) => value === null || value.isPositive())) return [];

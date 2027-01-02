@@ -106,6 +106,19 @@ describe("a state of the residency history whose return Taxi didn't prepare", ()
     expect(notes(march)).toContain("You lived in New Jersey from January 1 to February 28: you may have to file its part-year resident return, which Taxi didn't prepare");
   });
 
+  it("doesn't name the state lived in on December 31 for a period before a move back to it", () => {
+    // Michigan, then New York from March 1 (a New York W-2), then Michigan again from July 1: Michigan, whose return Taxi
+    // doesn't prepare, is their state on December 31, and the history names it twice.
+    const back = changed("nj-py-nr-to-texas", {
+      people: { p1: { province: "MI" } },
+      answers: { p1: { residence1State: "MI", residence2State: "NY", residence2From: "2026-03-01", residence3State: "MI", residence3From: "2026-07-01" } },
+      slips: (golden) => [...golden.filter((slip) => slip.type !== "W2"), w2("p1-w2-ny", "NY", "42000", "1800", "Hudson Example Instruments")],
+    });
+    expect(asked(back)).toContain("residence3State");
+    expect(new Evaluation(rules, back).line("p1", "ST.residence").value?.toString()).toBe("3");
+    expect(notes(back).join("\n")).not.toContain("You lived in Michigan");
+  });
+
   it("names nothing while the history doesn't hold, and asks nothing more", () => {
     // New Jersey twice in a row: ST.residence refuses it, so no period is known.
     const twice = toNewYork();

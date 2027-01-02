@@ -17,7 +17,8 @@ Every app here also runs at its own address on insulinapps.com, for example [Cap
 Sign up with an e-mail address, Google or your company's single sign-on, create an organization and invite your
 team, with a role in every app or in the apps each person needs. Connect AI agents such as Claude or Codex to an app
 over MCP, or call its API with a service account. A personal app, such as Taxi, needs no organization: everyone signed
-in uses it for themselves, no organization's owners or admins can see it, and it has no AI agents or API clients yet.
+in uses it for themselves, no organization's owners or admins can see it, and its AI agents and API clients are each
+person's own, once the app turns them on.
 **The documentation is at [insulinapps.com/docs](https://insulinapps.com/docs/)**: getting started, organizations and
 roles, sign-in and security, AI agents, the API and each app, for people and for AI agents (`/docs/llms.txt`). Its pages
 are Markdown in this repository, next to what they describe: [`.github/hosting/docs/`](.github/hosting/docs/) for the

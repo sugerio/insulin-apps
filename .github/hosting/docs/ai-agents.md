@@ -256,7 +256,8 @@ A grant also ends when:
 A personal app, such as [Taxi](/docs/taxi/overview), is yours alone, not an organization's (see
 [Personal apps](/docs/platform/organizations-and-roles#personal-apps)). You can connect your own AI agents to one only
 once the app turns AI agents on. Until then the app has no Connect AI page, and an agent that tries to connect gets a
-page saying AI agents aren't turned on for the app.
+page saying AI agents aren't turned on for the app. The same app then lets you keep your own API clients too: see
+[API access](/docs/platform/api-and-service-accounts#api-clients-for-a-personal-app).
 
 ### What turning AI agents on means
 

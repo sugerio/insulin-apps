@@ -49,12 +49,14 @@ which prepares your own tax returns, is one. Everyone signed in to Insulin Apps 
 organization, and what they keep in it is theirs alone:
 
 - No organization role, specific-apps access or custom role applies to it, and the organization's owners and admins
-  can't see it, manage who uses it or take it away. It isn't on the People pages, and it has no people, integrations
-  or API access pages; its only settings page from Insulin Apps is **Connect AI**, once the app turns AI agents on.
+  can't see it, manage who uses it or take it away. It isn't on the People pages, and it has no people or integrations
+  pages; its settings pages from Insulin Apps are **API access** and **Connect AI**, once the app turns AI agents and
+  API clients on.
 - To let someone else in, such as a spouse or an accountant, you share from inside the app, by their e-mail address,
   with the roles the app offers.
-- AI agents connect to a personal app only once the app turns them on, and act as you with the access you choose; API
-  clients can't connect yet. See [AI agents](/docs/platform/ai-agents#personal-apps).
+- AI agents and API clients connect to a personal app only once the app turns them on, and act as you with the access
+  you choose. See [AI agents](/docs/platform/ai-agents#personal-apps) and
+  [API access](/docs/platform/api-and-service-accounts#api-clients-for-a-personal-app).
 
 On the Insulin Apps home page, personal apps are listed under **Personal apps**, apart from your organization's apps.
 

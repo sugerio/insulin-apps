@@ -6,8 +6,9 @@ order: 5
 
 This page explains how your own software calls an Insulin app's API: create an OAuth client on the app's **API access**
 page, get a token, and call the app's `/api/*` endpoints. It is for developers connecting another system (a script, a
-back office, a product that embeds an app) and for the organization's owners and admins who create the clients. To let
-an AI agent act as you instead, see [AI agents](/docs/platform/ai-agents).
+back office, a product that embeds an app) and for the organization's owners and admins who create the clients. For a
+personal app such as Taxi, you create your own; see [API clients for a personal app](#api-clients-for-a-personal-app).
+To let an AI agent act as you instead, see [AI agents](/docs/platform/ai-agents).
 
 ## What an OAuth client is
 
@@ -207,6 +208,7 @@ The app's own answers pass through unchanged. These come from Insulin Apps befor
 | `401 invalid_token` | The token is missing, expired or revoked, or it is a person's agent token (those work only on `/mcp`). The `WWW-Authenticate` header points to `https://<app>.insulinapps.com/.well-known/oauth-protected-resource`. |
 | `401 invalid_request` | The path isn't under `/api/`. |
 | `403 no_app_access` | The OAuth client no longer has a role in the app. |
+| `403 agent_access_off` | A personal app that has API access turned off. |
 | `429 rate_limited` | Too many requests from this OAuth client; wait for `Retry-After` (60 seconds). |
 | `502 bad_gateway`, `503 unavailable` | The app can't be reached right now; try again later. |
 
@@ -232,6 +234,35 @@ An OAuth client has no organization role, so the app gets no `x-suger-org-role` 
 
 Apps refuse changes to their own people, roles, billing or integrations unless `x-suger-access-via` is `browser`, so an
 OAuth client can't make those changes, whatever its role.
+
+## API clients for a personal app
+
+A personal app, such as Taxi, belongs to each person, not to an organization (see
+[Organizations and roles](/docs/platform/organizations-and-roles)). Once the app turns on API access, you keep your own
+API clients on its **API access** page, `https://insulinapps.com/apps/<app>/settings/api`, under its **Settings**.
+Nobody else sees the list: not your organizations, their owners or admins, nor the people you share with. The app
+sees each client's id and name on its requests, for its own audit.
+
+- **What a client can do.** It calls the app's API as you, with the access you choose: **Viewer** reads, **Editor**
+  also changes. It reaches everything you can open in the app yourself, never with more than that access, and it can
+  never share. Anyone with its secret can do the same until you delete the client or change your password.
+- **Create** asks for a name and the access, and shows the client id (`ia_psa_…`) and the secret (`ia_psk_…`) once.
+  You can have 5 clients per app.
+- **Confirm it's you.** Creating a client, rotating its secret, making a new secret and raising it to Editor ask you to
+  confirm it's you if you haven't signed in in the last ten minutes. Renaming, lowering to Viewer, revoking a previous
+  secret and deleting don't. So someone who takes over your browser session can't make a client, unless they do it
+  within ten minutes of your own sign-in.
+- **Rotate secret** works as for an organization's client: the previous secret keeps working for 24 hours. The tokens
+  it issued stop when it does, not an hour later.
+- **Needs a new secret.** Changing or resetting your password, or turning two-step sign-in on or off, stops every
+  client's secret. The client keeps its id; choose **New secret** and give it to your program.
+- **The e-mail.** Each time a client is created, gets a new secret or is raised to Editor, Insulin Apps e-mails you. If
+  it wasn't you, delete the client, then change your password.
+- **Get a token** as above, with your client's id and secret and `resource=https://<app>.insulinapps.com`. The token
+  starts with `ia_pct_` and lasts an hour. The app sees you, with `x-suger-access-via: api`, the client's access as
+  `x-suger-app-role`, its client id as `x-suger-client-id`, and `User-Agent: Insulin Apps API: <the client's name>`.
+- **When the app turns API access off**, the token endpoint answers `401 invalid_client`
+  (`API access for <App> is turned off.`) and the app's API `403 agent_access_off`; your clients come back when it turns it on again.
 
 ## Good practice
 

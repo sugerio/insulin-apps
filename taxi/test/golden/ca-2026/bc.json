@@ -237,6 +237,44 @@
 }
 }
 },
+"bc-emigrant-sales-tax-credit":{
+"about":"A single person who left British Columbia and Canada on April 30, 2026 (120 days) and, as a non-resident, came back for a short contract with the same employer in Vancouver ($4,000 of the $16,000, all of the income while non-resident, so the 90% rule gives the full personal amounts): the BC sales tax credit is only for someone resident in British Columbia at the end of December 31 (BC Income Tax Act 8(1), 'eligible individual'), so $0 (its income test alone would give $75 less 2% of $875, $57.50). Synthetic data.",
+"input":{
+"year":2026,
+"people":[{"id":"p1","name":"Kiri Tane","role":"self","birthDate":"1994-02-27","province":"BC","residentAllYear":false}],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{"daysResident":"120","nonResidentIncome":"4000","nonResidentCanadianIncome":"4000","residentDec31":false},
+"absent":["hasPensionIncome","hasEiBenefits","dependantNetIncome"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Coastline Design Ltd.",
+"boxes":{"14":"16000.00","16":"743.75","18":"260.80","22":"800.00","24":"16000.00","26":"16000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"RES.factor":"1",
+"T1.23600":"15875",
+"T1.42000":"0",
+"BC428.68":"99.65",
+"BC428.79":"690",
+"BC428.91":"0",
+"BC479.13":"0",
+"BC479.45":"0",
+"T1.47900":"0",
+"T1.42800":"0",
+"T1.48400":"800"
+}
+}
+},
 "bc-employee":{
 "about":"An employee in British Columbia with donations on receipts: BC428 brackets with the 5.60% lowest rate of 2026 and the BC donation rates, the most British Columbia political contribution credit, and the BC479 renter's tax credit. Most of the donations are on an uploaded receipt. Synthetic data.",
 "input":{
@@ -369,6 +407,43 @@
 "S9.23":"144",
 "S11.11":"54485",
 "S11.13":"33086.25"
+}
+}
+},
+"bc-newcomer-sales-tax-credit-world-income":{
+"about":"A single person who came to live in British Columbia on September 1, 2026 (122 days), with $12,000 of wages here and $6,000 of income abroad earlier in the year: the BC sales tax credit counts income as if resident in Canada all year (BC Income Tax Act 8(1.2), applying ITA 122.5(6.2)), $17,915, so $75 less 2% of $2,915, $16.70. Synthetic data.",
+"input":{
+"year":2026,
+"people":[
+{"id":"p1","name":"Lucia Ferreira","role":"self","birthDate":"1999-07-30","province":"BC","residentAllYear":false}
+],
+"family":{"maritalStatus":"single","dependants":[]},
+"answers":{
+"p1":{
+"differ":{"daysResident":"122","nonResidentIncome":"6000","nonResidentCanadianIncome":"0","residentDec31":true},
+"absent":["hasPensionIncome","hasEiBenefits","dependantNetIncome"]
+}
+},
+"slips":[
+{
+"id":"s1",
+"person":"p1",
+"type":"T4",
+"issuer":"Fraser Valley Farms Ltd.",
+"boxes":{"14":"12000.00","16":"505.75","18":"195.60","22":"300.00","24":"12000.00","26":"12000.00"}
+}
+]
+},
+"expected":{
+"p1":{
+"T1.23600":"11915",
+"BC479.5":"17915",
+"BC479.6":"17915",
+"BC479.8":"2915",
+"BC479.13":"16.7",
+"BC479.15":"16.7",
+"BC479.45":"16.7",
+"T1.47900":"16.7"
 }
 }
 },

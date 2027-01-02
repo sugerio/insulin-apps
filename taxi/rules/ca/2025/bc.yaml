@@ -463,20 +463,68 @@ lines:
   # another province can't claim them, so a return claims when its spouse isn't in British Columbia; when both are, the
   # person preparing claims (the credits are worked out from family income, so which of them claims doesn't change
   # the amount).
+  # Both credits are only for an "eligible individual", who "at the end of December 31 of that year, is resident in
+  # British Columbia" (BC ITA 8(1); 8.3(1) takes the same meaning), and the spouse's $75 only for a "qualified relation",
+  # a cohabiting spouse resident in British Columbia then too: someone who left Canada in {year} gets neither, and is
+  # nobody's qualified relation (figures, SUG-11939 §3, verdict 3b). BC 1(2)'s rule for an emigrant's "last day of the
+  # taxation year" doesn't reach a date. The home renovation credit (BC479.14) tests that last day, so it stays. Taxi's
+  # province is the one lived in on December 31, or on the day of leaving, so RES.dec31 gives the test; it is read of
+  # someone who moved only where their answer can change a credit (BC.residenceCounts), so the existing emigrant cases,
+  # with no credit either way, aren't asked.
+  BC.salesCreditIfEligible:
+    label: The family's British Columbia sales tax credit if you were eligible, before the December 31 test
+    formula: >-
+      max(0, param.bcSalesCreditAmount + if(line.BC.spouseInBC == 1, param.bcSalesCreditAmount, 0)
+      - round(line.BC479.8 * param.bcSalesCreditRate, 2))
+    source: "BC479 lines 9 to 13, with the $75 for a spouse or partner who lived in British Columbia"
+  BC.rentersCreditIfEligible:
+    label: Your British Columbia renter's tax credit if you were eligible, before the December 31 test
+    formula: >-
+      if(line.RENT.months >= param.bcRenterMonths,
+      max(0, param.bcRenterCreditMax - round(max(0, line.BC479.6 - param.bcRenterThreshold) * param.bcRenterRate, 2)), 0)
+    source: "BC479 lines 38 to 44, for someone who rented for six months or more of {year}"
+  # Whether your answer on December 31 can change the couple's credits. The person preparing's can wherever one of them,
+  # worked out as if eligible, would be more than $0. A spouse in British Columbia whose return is prepared here too is
+  # asked after them: for the sales tax credit, where the couple's would be more than $0 with the person preparing
+  # resident then, or where their own $75 alone would be; for the renter's credit, where it would be more than $0 and the
+  # person preparing isn't an eligible tenant, who otherwise claims the couple's one credit (BC ITA 8.3(7)). So a spouse
+  # is never asked where their answer changes nothing, and the person preparing's answer, read here, is asked of them
+  # anyway.
+  BC.residenceCounts:
+    label: Your residence on December 31, {year} can change your British Columbia sales tax or renter's credit (1 for yes)
+    formula: >-
+      if(line.BC.salesCreditIfEligible == 0 and line.BC.rentersCreditIfEligible == 0, 0,
+      if(person.role == "self" or line.HH.partner == 0 or not family.partnerInYear or spouse.person.province != "BC", 1,
+      if(line.BC.rentersCreditIfEligible > 0 and not (spouse.line.RENT.months >= param.bcRenterMonths and spouse.line.RES.dec31 == 1), 1,
+      if(line.BC.salesCreditIfEligible > 0 and (spouse.line.RES.dec31 == 1
+      or param.bcSalesCreditAmount - round(line.BC479.8 * param.bcSalesCreditRate, 2) > 0), 1, 0))))
+    source: "BC ITA 8(3), (4), (6) and 8.3(7): a couple's credits, claimed once, with the $75 of each spouse resident in British Columbia on December 31"
   BC.eligible:
-    label: Old enough for the British Columbia sales tax and renter's credits (1 for yes)
-    formula: "if(person.age >= param.bcAdultAge or line.HH.partner == 1 or family.childrenUnder19 > 0, 1, 0)"
-    source: "5010-PC: 19 or older on December 31, or with a spouse or partner, or a parent"
+    label: Eligible for the British Columbia sales tax and renter's credits, by age and residence on December 31 (1 for yes)
+    formula: >-
+      if(person.age >= param.bcAdultAge or line.HH.partner == 1 or family.childrenUnder19 > 0,
+      if(person.residentAllYear or line.BC.residenceCounts == 0, 1, line.RES.dec31), 0)
+    source: "BC ITA 8(1) and 8.3(1), eligible individual: resident in British Columbia at the end of December 31, {year}, and 19 or older then, or with a spouse or partner, or a parent (5010-PC)"
   BC.spouseInBC:
     label: Your spouse or partner lived in British Columbia (1 for yes)
     formula: 'if(line.HH.partner == 0, 0, if(family.partnerInYear, if(spouse.person.province == "BC", 1, 0), 1))'
     source: "From their return when it is prepared here; otherwise the app assumes they lived with you, in British Columbia"
+  # Your qualified relation (BC ITA 8(1)): your spouse or partner in British Columbia who was resident there on December
+  # 31 too, when their return is prepared here (they have a spouse, so no age test). Read only where the family's sales
+  # tax credit would be more than $0, on the return that claims it, whose claimant is resident then: their answer changes
+  # the credit there, so it is asked of them anyway (BC.residenceCounts).
+  BC.spouseQualified:
+    label: Your spouse or partner is your qualified relation for the British Columbia sales tax credit (1 for yes)
+    formula: >-
+      if(line.BC.spouseInBC == 0, 0, if(not family.partnerInYear or line.BC.salesCreditIfEligible == 0, 1,
+      spouse.line.RES.dec31))
+    source: "BC ITA 8(1), qualified relation: your cohabiting spouse or common-law partner, resident in British Columbia at the end of December 31, {year}. A spouse whose return isn't prepared here is taken to have lived with you, in British Columbia"
   BC.claimsSalesCredit:
     label: This return claims the British Columbia sales tax credit for the couple (1 for yes)
     formula: >-
       if(line.BC.eligible == 0, 0, if(line.HH.partner == 0 or not family.partnerInYear, 1,
-      if(spouse.person.province != "BC" or person.role == "self", 1, 0)))
-    source: "BC479, sales tax credit: only one of a couple claims it, for both"
+      if(person.role == "self" or spouse.person.province != "BC" or spouse.line.BC.eligible == 0, 1, 0)))
+    source: "BC479, sales tax credit: only one of a couple claims it, for both (BC ITA 8(6)); a spouse who isn't your qualified relation claims their own, if eligible"
   BC.renter:
     label: Rented a home in British Columbia long enough for the renter's tax credit (1 for yes)
     formula: "if(line.BC.eligible == 1 and line.RENT.months >= param.bcRenterMonths, 1, 0)"
@@ -485,16 +533,21 @@ lines:
     label: This return claims the British Columbia renter's tax credit for the couple (1 for yes)
     formula: >-
       if(line.BC.renter == 0, 0, if(line.HH.partner == 0 or not family.partnerInYear, 1,
-      if(spouse.person.province != "BC" or spouse.line.BC.renter == 0 or person.role == "self", 1, 0)))
+      if(person.role == "self" or spouse.person.province != "BC" or spouse.line.BC.renter == 0, 1, 0)))
     source: "BC479, renter's tax credit: only one credit for a couple, even if both rent their own homes"
 
   # Form BC479 – British Columbia credits: the sales tax credit, the home renovation tax credit for seniors and persons
   # with disabilities and the renter's tax credit. The venture capital, mining exploration, clean buildings and training
   # tax credits (lines 17 to 34) aren't handled by this app, so line 35 is line 15.
+  # The income of someone who didn't live in Canada all year is what it would have been had they lived here all year
+  # (BC ITA 8(1.2) and 8.3(3), applying ITA 122.5(6.2)): their net world income for the year, yours here and your
+  # spouse's through their BC479.5 when their return is prepared here (the answered spouseNetIncome is world income
+  # already). Added before line 5's floor, as the net income before it (figures, SUG-11939 §3, verdict 3d). BC479 line 1
+  # says line 23600, so Finish and the worksheet say why it differs (forms.yaml WORLDINCOMEBC).
   BC479.5:
     label: Your net income, for family income
-    formula: "max(0, line.T1.23400 - line.T1.23500)"
-    source: "BC479 lines 1 to 5: net income before it was floored at zero. UCCB and RDSP amounts aren't handled"
+    formula: "max(0, line.T1.23400 - line.T1.23500 + line.RES.worldIncome - line.T1.23600)"
+    source: "BC479 lines 1 to 5: net income before it was floored at zero, as if resident in Canada all of {year}: net world income for someone who didn't live in Canada all year (BC ITA 8(1.2) and 8.3(3): ITA 122.5(6.2)). UCCB and RDSP amounts aren't handled"
   BC479.6:
     label: Adjusted family net income
     formula: "line.BC479.5 + if(line.HH.partner == 1, if(family.partnerInYear, spouse.line.BC479.5, answer.spouseNetIncome), 0)"
@@ -508,16 +561,24 @@ lines:
     formula: "max(0, line.BC479.6 - line.BC479.7)"
   BC479.10:
     label: Additional sales tax credit for your spouse or common-law partner
-    formula: "if(line.BC.spouseInBC == 1, param.bcSalesCreditAmount, 0)"
-    source: "BC479 line 10 (60350): $75 when your spouse or partner lived in British Columbia on December 31"
+    formula: "if(line.BC.spouseQualified == 1, param.bcSalesCreditAmount, 0)"
+    source: "BC479 line 10 (60350): $75 when your spouse or partner was resident in British Columbia on December 31 (BC ITA 8(3)(b), qualified relation)"
   BC479.11:
     label: Sales tax credits before the reduction
     formula: "param.bcSalesCreditAmount + line.BC479.10"
     source: "BC479 lines 9 (60330) to 11: $75, and $75 for your spouse or partner"
+  # A sale of property owned on arriving in Canada in {year} is refused (federal.yaml RES.soldOnArrival): its gain on line
+  # 23600 is measured from the property's value that day (ITA 128.1(1)), which income as if resident all year doesn't
+  # suppose, and the Act doesn't say which cost it takes (figures, SUG-11939 §3). Asked only where the credit, as the
+  # return that claims it works it out, would be more than $0, of each spouse whose income the family's counts.
   BC479.13:
     label: Sales tax credit
-    formula: "if(line.BC.claimsSalesCredit == 1, max(0, line.BC479.11 - round(line.BC479.8 * param.bcSalesCreditRate, 2)), 0)"
-    source: "BC479 lines 11 to 13: the credits less 2% of line 8, on one return of a couple"
+    formula: >-
+      if(line.BC.claimsSalesCredit == 1,
+      if(line.BC479.11 - round(line.BC479.8 * param.bcSalesCreditRate, 2) > 0 and (line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1)),
+      unsupported("British Columbia's sales tax credit for someone who sold in {year} property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet: it counts your income, and your spouse's or partner's, as if you had lived in Canada all year (British Columbia Income Tax Act, s. 8(1.2)), and a gain on that property is measured from its value the day you arrived"),
+      max(0, line.BC479.11 - round(line.BC479.8 * param.bcSalesCreditRate, 2))), 0)
+    source: "BC479 lines 11 to 13: the credits less 2% of line 8, on one return of a couple, for someone resident in British Columbia on December 31 (BC ITA 8(1))"
   # The home renovation credit reads the home accessibility expenses of line 31285: both credits are for improvements
   # that let a senior or a person with the disability tax credit get into, move in or use their home more safely.
   # A couple shares the $10,000; the person preparing's expenses come first.
@@ -541,8 +602,12 @@ lines:
     source: "BC479 lines 39 to 43: {param.bcRenterRate%} of adjusted family net income over ${param.bcRenterThreshold}"
   BC479.44:
     label: British Columbia renter's tax credit
-    formula: "if(line.BC.claimsRentersCredit == 1, max(0, param.bcRenterCreditMax - line.BC479.43), 0)"
-    source: "BC479 lines 38 to 44 (60576): $400 less the reduction, on one return of a couple"
+    formula: >-
+      if(line.BC.claimsRentersCredit == 1,
+      if(param.bcRenterCreditMax - line.BC479.43 > 0 and (line.RES.soldOnArrival == 1 or (line.HH.partner == 1 and family.partnerInYear and spouse.line.RES.soldOnArrival == 1)),
+      unsupported("British Columbia's renter's tax credit for someone who sold in {year} property they owned when they came (or came back) to live in Canada that year isn't handled by this app yet: it counts your income, and your spouse's or partner's, as if you had lived in Canada all year (British Columbia Income Tax Act, s. 8.3(3)), and a gain on that property is measured from its value the day you arrived"),
+      max(0, param.bcRenterCreditMax - line.BC479.43)), 0)
+    source: "BC479 lines 38 to 44 (60576): $400 less the reduction, on one return of a couple, for someone resident in British Columbia on December 31 (BC ITA 8.3(1), 8(1))"
   BC479.45:
     label: British Columbia credits
     formula: "line.BC479.15 + line.BC479.44"

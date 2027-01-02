@@ -164,6 +164,15 @@ export const profile: DocTopic = {
             outside Canada while not resident. See{" "}
             <DocLink to="tax-basics" section="moved-reduction">The low-income tax reduction of someone who moved to or from Canada</DocLink>.
           </p>
+          <p>
+            Some provincial credits of Form 479 are only for someone resident in the province on December 31 too: Nova Scotia's volunteer
+            firefighters and ground search and rescue credit and its children's sports and arts credit, Newfoundland and Labrador's physical
+            activity credit, and British Columbia's sales tax and renter's credits. Personal info asks the same question where one of them would be
+            more than $0 (in Nova Scotia with volunteer service or sports and arts fees, in Newfoundland and Labrador with physical activity fees,
+            in British Columbia where the sales tax or renter's credit could be), and British Columbia's count each spouse's net world income, as
+            Nova Scotia's and Prince Edward Island's reductions do. See{" "}
+            <DocLink to="tax-basics" section="moved-credits">The provincial credits of someone who moved to or from Canada (Form 479)</DocLink>.
+          </p>
         </>
       ),
     },
